@@ -1,0 +1,127 @@
+# Bholtav
+
+India-first marketplace for buying and selling used products: Android + iOS apps, a server-rendered
+website, and an admin panel, backed by NestJS services.
+
+The product and engineering brief is [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) – read it first.
+
+## Repository layout
+
+| Path                    | What it is                                                     | Local URL                             |
+| ----------------------- | -------------------------------------------------------------- | ------------------------------------- |
+| `apps/api`              | REST API – NestJS + Fastify, versioned under `/v1`, Swagger    | http://localhost:4000/v1/health       |
+| `apps/realtime`         | Socket.IO service (chat, offers, live updates) + Redis adapter | http://localhost:4001/health          |
+| `apps/worker`           | Background jobs (BullMQ) – health endpoint only for now        | http://localhost:4002/health          |
+| `apps/web`              | Public website – Next.js App Router (SSR for SEO)              | http://localhost:3000                 |
+| `apps/admin`            | Admin panel – Next.js, deployed separately                     | http://localhost:3001                 |
+| `apps/mobile`           | Android + iOS app – Expo, Expo Router, NativeWind              | Expo dev server on :8081              |
+| `packages/config`       | Shared TypeScript + ESLint configuration                       |                                       |
+| `packages/shared-types` | Types shared across apps                                       |                                       |
+| `packages/validation`   | Zod schemas (filled in Step 2)                                 |                                       |
+| `packages/api-client`   | API client generated from OpenAPI (filled in Step 2)           |                                       |
+| `packages/ui-tokens`    | Design tokens (filled in Step 2)                               |                                       |
+| `docker-compose.yml`    | PostgreSQL 16 + PostGIS, Redis, OpenSearch, MinIO              | see [Local services](#local-services) |
+
+## Prerequisites
+
+| Tool           | Version                  | Notes                                                                                                                                                                                                                                         |
+| -------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Desktop | recent, WSL 2 on Windows | Give it at least 4 GB of memory (OpenSearch needs ~1 GB).                                                                                                                                                                                     |
+| pnpm           | 12.30.1                  | `npm install -g pnpm@12.30.1`                                                                                                                                                                                                                 |
+| Node.js        | 26.15.1 (Active LTS)     | Pinned in `.nvmrc`. pnpm **downloads and uses this version automatically** for every script (`devEngines.runtime`), so any Node ≥ 18 is enough to run pnpm itself. Editors/IDEs work best with Node 26 installed too (`fnm use` / `nvm use`). |
+| Git            | any recent               |                                                                                                                                                                                                                                               |
+
+To run the mobile app you also need **Expo Go** on a phone, or an Android emulator / iOS simulator.
+
+## First-time setup
+
+Run these from the repository root (PowerShell, bash and zsh all work):
+
+```sh
+pnpm install          # installs everything and sets up the Git hooks
+pnpm setup:env        # creates apps/*/.env from apps/*/.env.example (never overwrites)
+docker compose up -d --wait   # starts PostgreSQL, Redis, OpenSearch, MinIO and waits until healthy
+pnpm dev              # starts all apps in watch mode
+```
+
+Then open:
+
+- Website – http://localhost:3000
+- Admin panel – http://localhost:3001
+- API health – http://localhost:4000/v1/health
+- API docs (Swagger) – http://localhost:4000/docs
+- Realtime health – http://localhost:4001/health
+- Worker health – http://localhost:4002/health
+- Mobile – scan the QR code printed by Expo with Expo Go (see [Mobile app](#mobile-app))
+
+Stop the apps with `Ctrl+C`. Stop the services with `docker compose down`
+(add `-v` to also delete their data).
+
+## Everyday commands
+
+| Command                             | What it does                                                     |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`                          | Run every app in watch mode                                      |
+| `pnpm dev --filter @bholtav/api`    | Run one app (and build the packages it depends on)               |
+| `pnpm lint`                         | ESLint everywhere                                                |
+| `pnpm typecheck`                    | TypeScript (strict) everywhere                                   |
+| `pnpm test`                         | Unit + integration tests (integration tests need Docker running) |
+| `pnpm build`                        | Production build of every app and package                        |
+| `pnpm format` / `pnpm format:check` | Prettier write / check                                           |
+| `pnpm check`                        | Everything CI runs: format check, lint, typecheck, test          |
+| `docker compose up -d --wait`       | Start local services in the background                           |
+| `docker compose ps`                 | Show service status                                              |
+| `docker compose logs -f <service>`  | Follow a service's logs                                          |
+| `docker compose down`               | Stop local services (data is kept)                               |
+
+## Local services
+
+| Service                 | Address                        | Credentials (local only)                |
+| ----------------------- | ------------------------------ | --------------------------------------- |
+| PostgreSQL 16 + PostGIS | `localhost:5432`, db `bholtav` | `bholtav` / `bholtav_local_only`        |
+| Redis                   | `localhost:6379`               | none                                    |
+| OpenSearch              | http://localhost:9200          | none (security plugin disabled locally) |
+| MinIO (S3 API)          | http://localhost:9000          | `bholtav` / `bholtav_local_only`        |
+| MinIO console           | http://localhost:9001          | same as above                           |
+
+The `bholtav-media` bucket is created automatically by the `minio-setup` job.
+If a port is already in use on your machine, copy `.env.example` to `.env` at the repository root,
+change the port there, and update the matching URL in `apps/*/.env`.
+
+## Mobile app
+
+`pnpm dev` starts the Expo dev server together with everything else. To run only the mobile app:
+
+```sh
+pnpm --filter @bholtav/mobile dev
+```
+
+The start screen shows whether the phone can reach the API. Set `EXPO_PUBLIC_API_URL` in
+`apps/mobile/.env`:
+
+- iOS simulator: `http://localhost:4000`
+- Android emulator: `http://10.0.2.2:4000`
+- Physical phone (Expo Go): `http://<your computer's Wi-Fi IP>:4000` – phone and computer must be on the same network
+
+## Environment variables
+
+Each app has a committed `.env.example` describing every variable it reads; the real `.env` files are
+git-ignored. Backend services validate their environment with Zod at startup and refuse to start with
+a clear message if something is missing. Never put secrets in `EXPO_PUBLIC_*` or `NEXT_PUBLIC_*`
+variables – those are bundled into the apps.
+
+## Code quality
+
+- TypeScript `strict` everywhere, no `any` (enforced by ESLint).
+- ESLint (type-aware) + Prettier. A Git pre-commit hook (Husky + lint-staged) formats and lints the
+  files you commit.
+- CI (GitHub Actions, `.github/workflows/ci.yml`) runs format check, lint, typecheck, tests and build
+  on every push to `main` and every pull request.
+
+## Troubleshooting
+
+- **`pnpm dev` says a port is in use** – another process is using 3000/3001/4000/4001/4002/8081.
+  Stop it, or change `PORT` in that app's `.env` (and `--port` in its `package.json` for web/admin).
+- **OpenSearch keeps restarting** – increase Docker Desktop's memory limit (Settings → Resources).
+- **Realtime/worker tests fail with `ECONNREFUSED`** – start Docker services first:
+  `docker compose up -d --wait`.
