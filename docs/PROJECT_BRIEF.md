@@ -1,0 +1,212 @@
+# PROJECT BRIEF – "Bholtav" – Second-hand Marketplace (India-first)
+
+## 1. WHAT WE ARE BUILDING
+
+A production-grade marketplace where people BUY and SELL used products.
+Mobile-first (Android + iOS apps) and also a full website. Must handle millions of users,
+10M+ listings. Published on Google Play, Apple App Store, and the web (indexed by Google).
+
+## 2. MAIN USER FLOWS
+
+### Sign in (first thing the app asks)
+
+Phone OTP (main), Google, Apple, email + password. Then profile setup: name, photo, default location.
+
+### Sell flow (step-by-step wizard, auto-saves draft)
+
+1. Choose category + sub-category
+2. Fill product details – fields CHANGE by category (e.g. Mobiles: brand, model, RAM, storage,
+   battery health; Vehicles: year, km driven, fuel, owners; Furniture: material, size)
+   + common fields: title, description, condition, purchase year, reason for selling
+3. Photos: 3–10 images
+4. Video: mandatory 5–10 second video of the product
+5. Price: asking price, "open to offers" toggle, optional hidden minimum price
+6. Location: GPS + adjustable map pin (exact location kept private, buyers see approx ~1 km area)
+7. Preview → Publish (goes through automatic moderation)
+
+### Buy flow
+
+1. Choose category (or search)
+2. Filter: price range, distance (near me), condition, posted date, AND category-specific fields
+   (brand, RAM, year, km...). Sort: nearest, newest, price low/high, relevance. List + map view.
+3. Product page: photos, video, specs, approx location + distance, seller trust info
+4. Either "Buy now" at asking price, OR "Make an offer" (bargaining)
+
+### Bargaining rules (core unique feature)
+
+- Buyer sends a price RANGE (min–max) + optional message
+- Rules: max ≤ asking price, min ≥ 40% of asking price, one active offer per buyer per listing
+- If buyer's max < seller's hidden minimum → auto-decline (never reveal the minimum)
+- Seller can: Accept (picks a price inside the range), Counter (one price), or Decline
+- Buyer can: Accept counter, Counter back, or Withdraw. Maximum 3 rounds.
+- Offers expire after 24 hours
+- On accept → item is "Reserved" for that buyer for 24 hours → buyer completes purchase
+- Offers appear as live cards inside the chat
+
+### After agreement
+
+- Option A: Meet in person (safety tips, both mark completed)
+- Option B: Secure pay (escrow) via Razorpay: money held → buyer confirms received
+  (or auto-release after 48h with no dispute) → paid to seller. Dispute option.
+- Both users rate each other → builds a Trust Score
+
+### Other features
+
+Chat, favorites, saved searches with alerts, price-drop alerts, push notifications,
+report/block users, Trust Score + verified badges, Fair Price indicator, admin panel,
+English + Hindi support, dark mode.
+
+## 3. TECH STACK (fixed – do not change without asking)
+
+- Monorepo: Turborepo + pnpm
+- apps/mobile: Expo (React Native) + TypeScript + Expo Router + NativeWind + TanStack Query + Zustand
+- apps/web: Next.js (App Router) + TypeScript – server-rendered for SEO
+- apps/admin: Next.js admin panel (separate deploy)
+- apps/api: NestJS (Fastify) REST API, /v1 versioned, OpenAPI/Swagger
+- apps/realtime: NestJS + Socket.IO + Redis adapter (chat, offers, live updates)
+- apps/worker: BullMQ background jobs (images, video, notifications, search indexing, expiries)
+- packages/: shared-types, validation (Zod), api-client (generated from OpenAPI), ui-tokens, config
+- Database: PostgreSQL 16 + PostGIS, Drizzle ORM (raw SQL for geo queries)
+- Cache/queues/rate-limit: Redis
+- Search: OpenSearch (geo + filters + text search)
+- Files: AWS S3 + CloudFront CDN (MinIO locally). Video: Mux
+- Payments: Razorpay. SMS OTP: MSG91 or Twilio. Push: Expo Notifications
+- Infra: AWS Mumbai (ap-south-1), Docker, ECS Fargate, Terraform, GitHub Actions, Cloudflare
+- Monitoring: Sentry, OpenTelemetry, Grafana/Datadog. Load testing: k6
+- NO Supabase, NO Firebase as backend. Frontends NEVER access the database directly – only via API.
+
+## 4. ARCHITECTURE RULES
+
+- API is stateless (scales by adding servers). No in-memory sessions.
+- PostgreSQL = source of truth. OpenSearch = for browse/search only, updated via events.
+- Transactional outbox pattern for all events (no lost events).
+- Cursor pagination everywhere (never OFFSET on big tables).
+- Idempotency keys on create-offer, create-order, payment endpoints.
+- Offer and order state machines enforced on the SERVER with DB constraints + row locking.
+- Read replicas for heavy reads. Redis cache for hot data.
+- Big tables (messages, notifications, audit_logs) partitioned by month.
+
+## 5. SECURITY RULES (always follow)
+
+- JWT access token 15 min + rotating refresh tokens (hashed in DB, per device, reuse detection)
+- Mobile tokens in expo-secure-store; web refresh token in httpOnly Secure cookie
+- Passwords: Argon2id. Rate limits on OTP, login, offers, messages, listing creation
+- Check ownership on EVERY endpoint (no user can see/edit others' private data)
+- NEVER send to other users: hidden minimum price, exact location, phone number
+- Validate all input with Zod on client AND server
+- File uploads: presigned URLs, type/size check, strip EXIF/GPS from images
+- Webhooks (Razorpay, Mux): verify signature, idempotent handling
+- Secrets only in env / AWS Secrets Manager. Never in code or app bundles.
+- Block sharing phone numbers / UPI IDs in chat before a deal is accepted (anti-scam)
+- Follow OWASP ASVS Level 2. India DPDP Act compliance (consent, data export, account deletion)
+
+## 6. CODE QUALITY RULES (always follow)
+
+- TypeScript strict everywhere. No "any". ESLint + Prettier.
+- Clean structure: controller → service → repository. Business logic only in services.
+- Every feature includes unit + integration tests. Never break previous features.
+- No fake/mock code left in production paths. Mark any TODO clearly and tell me.
+- Small, focused commits. Update docs when something changes.
+- Work only on the current step. Do not jump ahead.
+
+## 7. BUILD STEPS (we will do these one by one)
+
+1. Monorepo + local setup
+2. Shared packages
+3. Database foundation
+4. Auth API
+5. Auth screens
+6. Categories
+7. Media upload
+8. Listings API
+9. Sell screens
+10. Search indexing
+11. Search API
+12. Buy screens + SEO
+13. Favorites + alerts
+14. Chat
+15. Offers/bargaining
+16. Notifications
+17. Orders + payments
+18. Reviews + Trust Score
+19. Moderation + anti-fraud
+20. Admin panel
+21. Cloud infrastructure
+22. Monitoring + load test
+23. Security audit
+24. Store launch
+
+## 8. DECISIONS (2026-12-19)
+
+These decisions refine sections 1–7. Where a decision is more specific than the text above,
+the decision applies.
+
+### 8.1 Name
+
+- App name: **Bholtav**.
+
+### 8.2 Vendors
+
+- SMS OTP: **MSG91**, behind an SMS provider interface so the provider can be switched later
+  (e.g. to Twilio) without touching business logic.
+- Monitoring: **Grafana Cloud** (together with Sentry + OpenTelemetry from section 3).
+
+### 8.3 Payments, seller KYC and fees
+
+- Secure Pay (escrow) uses **Razorpay Route**.
+- Seller KYC (PAN + bank account, via a Route linked account) is required ONLY when a seller
+  enables Secure Pay. Meet-in-person sellers need no KYC.
+- Fees: meet in person = free. Secure Pay = buyer protection fee, default 2%.
+- All fees/commission are configurable from the admin panel (stored in the DB, never hardcoded).
+
+### 8.4 Bargaining
+
+- A negotiation is between one buyer and the seller on one listing.
+  One round = one buyer proposal + the seller's reply. The buyer's first offer is round 1.
+  Maximum 3 buyer proposals per negotiation.
+- Every buyer proposal is a price RANGE (min–max), including a buyer's counter to a seller's
+  counter. The same range rules apply (max ≤ asking price, min ≥ minimum offer %, auto-decline
+  if max < hidden minimum).
+- After a decline, expiry or withdraw, the same buyer can start a new negotiation after a
+  6-hour cooldown. Maximum 2 negotiations per buyer per listing per 7 days (rolling window).
+- While a listing is Reserved:
+  - "Buy now" is disabled for everyone except the reserved buyer.
+  - Other buyers can still send offers; these are marked as "backup offers".
+  - The seller cannot accept a backup offer while the listing is reserved.
+  - A backup offer's expiry timer keeps running during the reservation.
+  - If the reservation expires or is cancelled, the listing returns to Active and
+    backup buyers are notified.
+  - If the reserved sale completes, all backup offers are declined automatically
+    (and their buyers are notified).
+- These values are config values, never hardcoded:
+  - minimum offer: 40% of asking price
+  - maximum buyer proposals per negotiation: 3
+  - offer expiry: 24 hours
+  - reservation duration: 24 hours
+  - cooldown before a new negotiation: 6 hours
+  - maximum negotiations per buyer per listing: 2 per 7 days
+  - escrow auto-release: 48 hours
+  - Secure Pay buyer protection fee: 2%
+
+### 8.5 Languages and search
+
+- Full UI in English + Hindi with an in-app language switch. The i18n setup must make adding
+  more Indian languages easy (add translations, no code changes to screens).
+- Search works across Hindi, English and Hinglish: e.g. "मोबाइल" and "mobile" find the same items.
+- Listings can be written in any language.
+
+### 8.6 Local setup
+
+- Git: initialise the repository (git init). Default branch: main.
+  GitHub remote: https://github.com/vikrant48/Bholtav.git
+- Docker Desktop is installed on the dev machine and is used for local services
+  (PostgreSQL + PostGIS, Redis, OpenSearch, MinIO).
+- Node: current Active LTS, pinned in .nvmrc and in package.json "engines".
+  As of Step 1 that is Node 26.15.1; package.json "devEngines.runtime" makes pnpm download and
+  use it for every script automatically.
+- pnpm: 12.30.1, pinned in package.json "packageManager".
+
+### 8.7 Agent instruction files
+
+- docs/PROJECT_BRIEF.md is the source of truth. AGENTS.md is an exact copy and must be updated
+  whenever the brief changes. CLAUDE.md contains only "@AGENTS.md".
