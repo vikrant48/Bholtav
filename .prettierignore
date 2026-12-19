@@ -1,0 +1,20 @@
+node_modules
+dist
+build
+out
+.next
+.turbo
+.expo
+coverage
+pnpm-lock.yaml
+next-env.d.ts
+expo-env.d.ts
+apps/mobile/ios
+apps/mobile/android
+
+# Project brief is kept exactly as written by the product owner.
+docs/PROJECT_BRIEF.md
+AGENTS.md
+
+# Created by a VS Code extension, not part of this project.
+.github/modernize
