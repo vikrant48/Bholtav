@@ -1,0 +1,105 @@
+# Local development services for Bholtav.
+# Usage: `docker compose up -d --wait` (or `pnpm services:up`).
+# Every value has a safe local default; override them in a root `.env` file (see `.env.example`).
+# These credentials are for LOCAL DEVELOPMENT ONLY. Production uses AWS-managed services + Secrets Manager.
+
+name: bholtav
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.7@sha256:47f2377625000f2f57b7bd270edba0c0fbb5ddd3b32dc61f7f181f1d90eda6e4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bholtav}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bholtav_local_only}
+      POSTGRES_DB: ${POSTGRES_DB:-bholtav}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:8.8.6-alpine@sha256:4b830f6ad71812b89ad3b7763b41db50258020b466deed3be33cfd60b40a0180
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  opensearch:
+    # Pinned upstream image + local tweaks: see infra/docker/opensearch/Dockerfile.
+    build: ./infra/docker/opensearch
+    image: bholtav/opensearch-local:3.10.1
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: 'true'
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+      # Security plugin is disabled for local development only. Production uses AWS OpenSearch Service.
+      DISABLE_SECURITY_PLUGIN: 'true'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      - '${OPENSEARCH_PORT:-9200}:9200'
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://localhost:9200/_cluster/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # S3-compatible object storage. The official MinIO images are no longer published,
+  # so we use Chainguard's maintained build of MinIO (pinned by digest).
+  minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:e4d7e793dd1057d6b5c1157100022f00b3f78ca562aded06e88a6c32f75cb9a6
+    restart: unless-stopped
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-bholtav}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-bholtav_local_only}
+    ports:
+      - '${MINIO_API_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot job: creates the local media bucket, then exits.
+  minio-setup:
+    image: cgr.dev/chainguard/minio-client:latest@sha256:539c8423e32b186cacfb5d02730337a8ad1aa1b2af32db23bbbc5b68d4692a78
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER:-bholtav}:${MINIO_ROOT_PASSWORD:-bholtav_local_only}@minio:9000
+    command: ['mb', '--ignore-existing', 'local/${S3_BUCKET:-bholtav-media}']
+    restart: 'no'
+
+volumes:
+  postgres-data:
+  redis-data:
+  opensearch-data:
+  minio-data:
