@@ -116,7 +116,7 @@ variables – those are bundled into the apps.
 - ESLint (type-aware) + Prettier. A Git pre-commit hook (Husky + lint-staged) formats and lints the
   files you commit.
 - CI (GitHub Actions, `.github/workflows/ci.yml`) runs format check, lint, typecheck, tests and build
-  on every push to `main` and every pull request.
+  on every push to `main` or `dev` and every pull request.
 
 ## Troubleshooting
 
