@@ -1,0 +1,7 @@
+{
+  "extends": "@bholtav/config/tsconfig/library.json",
+  "compilerOptions": {
+    "rootDir": "."
+  },
+  "include": ["src", "*.config.ts"]
+}
