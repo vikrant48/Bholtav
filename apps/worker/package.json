@@ -13,10 +13,12 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@bholtav/db": "workspace:*",
     "@bholtav/shared-types": "workspace:*",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-fastify": "catalog:",
+    "bullmq": "6.7.16",
     "ioredis": "catalog:",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",

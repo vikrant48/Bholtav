@@ -1,0 +1,52 @@
+{
+  "name": "@bholtav/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "PostgreSQL + PostGIS access for the backend services: Drizzle schema, read/write connection pools, migrations (up + down), seed data.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "generate": "tsc -p tsconfig.build.json && drizzle-kit generate",
+    "migrate": "node dist/cli.js migrate",
+    "rollback": "node dist/cli.js rollback",
+    "status": "node dist/cli.js status",
+    "seed": "node dist/cli.js seed"
+  },
+  "dependencies": {
+    "@bholtav/shared-types": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@bholtav/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "zod": "catalog:"
+  }
+}

@@ -39,6 +39,10 @@ catalog:
 allowBuilds:
   # Prebuilt binaries ship via optional dependencies; the install script is only a fallback.
   '@parcel/watcher': false
+  # Same for esbuild (used by drizzle-kit): its platform binary comes as an optional dependency.
+  esbuild: false
+  # Same for msgpackr-extract (optional native speed-up used by bullmq).
+  msgpackr-extract: false
   # Usage telemetry bundled with swagger-ui-dist – never allowed.
   '@scarf/scarf': false
 
