@@ -1,0 +1,94 @@
+// Database tools: `node dist/cli.js <migrate | rollback [--steps N | --all] | status | seed>`.
+// Reads DATABASE_URL (and NODE_ENV) from the environment, or from `.env` in the working directory.
+import { existsSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { z } from 'zod';
+import { createDatabase } from './client.js';
+import { databaseEnvShape } from './env.js';
+import { Migrator } from './migrator.js';
+import { seedDevelopmentData } from './seed.js';
+
+const USAGE = 'Usage: db <migrate | rollback [--steps N | --all] [--yes] | status | seed>';
+
+/** CLI output goes to stdout; diagnostics go to stderr through `fail`. */
+function print(message: string): void {
+  process.stdout.write(`${message}\n`);
+}
+
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+if (existsSync('.env')) process.loadEnvFile('.env');
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    steps: { type: 'string' },
+    all: { type: 'boolean', default: false },
+    yes: { type: 'boolean', default: false },
+  },
+});
+
+const env = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    DATABASE_URL: databaseEnvShape.DATABASE_URL,
+  })
+  .safeParse(process.env);
+if (!env.success) fail(`Invalid environment:\n${z.prettifyError(env.error)}`);
+const { DATABASE_URL, NODE_ENV } = env.data;
+
+const migrator = new Migrator(DATABASE_URL, {
+  logger: { info: print },
+});
+const command = positionals[0];
+
+try {
+  switch (command) {
+    case 'migrate': {
+      const applied = await migrator.migrate();
+      print(
+        applied.length === 0
+          ? 'Already up to date.'
+          : `Applied ${String(applied.length)} migration(s).`,
+      );
+      break;
+    }
+    case 'rollback': {
+      if (NODE_ENV === 'production' && !values.yes) {
+        fail('Rolling back in production needs --yes (check the down migration first).');
+      }
+      if (values.all && values.steps !== undefined) fail(USAGE);
+      const steps = values.steps === undefined ? 1 : Number(values.steps);
+      const reverted = values.all ? await migrator.rollbackAll() : await migrator.rollback(steps);
+      print(
+        reverted.length === 0
+          ? 'Nothing to roll back.'
+          : `Rolled back ${String(reverted.length)} migration(s).`,
+      );
+      break;
+    }
+    case 'status': {
+      for (const entry of await migrator.status()) {
+        print(`${entry.appliedAt === null ? 'pending' : 'applied'}  ${entry.tag}`);
+      }
+      break;
+    }
+    case 'seed': {
+      const database = createDatabase({ url: DATABASE_URL, applicationName: 'bholtav-seed' });
+      try {
+        const count = await seedDevelopmentData(database.primary, NODE_ENV);
+        print(`Seeded ${String(count)} development accounts.`);
+      } finally {
+        await database.close();
+      }
+      break;
+    }
+    default:
+      fail(USAGE);
+  }
+} catch (error) {
+  fail(error instanceof Error ? `db ${String(command)} failed: ${error.message}` : String(error));
+}

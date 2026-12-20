@@ -1,0 +1,43 @@
+export * from './schema/index.js';
+export { createDatabase, databaseOptionsFromEnv } from './client.js';
+export type { Database, DatabaseOptions, Db, Schema, Tx } from './client.js';
+export { databaseEnvSchema, databaseEnvShape } from './env.js';
+export type { DatabaseEnv } from './env.js';
+export { parseEwkbPoint } from './geo.js';
+export type { GeoPoint } from './geo.js';
+export { DEFAULT_MIGRATIONS_DIR, loadMigrations, MIGRATIONS_TABLE, Migrator } from './migrator.js';
+export type { Migration, MigrationStatus, MigratorLogger, MigratorOptions } from './migrator.js';
+export {
+  claimPendingOutboxEvents,
+  enqueueOutboxEvent,
+  markOutboxEventFailed,
+  markOutboxEventsPublished,
+  rescheduleOutboxEvent,
+  toOutboxEventMessage,
+} from './outbox.js';
+export type { OutboxEventInput, OutboxEventMessage } from './outbox.js';
+export { ensureMonthlyPartitions, MONTHLY_PARTITIONED_TABLES } from './partitions.js';
+export type { MonthlyPartitionedTable, PartitionMaintenanceResult } from './partitions.js';
+export { SEED_ACCOUNTS, seedDevelopmentData } from './seed.js';
+// Query building for repositories in the apps, from this package's drizzle-orm instance (one
+// copy, one version: the apps do not depend on drizzle-orm themselves).
+export {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  not,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
+export type { SQL } from 'drizzle-orm';
