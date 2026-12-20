@@ -14,6 +14,8 @@
     "openapi": "nest build && node dist/openapi/export-openapi.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "catalog:",
+    "@aws-sdk/s3-presigned-post": "3.1194.0",
     "@bholtav/db": "workspace:*",
     "@bholtav/shared-types": "workspace:*",
     "@bholtav/validation": "workspace:*",

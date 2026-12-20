@@ -53,10 +53,11 @@ export async function createApp(
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register(env),
     createFastifyAdapter(),
+    // rawBody: webhook signatures are computed over the exact bytes received.
     // Nest declares these options as a class with only optional fields and no methods, so an
     // object literal is what Nest itself expects here.
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
-    preview ? { preview: true, logger: ['error'] } : {},
+    preview ? { preview: true, logger: ['error'] } : { rawBody: true },
   );
   await configureApp(app, env, options);
   return app;

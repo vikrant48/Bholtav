@@ -4,6 +4,7 @@ import { type Env, loadEnv } from '../../src/config/env.js';
 
 export const TEST_GOOGLE_CLIENT_ID = 'test-google-client.apps.googleusercontent.com';
 export const TEST_APPLE_CLIENT_ID = 'in.bholtav.app.test';
+export const TEST_MUX_WEBHOOK_SECRET = 'test-only-mux-webhook-secret';
 
 /**
  * A validated test environment: the test database server (`TEST_DATABASE_URL` or the
@@ -21,6 +22,15 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     SMS_PROVIDER: 'console',
     GOOGLE_CLIENT_IDS: TEST_GOOGLE_CLIENT_ID,
     APPLE_CLIENT_IDS: TEST_APPLE_CLIENT_ID,
+    // The docker-compose MinIO.
+    S3_ENDPOINT: process.env.S3_ENDPOINT ?? 'http://localhost:9000',
+    S3_FORCE_PATH_STYLE: 'true',
+    S3_ACCESS_KEY_ID: 'bholtav',
+    S3_SECRET_ACCESS_KEY: 'bholtav_local_only',
+    MEDIA_PUBLIC_BASE_URL: 'http://localhost:9000/bholtav-media',
+    MUX_TOKEN_ID: 'test-mux-token-id',
+    MUX_TOKEN_SECRET: 'test-mux-token-secret',
+    MUX_WEBHOOK_SECRET: TEST_MUX_WEBHOOK_SECRET,
     ...overrides,
   });
 }

@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { databaseEnvShape } from '@bholtav/db';
+import { databaseEnvShape, storageEnvShape } from '@bholtav/db';
+import { DEFAULT_LISTING_ACTIVE_DAYS } from '@bholtav/validation';
 import { z } from 'zod';
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -57,6 +58,28 @@ export const envSchema = z
     GOOGLE_CLIENT_IDS: commaList,
     /** Bundle ID / Services ID whose Apple identity tokens are accepted. */
     APPLE_CLIENT_IDS: commaList,
+
+    /** Media bucket (S3; MinIO locally) and the public base URL of processed images. */
+    ...storageEnvShape,
+    /** Mux API access token (Settings → Access Tokens). Unset: video uploads answer 503. */
+    MUX_TOKEN_ID: z.string().min(1).optional(),
+    MUX_TOKEN_SECRET: z.string().min(1).optional(),
+    /** Signing secret of the Mux webhook endpoint (POST /v1/webhooks/mux). */
+    MUX_WEBHOOK_SECRET: z.string().min(1).optional(),
+    /** Origin allowed to upload to Mux from a browser (the website). */
+    MUX_CORS_ORIGIN: z.string().min(1).default('http://localhost:3000'),
+
+    /**
+     * Days a listing stays active before it expires (renewing starts a new period). The worker
+     * reads the same variable when it activates a listing: keep both equal.
+     * TODO(Step 20): move to the admin-editable settings.
+     */
+    LISTING_ACTIVE_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(365)
+      .default(DEFAULT_LISTING_ACTIVE_DAYS),
   })
   .superRefine((env, ctx) => {
     if (env.SMS_PROVIDER === 'msg91' && (!env.MSG91_AUTH_KEY || !env.MSG91_OTP_TEMPLATE_ID)) {
@@ -64,6 +87,21 @@ export const envSchema = z
         code: 'custom',
         path: ['MSG91_AUTH_KEY'],
         message: 'MSG91_AUTH_KEY and MSG91_OTP_TEMPLATE_ID are required when SMS_PROVIDER=msg91',
+      });
+    }
+    if ((env.S3_ACCESS_KEY_ID === undefined) !== (env.S3_SECRET_ACCESS_KEY === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['S3_ACCESS_KEY_ID'],
+        message: 'Set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither',
+      });
+    }
+    const mux = [env.MUX_TOKEN_ID, env.MUX_TOKEN_SECRET, env.MUX_WEBHOOK_SECRET];
+    if (mux.some((value) => value !== undefined) && mux.some((value) => value === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MUX_TOKEN_ID'],
+        message: 'Set MUX_TOKEN_ID, MUX_TOKEN_SECRET and MUX_WEBHOOK_SECRET together, or none',
       });
     }
     if (env.NODE_ENV !== 'production') return;
@@ -74,7 +112,12 @@ export const envSchema = z
         message: 'The console SMS provider cannot be used in production',
       });
     }
-    for (const key of ['JWT_ACCESS_SECRET', 'JWT_ACCESS_SECRET_PREVIOUS', 'OTP_PEPPER'] as const) {
+    for (const key of [
+      'JWT_ACCESS_SECRET',
+      'JWT_ACCESS_SECRET_PREVIOUS',
+      'OTP_PEPPER',
+      'S3_SECRET_ACCESS_KEY',
+    ] as const) {
       if (env[key]?.includes(LOCAL_ONLY_MARKER)) {
         ctx.addIssue({
           code: 'custom',

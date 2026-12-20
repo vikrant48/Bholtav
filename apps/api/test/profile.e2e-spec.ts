@@ -79,7 +79,7 @@ describe('/v1/me/profile', () => {
     expect(saved.statusCode).toBe(200);
     expect(saved.json<MyProfile>()).toMatchObject({
       displayName: 'Priya',
-      avatarKey: null,
+      avatar: null,
       defaultLocality: 'Andheri West, Mumbai',
       preferredLanguage: 'hi',
     });

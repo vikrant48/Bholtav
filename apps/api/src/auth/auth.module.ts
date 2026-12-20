@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ListingsModule } from '../listings/listings.module.js';
+import { MediaModule } from '../media/media.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
@@ -18,7 +20,7 @@ import { SmsModule } from './sms/sms.module.js';
 import { TokenService } from './token.service.js';
 
 @Module({
-  imports: [SmsModule],
+  imports: [SmsModule, MediaModule, ListingsModule],
   controllers: [AuthController],
   providers: [
     AuthService,

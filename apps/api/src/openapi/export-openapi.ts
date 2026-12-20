@@ -21,6 +21,7 @@ const PREVIEW_ENV = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_ACCESS_SECRET: 'openapi-export-preview-only-never-used-for-signing',
   OTP_PEPPER: 'openapi-export-preview-only-never-used-for-hashing',
+  MEDIA_PUBLIC_BASE_URL: 'http://localhost:9000/never-used',
 };
 
 const app = await createApp(loadEnv(PREVIEW_ENV), { preview: true });

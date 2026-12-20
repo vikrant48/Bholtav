@@ -7,13 +7,15 @@ import {
 import { Reflector } from '@nestjs/core';
 import { AuthErrorCode } from '@bholtav/validation';
 import type { FastifyRequest } from 'fastify';
-import { IS_PUBLIC_KEY } from '../decorators.js';
+import { IS_PUBLIC_KEY, OPTIONAL_AUTH_KEY } from '../decorators.js';
+import type { AuthContext } from '../auth.types.js';
 import { SessionRevocations } from '../session-revocations.js';
 import { InvalidAccessTokenError, TokenService } from '../token.service.js';
 
 /**
  * Global guard: every route needs a valid `Authorization: Bearer <access token>` unless it is
  * marked @Public(). A token of a signed-out session is rejected even before it expires.
+ * On @OptionalAuth() routes a valid token identifies the caller and anything else is anonymous.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -28,9 +30,27 @@ export class JwtAuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic === true) return true;
-
     const request = context.switchToHttp().getRequest<FastifyRequest>();
+    if (isPublic === true) {
+      const optional = this.reflector.getAllAndOverride<boolean | undefined>(OPTIONAL_AUTH_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (optional === true && request.headers.authorization !== undefined) {
+        try {
+          request.auth = await this.authenticate(request);
+        } catch {
+          // Anonymous: an optional sign-in never fails the request (not even when Redis is down).
+          request.auth = undefined;
+        }
+      }
+      return true;
+    }
+    request.auth = await this.authenticate(request);
+    return true;
+  }
+
+  private async authenticate(request: FastifyRequest): Promise<AuthContext> {
     const header = request.headers.authorization;
     const match = typeof header === 'string' ? /^Bearer ([A-Za-z0-9._-]+)$/.exec(header) : null;
     if (match?.[1] === undefined) throw new UnauthorizedException(AuthErrorCode.Unauthenticated);
@@ -47,7 +67,6 @@ export class JwtAuthGuard implements CanActivate {
     if (await this.revocations.isRevoked(auth.sessionId)) {
       throw new UnauthorizedException(AuthErrorCode.Unauthenticated);
     }
-    request.auth = auth;
-    return true;
+    return auth;
   }
 }

@@ -13,6 +13,9 @@ import { createValidationException } from './common/validation-exception.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { ProfileModule } from './profile/profile.module.js';
+import { CategoriesModule } from './categories/categories.module.js';
+import { MediaModule } from './media/media.module.js';
+import { ListingsModule } from './listings/listings.module.js';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { RateLimitedExceptionFilter } from './rate-limit/rate-limited-exception.filter.js';
@@ -31,6 +34,9 @@ export class AppModule {
         HealthModule,
         AuthModule,
         ProfileModule,
+        CategoriesModule,
+        MediaModule,
+        ListingsModule,
       ],
       providers: [
         { provide: ENV, useValue: env },

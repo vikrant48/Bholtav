@@ -1,13 +1,26 @@
-import { createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common';
+import {
+  applyDecorators,
+  createParamDecorator,
+  type ExecutionContext,
+  SetMetadata,
+} from '@nestjs/common';
 import type { UserRole } from '@bholtav/shared-types';
 import type { FastifyRequest } from 'fastify';
 import type { RequestMeta } from './auth.types.js';
 
 export const IS_PUBLIC_KEY = 'bholtav:public';
 export const ROLES_KEY = 'bholtav:roles';
+export const OPTIONAL_AUTH_KEY = 'bholtav:optional-auth';
 
 /** The route needs no access token. Every other route does (JwtAuthGuard is global). */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+
+/**
+ * The route needs no access token, but a valid one identifies the caller (`@OptionalCurrentAuth()`).
+ * A missing, invalid or revoked token is treated as an anonymous caller, never as an error.
+ */
+export const OptionalAuth = () =>
+  applyDecorators(SetMetadata(IS_PUBLIC_KEY, true), SetMetadata(OPTIONAL_AUTH_KEY, true));
 
 /** Only callers with one of these roles may use the route (403 otherwise). */
 export const Roles = (...roles: [UserRole, ...UserRole[]]) => SetMetadata(ROLES_KEY, roles);
@@ -20,6 +33,12 @@ export const CurrentAuth = createParamDecorator((_data: unknown, context: Execut
   }
   return auth;
 });
+
+/** The caller on an @OptionalAuth() route: their auth context, or undefined when anonymous. */
+export const OptionalCurrentAuth = createParamDecorator(
+  (_data: unknown, context: ExecutionContext) =>
+    context.switchToHttp().getRequest<FastifyRequest>().auth,
+);
 
 /** Maximum length of a stored user agent (audit_logs_user_agent_check). */
 const MAX_USER_AGENT_LENGTH = 512;

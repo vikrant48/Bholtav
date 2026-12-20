@@ -26,6 +26,7 @@ describe('loadEnv', () => {
       SMS_PROVIDER: 'console',
       GOOGLE_CLIENT_IDS: [],
       APPLE_CLIENT_IDS: [],
+      LISTING_ACTIVE_DAYS: 30,
     });
   });
 

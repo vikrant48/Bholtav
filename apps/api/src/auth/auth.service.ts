@@ -17,6 +17,8 @@ import {
 } from '@bholtav/validation';
 import { ENV, type Env } from '../config/env.js';
 import { DATABASE } from '../database/database.module.js';
+import { ListingsService } from '../listings/listings.service.js';
+import { MediaRepository } from '../media/media.repository.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.service.js';
 import { AUTH_LIMITS, RECENT_AUTH_SECONDS } from './auth.constants.js';
 import type { AuthContext, RequestMeta } from './auth.types.js';
@@ -78,6 +80,8 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly identities: IdentityVerifier,
     private readonly limiter: RateLimiter,
+    private readonly media: MediaRepository,
+    private readonly listings: ListingsService,
   ) {}
 
   // ---- Phone OTP -------------------------------------------------------------------------------
@@ -361,7 +365,7 @@ export class AuthService {
     if (Math.floor(Date.now() / 1000) - auth.authTime > RECENT_AUTH_SECONDS) {
       throw new ForbiddenException(AuthErrorCode.ReauthenticationRequired);
     }
-    const revoked = await this.database.primary.transaction(async (tx) => {
+    const { families: revoked, listings } = await this.database.primary.transaction(async (tx) => {
       const user = await this.users.lockById(tx, auth.userId);
       if (user === undefined || user.status === 'deleted') {
         throw new UnauthorizedException(AuthErrorCode.Unauthenticated);
@@ -373,10 +377,15 @@ export class AuthService {
       );
       await this.sessions.revokeDevices(tx, { userId: auth.userId });
       await this.users.anonymise(tx, auth.userId);
+      // Listings first (drafts erased, published ones archived): their photos and videos are
+      // linked in listing_media. Media is personal data too: the worker removes the files.
+      const ended = await this.listings.endAllOfSeller(tx, auth.userId);
+      await this.media.markDeleted(tx, await this.media.liveIdsOf(tx, auth.userId));
       await this.audit.record(tx, { action: 'account.deleted', userId: auth.userId, meta });
-      return families;
+      return { families, listings: ended };
     });
     await this.revocations.revoke([auth.sessionId, ...revoked]);
+    await this.listings.forgetCached(listings);
   }
 
   /** The caller's own account. */
