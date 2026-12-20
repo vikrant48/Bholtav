@@ -1,6 +1,6 @@
-import { env } from '@/lib/env';
+import { apiClient } from '@/lib/api-client';
 import { HomeScreen } from '@/screens/home-screen';
 
 export default function Index() {
-  return <HomeScreen apiUrl={env.EXPO_PUBLIC_API_URL} />;
+  return <HomeScreen client={apiClient} />;
 }
