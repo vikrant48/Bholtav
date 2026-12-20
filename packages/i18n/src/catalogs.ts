@@ -1,4 +1,11 @@
-import type { AuthErrorCode, SupportedLanguage, ValidationMessageKey } from '@bholtav/validation';
+import type {
+  AuthErrorCode,
+  CategoryErrorCode,
+  ListingErrorCode,
+  MediaErrorCode,
+  SupportedLanguage,
+  ValidationMessageKey,
+} from '@bholtav/validation';
 import { en, type MessageKey } from './en.js';
 import { hi } from './hi.js';
 import type { Catalog } from './translator.js';
@@ -11,7 +18,13 @@ import type { Catalog } from './translator.js';
 export const sharedCatalogs: Readonly<Record<SupportedLanguage, Catalog>> = { en, hi };
 
 /** Server codes that the UI must be able to show. A key missing from `en` fails to compile. */
-type ServerCode = ValidationMessageKey | AuthErrorCode | 'profile.not_found';
+type ServerCode =
+  | ValidationMessageKey
+  | AuthErrorCode
+  | CategoryErrorCode
+  | MediaErrorCode
+  | ListingErrorCode
+  | 'profile.not_found';
 type MissingServerCodes = Exclude<ServerCode, MessageKey>;
 type MustBeEmpty<T extends never> = T;
 /** Fails to compile if a server code has no English text. */
