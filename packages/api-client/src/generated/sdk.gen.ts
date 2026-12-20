@@ -3,7 +3,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { AuthDeleteAccountData, AuthDeleteAccountErrors, AuthDeleteAccountResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterWithEmailData, AuthRegisterWithEmailErrors, AuthRegisterWithEmailResponses, AuthRequestOtpData, AuthRequestOtpErrors, AuthRequestOtpResponses, AuthSignInWithAppleData, AuthSignInWithAppleErrors, AuthSignInWithAppleResponses, AuthSignInWithEmailData, AuthSignInWithEmailErrors, AuthSignInWithEmailResponses, AuthSignInWithGoogleData, AuthSignInWithGoogleErrors, AuthSignInWithGoogleResponses, AuthSignOutData, AuthSignOutErrors, AuthSignOutEverywhereData, AuthSignOutEverywhereErrors, AuthSignOutEverywhereResponses, AuthSignOutResponses, AuthVerifyOtpData, AuthVerifyOtpErrors, AuthVerifyOtpResponses, HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses, ProfileGetData, ProfileGetErrors, ProfileGetResponses, ProfileUpdateData, ProfileUpdateErrors, ProfileUpdateResponses } from './types.gen.js';
+import type { AuthDeleteAccountData, AuthDeleteAccountErrors, AuthDeleteAccountResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterWithEmailData, AuthRegisterWithEmailErrors, AuthRegisterWithEmailResponses, AuthRequestOtpData, AuthRequestOtpErrors, AuthRequestOtpResponses, AuthSignInWithAppleData, AuthSignInWithAppleErrors, AuthSignInWithAppleResponses, AuthSignInWithEmailData, AuthSignInWithEmailErrors, AuthSignInWithEmailResponses, AuthSignInWithGoogleData, AuthSignInWithGoogleErrors, AuthSignInWithGoogleResponses, AuthSignOutData, AuthSignOutErrors, AuthSignOutEverywhereData, AuthSignOutEverywhereErrors, AuthSignOutEverywhereResponses, AuthSignOutResponses, AuthVerifyOtpData, AuthVerifyOtpErrors, AuthVerifyOtpResponses, CategoriesGetData, CategoriesGetErrors, CategoriesGetResponses, CategoriesListData, CategoriesListResponses, HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses, ListingsCreateData, ListingsCreateErrors, ListingsCreateResponses, ListingsDeleteData, ListingsDeleteErrors, ListingsDeleteResponses, ListingsGetPublicData, ListingsGetPublicErrors, ListingsGetPublicResponses, ListingsMarkSoldData, ListingsMarkSoldErrors, ListingsMarkSoldResponses, ListingsPublishData, ListingsPublishErrors, ListingsPublishResponses, ListingsRenewData, ListingsRenewErrors, ListingsRenewResponses, ListingsUpdateData, ListingsUpdateErrors, ListingsUpdateResponses, MediaCompleteData, MediaCompleteErrors, MediaCompleteResponses, MediaCreateUploadData, MediaCreateUploadErrors, MediaCreateUploadResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MyListingsGetData, MyListingsGetErrors, MyListingsGetResponses, MyListingsListData, MyListingsListErrors, MyListingsListResponses, ProfileGetData, ProfileGetErrors, ProfileGetResponses, ProfileUpdateData, ProfileUpdateErrors, ProfileUpdateResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -165,4 +165,145 @@ export const profileUpdate = <ThrowOnError extends boolean = false>(options: Opt
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * All categories with their sub-categories, in display order
+ */
+export const categoriesList = <ThrowOnError extends boolean = false>(options?: Options<CategoriesListData, ThrowOnError>): RequestResult<CategoriesListResponses, unknown, ThrowOnError> => (options?.client ?? client).get<CategoriesListResponses, unknown, ThrowOnError>({ url: '/v1/categories', ...options });
+
+/**
+ * One category (by ID or slug) with the listing fields it has (attribute schema)
+ */
+export const categoriesGet = <ThrowOnError extends boolean = false>(options: Options<CategoriesGetData, ThrowOnError>): RequestResult<CategoriesGetResponses, CategoriesGetErrors, ThrowOnError> => (options.client ?? client).get<CategoriesGetResponses, CategoriesGetErrors, ThrowOnError>({ url: '/v1/categories/{ref}', ...options });
+
+/**
+ * Start an upload: returns the media item and where to send the file
+ *
+ * Images: POST a multipart form to `upload.url` with every `upload.fields` entry, then the file in a field named `file`, then call `POST /v1/media/{id}/complete`. Video: PUT the file to `upload.url` (Mux); the media becomes `ready` (or `failed`) by itself. Poll `GET /v1/media/{id}`.
+ */
+export const mediaCreateUpload = <ThrowOnError extends boolean = false>(options: Options<MediaCreateUploadData, ThrowOnError>): RequestResult<MediaCreateUploadResponses, MediaCreateUploadErrors, ThrowOnError> => (options.client ?? client).post<MediaCreateUploadResponses, MediaCreateUploadErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/uploads',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Image uploaded: verify and process it (status becomes processing)
+ */
+export const mediaComplete = <ThrowOnError extends boolean = false>(options: Options<MediaCompleteData, ThrowOnError>): RequestResult<MediaCompleteResponses, MediaCompleteErrors, ThrowOnError> => (options.client ?? client).post<MediaCompleteResponses, MediaCompleteErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/{id}/complete',
+    ...options
+});
+
+/**
+ * Delete one of your media items (not while a listing uses it)
+ */
+export const mediaDelete = <ThrowOnError extends boolean = false>(options: Options<MediaDeleteData, ThrowOnError>): RequestResult<MediaDeleteResponses, MediaDeleteErrors, ThrowOnError> => (options.client ?? client).delete<MediaDeleteResponses, MediaDeleteErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/{id}',
+    ...options
+});
+
+/**
+ * One of your media items, with its processed URLs once ready
+ */
+export const mediaGet = <ThrowOnError extends boolean = false>(options: Options<MediaGetData, ThrowOnError>): RequestResult<MediaGetResponses, MediaGetErrors, ThrowOnError> => (options.client ?? client).get<MediaGetResponses, MediaGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/{id}',
+    ...options
+});
+
+/**
+ * Start a draft listing (sell wizard; any fields may still be missing)
+ */
+export const listingsCreate = <ThrowOnError extends boolean = false>(options: Options<ListingsCreateData, ThrowOnError>): RequestResult<ListingsCreateResponses, ListingsCreateErrors, ThrowOnError> => (options.client ?? client).post<ListingsCreateResponses, ListingsCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete your listing (a draft is erased; a published listing is archived)
+ */
+export const listingsDelete = <ThrowOnError extends boolean = false>(options: Options<ListingsDeleteData, ThrowOnError>): RequestResult<ListingsDeleteResponses, ListingsDeleteErrors, ThrowOnError> => (options.client ?? client).delete<ListingsDeleteResponses, ListingsDeleteErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings/{id}',
+    ...options
+});
+
+/**
+ * A listing as buyers see it (approximate location only; no hidden minimum price)
+ *
+ * Active, reserved and sold listings. Pass `lat` and `lng` to get `distanceKm`. A view is counted once per viewer (not for the seller).
+ */
+export const listingsGetPublic = <ThrowOnError extends boolean = false>(options: Options<ListingsGetPublicData, ThrowOnError>): RequestResult<ListingsGetPublicResponses, ListingsGetPublicErrors, ThrowOnError> => (options.client ?? client).get<ListingsGetPublicResponses, ListingsGetPublicErrors, ThrowOnError>({ url: '/v1/listings/{id}', ...options });
+
+/**
+ * Change your listing (fields left out keep their value)
+ *
+ * Drafts and rejected listings may stay incomplete. Listings waiting for review, live or expired must stay complete (as when publishing). Not possible while reserved or after sale.
+ */
+export const listingsUpdate = <ThrowOnError extends boolean = false>(options: Options<ListingsUpdateData, ThrowOnError>): RequestResult<ListingsUpdateResponses, ListingsUpdateErrors, ThrowOnError> => (options.client ?? client).patch<ListingsUpdateResponses, ListingsUpdateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Publish: send a complete listing to automatic review (status pending_review)
+ */
+export const listingsPublish = <ThrowOnError extends boolean = false>(options: Options<ListingsPublishData, ThrowOnError>): RequestResult<ListingsPublishResponses, ListingsPublishErrors, ThrowOnError> => (options.client ?? client).post<ListingsPublishResponses, ListingsPublishErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings/{id}/publish',
+    ...options
+});
+
+/**
+ * Mark your live listing as sold
+ */
+export const listingsMarkSold = <ThrowOnError extends boolean = false>(options: Options<ListingsMarkSoldData, ThrowOnError>): RequestResult<ListingsMarkSoldResponses, ListingsMarkSoldErrors, ThrowOnError> => (options.client ?? client).post<ListingsMarkSoldResponses, ListingsMarkSoldErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings/{id}/mark-sold',
+    ...options
+});
+
+/**
+ * Renew an expired listing (or one about to expire) for another active period
+ */
+export const listingsRenew = <ThrowOnError extends boolean = false>(options: Options<ListingsRenewData, ThrowOnError>): RequestResult<ListingsRenewResponses, ListingsRenewErrors, ThrowOnError> => (options.client ?? client).post<ListingsRenewResponses, ListingsRenewErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings/{id}/renew',
+    ...options
+});
+
+/**
+ * Your listings, newest first (optionally one status)
+ */
+export const myListingsList = <ThrowOnError extends boolean = false>(options?: Options<MyListingsListData, ThrowOnError>): RequestResult<MyListingsListResponses, MyListingsListErrors, ThrowOnError> => (options?.client ?? client).get<MyListingsListResponses, MyListingsListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/listings',
+    ...options
+});
+
+/**
+ * One of your listings, with its private fields
+ */
+export const myListingsGet = <ThrowOnError extends boolean = false>(options: Options<MyListingsGetData, ThrowOnError>): RequestResult<MyListingsGetResponses, MyListingsGetErrors, ThrowOnError> => (options.client ?? client).get<MyListingsGetResponses, MyListingsGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/listings/{id}',
+    ...options
 });

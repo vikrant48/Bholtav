@@ -85,6 +85,59 @@ would share configuration (and, later, auth tokens) between server-side requests
 Response types come from the OpenAPI document, which the API builds from the same Zod schemas
 (`@bholtav/validation`) that it uses to serialize responses.
 
+## Uploads: `uploadImage`, `uploadVideo`, `retryUpload`
+
+Both helpers send the file with `XMLHttpRequest` (`sendWithProgress`), which reports upload
+progress in browsers and in React Native (fetch does not). They return the ready `Media`, or throw
+`MediaUploadError`: `code` is a translatable code, and `retriable` is `true` for network problems,
+server (5xx) and storage errors, `false` when the server refuses the file (validation, failed
+processing). Aborting the `signal` rejects with the abort reason.
+
+**Images** – create the upload, POST the file to storage with the presigned form, complete it and
+wait until the server has processed it (real type checked, EXIF/GPS removed, WebP sizes made):
+
+```ts
+const media = await uploadImage({
+  client,
+  purpose: 'listing_photo', // or 'avatar'
+  file: {
+    contentType: file.type,
+    byteSize: file.size,
+    append: (form, name) => form.append(name, file), // React Native: { uri, name, type }
+  },
+  onProgress: (fraction) => setPercent(Math.round(fraction * 100)),
+});
+```
+
+**Video** (listing video, Mux) – create the upload with the 5–10 second `clip` to keep (see
+`defaultVideoClip`, `clampVideoClip` and `needsVideoClip` in `@bholtav/validation`), `PUT` the
+file to the Mux URL, then poll until Mux has processed it (`ready`) or refused it (`failed`, with
+the reason as `code`). Default timeout 10 minutes.
+
+```ts
+const video = await uploadVideo({
+  client,
+  file: { contentType: 'video/mp4', byteSize, body }, // body: File/Blob in browsers
+  clip: { startSeconds: 4, endSeconds: 12 }, // leave out when the whole 5–10 s video is used
+  onProgress,
+  signal,
+});
+```
+
+In React Native pass `body: { uri, name, type } as unknown as Blob`: the native networking layer
+streams the local file (no 150 MiB read into JavaScript memory).
+
+**Retry** – `retryUpload(fn, { attempts = 3, baseDelayMs = 1000, signal })` runs `fn` again after
+1 s, 2 s, … when it fails with a retriable `MediaUploadError`; anything else is thrown at once. `fn`
+must start the upload from the beginning (an upload URL is used once):
+
+```ts
+const media = await retryUpload(() => uploadImage({ client, purpose, file, signal }), { signal });
+```
+
+Tests pass a fake `XMLHttpRequest` as `createXhr` (see `src/testing/fake-xhr.ts`, which is not
+part of the build).
+
 ## One copy of TanStack Query
 
 Metro and Jest resolve this package's `import '@tanstack/react-query'` from `packages/api-client`, so

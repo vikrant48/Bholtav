@@ -103,7 +103,12 @@ export type RefreshRequest = {
 
 export type MyProfile = {
     displayName: string;
-    avatarKey: string | null;
+    avatar: {
+        mediaId: string;
+        thumbUrl: string;
+        mediumUrl: string;
+        largeUrl: string;
+    } | null;
     defaultLocation: Coordinates | null;
     defaultLocality: string | null;
     preferredLanguage: Language;
@@ -122,6 +127,315 @@ export type UpdateProfileRequest = {
     defaultLocation: Coordinates | null;
     defaultLocality: string | null;
     preferredLanguage: Language;
+    avatarMediaId?: string | null;
+};
+
+export type CategoryList = {
+    items: Array<CategoryTreeNode>;
+};
+
+export type CategoryTreeNode = {
+    id: string;
+    slug: string;
+    parentId: string | null;
+    name: LocalizedText;
+    icon: string | null;
+    sortOrder: number;
+    isLeaf: boolean;
+    children: Array<CategorySummary>;
+};
+
+export type LocalizedText = {
+    en: string;
+    hi?: string;
+};
+
+export type CategorySummary = {
+    id: string;
+    slug: string;
+    parentId: string | null;
+    name: LocalizedText;
+    icon: string | null;
+    sortOrder: number;
+    isLeaf: boolean;
+};
+
+export type CategoryDetail = {
+    id: string;
+    slug: string;
+    parentId: string | null;
+    name: LocalizedText;
+    icon: string | null;
+    sortOrder: number;
+    isLeaf: boolean;
+    parent: CategorySummary | null;
+    children: Array<CategorySummary>;
+    attributes: Array<AttributeDefinition>;
+};
+
+export type AttributeDefinition = {
+    key: string;
+    label: LocalizedText;
+    required: boolean;
+    filterable: false;
+    hint?: LocalizedText;
+    type: 'text';
+    minLength?: number;
+    maxLength?: number;
+} | {
+    key: string;
+    label: LocalizedText;
+    required: boolean;
+    filterable: boolean;
+    hint?: LocalizedText;
+    type: 'number';
+    min?: number;
+    max?: number;
+    unit?: LocalizedText;
+} | {
+    key: string;
+    label: LocalizedText;
+    required: boolean;
+    filterable: boolean;
+    hint?: LocalizedText;
+    type: 'integer';
+    min?: number;
+    max?: number;
+    unit?: LocalizedText;
+} | {
+    key: string;
+    label: LocalizedText;
+    required: boolean;
+    filterable: boolean;
+    hint?: LocalizedText;
+    type: 'year';
+    min: number;
+} | {
+    key: string;
+    label: LocalizedText;
+    required: boolean;
+    filterable: boolean;
+    hint?: LocalizedText;
+    type: 'boolean';
+} | {
+    key: string;
+    label: LocalizedText;
+    required: boolean;
+    filterable: boolean;
+    hint?: LocalizedText;
+    type: 'select';
+    options: Array<AttributeOption>;
+} | {
+    key: string;
+    label: LocalizedText;
+    required: boolean;
+    filterable: boolean;
+    hint?: LocalizedText;
+    type: 'multiselect';
+    options: Array<AttributeOption>;
+    minItems?: number;
+    maxItems?: number;
+};
+
+export type AttributeOption = {
+    value: string;
+    label: LocalizedText;
+};
+
+export type CreateMediaUploadRequest = {
+    purpose: MediaPurpose;
+    contentType: string;
+    byteSize: number;
+    clip?: VideoClip;
+};
+
+export type MediaPurpose = 'listing_photo' | 'listing_video' | 'avatar';
+
+export type VideoClip = {
+    startSeconds: number;
+    endSeconds: number;
+};
+
+export type MediaUpload = {
+    media: Media;
+    upload: UploadTarget;
+};
+
+export type Media = {
+    id: string;
+    purpose: MediaPurpose;
+    status: MediaStatus;
+    failureReason: string | null;
+    image: {
+        width: number;
+        height: number;
+        variants: {
+            thumb: {
+                url: string;
+                width: number;
+                height: number;
+            };
+            medium: {
+                url: string;
+                width: number;
+                height: number;
+            };
+            large: {
+                url: string;
+                width: number;
+                height: number;
+            };
+        };
+    } | null;
+    video: {
+        playbackId: string;
+        durationSeconds: number;
+        streamUrl: string;
+        thumbnailUrl: string;
+    } | null;
+    createdAt: string;
+};
+
+export type MediaStatus = 'pending_upload' | 'processing' | 'ready' | 'failed' | 'deleted';
+
+export type UploadTarget = {
+    method: 'POST';
+    url: string;
+    fields: {
+        [key: string]: string;
+    };
+    expiresAt: string;
+} | {
+    method: 'PUT';
+    url: string;
+    expiresAt: string;
+};
+
+export type WriteListingRequest = {
+    categoryId?: string | null;
+    title?: string | null;
+    description?: string | null;
+    condition?: ItemCondition | null;
+    purchaseYear?: number | null;
+    reasonForSelling?: string | null;
+    details?: {
+        [key: string]: unknown;
+    };
+    pricePaise?: number | null;
+    openToOffers?: boolean;
+    minPricePaise?: number | null;
+    location?: Coordinates | null;
+    locality?: string | null;
+    photoIds?: Array<string>;
+    videoId?: string | null;
+};
+
+export type ItemCondition = 'new' | 'like_new' | 'good' | 'fair' | 'needs_repair';
+
+export type MyListing = {
+    id: string;
+    status: ListingStatus;
+    categoryId: string | null;
+    title: string | null;
+    description: string | null;
+    condition: ItemCondition | null;
+    purchaseYear: number | null;
+    reasonForSelling: string | null;
+    details: {
+        [key: string]: string | number | boolean | Array<string>;
+    };
+    pricePaise: number | null;
+    openToOffers: boolean;
+    minPricePaise: number | null;
+    location: Coordinates | null;
+    approxLocation: Coordinates | null;
+    locality: string | null;
+    photos: Array<Media>;
+    video: Media | null;
+    viewCount: number;
+    rejectionReason: string | null;
+    submittedAt: string | null;
+    publishedAt: string | null;
+    expiresAt: string | null;
+    soldAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type ListingStatus = 'draft' | 'pending_review' | 'active' | 'reserved' | 'sold' | 'rejected' | 'removed' | 'archived' | 'expired';
+
+export type PublicListing = {
+    id: string;
+    status: 'active' | 'reserved' | 'sold';
+    categoryId: string;
+    title: string;
+    description: string;
+    condition: ItemCondition;
+    purchaseYear: number | null;
+    reasonForSelling: string | null;
+    details: {
+        [key: string]: string | number | boolean | Array<string>;
+    };
+    pricePaise: number;
+    openToOffers: boolean;
+    approxLocation: Coordinates;
+    locality: string | null;
+    distanceKm: number | null;
+    photos: Array<{
+        id: string;
+        width: number;
+        height: number;
+        variants: {
+            thumb: {
+                url: string;
+                width: number;
+                height: number;
+            };
+            medium: {
+                url: string;
+                width: number;
+                height: number;
+            };
+            large: {
+                url: string;
+                width: number;
+                height: number;
+            };
+        };
+    }>;
+    video: {
+        id: string;
+        playbackId: string;
+        durationSeconds: number;
+        streamUrl: string;
+        thumbnailUrl: string;
+    } | null;
+    seller: {
+        id: string;
+        displayName: string;
+        avatarUrl: string | null;
+        memberSince: string;
+    };
+    publishedAt: string;
+};
+
+export type MyListingsPage = {
+    items: Array<MyListingSummary>;
+    nextCursor: string | null;
+};
+
+export type MyListingSummary = {
+    id: string;
+    status: ListingStatus;
+    title: string | null;
+    pricePaise: number | null;
+    coverPhotoUrl: string | null;
+    viewCount: number;
+    rejectionReason: string | null;
+    publishedAt: string | null;
+    expiresAt: string | null;
+    createdAt: string;
+    updatedAt: string;
 };
 
 export type HealthGetHealthData = {
@@ -541,3 +855,454 @@ export type ProfileUpdateResponses = {
 };
 
 export type ProfileUpdateResponse = ProfileUpdateResponses[keyof ProfileUpdateResponses];
+
+export type CategoriesListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/categories';
+};
+
+export type CategoriesListResponses = {
+    /**
+     * The category tree.
+     */
+    200: CategoryList;
+};
+
+export type CategoriesListResponse = CategoriesListResponses[keyof CategoriesListResponses];
+
+export type CategoriesGetData = {
+    body?: never;
+    path: {
+        ref: string | string;
+    };
+    query?: never;
+    url: '/v1/categories/{ref}';
+};
+
+export type CategoriesGetErrors = {
+    /**
+     * No such active category (`category.not_found`).
+     */
+    404: ApiError;
+};
+
+export type CategoriesGetError = CategoriesGetErrors[keyof CategoriesGetErrors];
+
+export type CategoriesGetResponses = {
+    /**
+     * The category.
+     */
+    200: CategoryDetail;
+};
+
+export type CategoriesGetResponse = CategoriesGetResponses[keyof CategoriesGetResponses];
+
+export type MediaCreateUploadData = {
+    body: CreateMediaUploadRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/media/uploads';
+};
+
+export type MediaCreateUploadErrors = {
+    /**
+     * Too many uploads waiting (`media.too_many_pending`).
+     */
+    409: ApiError;
+    /**
+     * Upload rate limit.
+     */
+    429: ApiError;
+    /**
+     * Video upload not configured.
+     */
+    503: ApiError;
+};
+
+export type MediaCreateUploadError = MediaCreateUploadErrors[keyof MediaCreateUploadErrors];
+
+export type MediaCreateUploadResponses = {
+    /**
+     * Upload URL issued.
+     */
+    201: MediaUpload;
+};
+
+export type MediaCreateUploadResponse = MediaCreateUploadResponses[keyof MediaCreateUploadResponses];
+
+export type MediaCompleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/media/{id}/complete';
+};
+
+export type MediaCompleteErrors = {
+    /**
+     * No file arrived (`media.upload_missing`).
+     */
+    400: ApiError;
+    /**
+     * No such media of yours.
+     */
+    404: ApiError;
+    /**
+     * Not waiting for an upload (`media.not_pending`).
+     */
+    409: ApiError;
+};
+
+export type MediaCompleteError = MediaCompleteErrors[keyof MediaCompleteErrors];
+
+export type MediaCompleteResponses = {
+    /**
+     * Processing started.
+     */
+    200: Media;
+};
+
+export type MediaCompleteResponse = MediaCompleteResponses[keyof MediaCompleteResponses];
+
+export type MediaDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/media/{id}';
+};
+
+export type MediaDeleteErrors = {
+    /**
+     * No such media of yours.
+     */
+    404: ApiError;
+    /**
+     * Used by a listing (`media.in_use`).
+     */
+    409: ApiError;
+};
+
+export type MediaDeleteError = MediaDeleteErrors[keyof MediaDeleteErrors];
+
+export type MediaDeleteResponses = {
+    /**
+     * Deleted; its files are removed in the background.
+     */
+    204: void;
+};
+
+export type MediaDeleteResponse = MediaDeleteResponses[keyof MediaDeleteResponses];
+
+export type MediaGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/media/{id}';
+};
+
+export type MediaGetErrors = {
+    /**
+     * No such media of yours.
+     */
+    404: ApiError;
+};
+
+export type MediaGetError = MediaGetErrors[keyof MediaGetErrors];
+
+export type MediaGetResponses = {
+    /**
+     * The media item.
+     */
+    200: Media;
+};
+
+export type MediaGetResponse = MediaGetResponses[keyof MediaGetResponses];
+
+export type ListingsCreateData = {
+    body: WriteListingRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/listings';
+};
+
+export type ListingsCreateErrors = {
+    /**
+     * Invalid fields, category or media.
+     */
+    400: ApiError;
+    /**
+     * Too many drafts (`listing.too_many_drafts`).
+     */
+    409: ApiError;
+    /**
+     * Listing creation rate limit.
+     */
+    429: ApiError;
+};
+
+export type ListingsCreateError = ListingsCreateErrors[keyof ListingsCreateErrors];
+
+export type ListingsCreateResponses = {
+    /**
+     * The draft.
+     */
+    201: MyListing;
+};
+
+export type ListingsCreateResponse = ListingsCreateResponses[keyof ListingsCreateResponses];
+
+export type ListingsDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/{id}';
+};
+
+export type ListingsDeleteErrors = {
+    /**
+     * No such listing of yours (`listing.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the current status (`listing.invalid_state`).
+     */
+    409: ApiError;
+};
+
+export type ListingsDeleteError = ListingsDeleteErrors[keyof ListingsDeleteErrors];
+
+export type ListingsDeleteResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type ListingsDeleteResponse = ListingsDeleteResponses[keyof ListingsDeleteResponses];
+
+export type ListingsGetPublicData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        lat?: string;
+        lng?: string;
+    };
+    url: '/v1/listings/{id}';
+};
+
+export type ListingsGetPublicErrors = {
+    /**
+     * Not available (`listing.not_found`).
+     */
+    404: ApiError;
+};
+
+export type ListingsGetPublicError = ListingsGetPublicErrors[keyof ListingsGetPublicErrors];
+
+export type ListingsGetPublicResponses = {
+    /**
+     * The listing.
+     */
+    200: PublicListing;
+};
+
+export type ListingsGetPublicResponse = ListingsGetPublicResponses[keyof ListingsGetPublicResponses];
+
+export type ListingsUpdateData = {
+    body: WriteListingRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/{id}';
+};
+
+export type ListingsUpdateErrors = {
+    /**
+     * Invalid fields, category or media.
+     */
+    400: ApiError;
+    /**
+     * No such listing of yours (`listing.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the current status (`listing.invalid_state`).
+     */
+    409: ApiError;
+};
+
+export type ListingsUpdateError = ListingsUpdateErrors[keyof ListingsUpdateErrors];
+
+export type ListingsUpdateResponses = {
+    /**
+     * The listing.
+     */
+    200: MyListing;
+};
+
+export type ListingsUpdateResponse = ListingsUpdateResponses[keyof ListingsUpdateResponses];
+
+export type ListingsPublishData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/{id}/publish';
+};
+
+export type ListingsPublishErrors = {
+    /**
+     * Incomplete: each missing or invalid field is listed in `issues`.
+     */
+    400: ApiError;
+    /**
+     * No such listing of yours (`listing.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the current status (`listing.invalid_state`).
+     */
+    409: ApiError;
+};
+
+export type ListingsPublishError = ListingsPublishErrors[keyof ListingsPublishErrors];
+
+export type ListingsPublishResponses = {
+    /**
+     * Waiting for review.
+     */
+    200: MyListing;
+};
+
+export type ListingsPublishResponse = ListingsPublishResponses[keyof ListingsPublishResponses];
+
+export type ListingsMarkSoldData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/{id}/mark-sold';
+};
+
+export type ListingsMarkSoldErrors = {
+    /**
+     * No such listing of yours (`listing.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the current status (`listing.invalid_state`).
+     */
+    409: ApiError;
+};
+
+export type ListingsMarkSoldError = ListingsMarkSoldErrors[keyof ListingsMarkSoldErrors];
+
+export type ListingsMarkSoldResponses = {
+    /**
+     * Sold.
+     */
+    200: MyListing;
+};
+
+export type ListingsMarkSoldResponse = ListingsMarkSoldResponses[keyof ListingsMarkSoldResponses];
+
+export type ListingsRenewData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/{id}/renew';
+};
+
+export type ListingsRenewErrors = {
+    /**
+     * No such listing of yours (`listing.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not expired or about to expire (`listing.not_renewable`, `listing.invalid_state`).
+     */
+    409: ApiError;
+};
+
+export type ListingsRenewError = ListingsRenewErrors[keyof ListingsRenewErrors];
+
+export type ListingsRenewResponses = {
+    /**
+     * Active again.
+     */
+    200: MyListing;
+};
+
+export type ListingsRenewResponse = ListingsRenewResponses[keyof ListingsRenewResponses];
+
+export type MyListingsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        status?: 'draft' | 'pending_review' | 'active' | 'reserved' | 'sold' | 'rejected' | 'removed' | 'expired';
+    };
+    url: '/v1/me/listings';
+};
+
+export type MyListingsListErrors = {
+    /**
+     * Invalid cursor or filter.
+     */
+    400: ApiError;
+};
+
+export type MyListingsListError = MyListingsListErrors[keyof MyListingsListErrors];
+
+export type MyListingsListResponses = {
+    /**
+     * One page.
+     */
+    200: MyListingsPage;
+};
+
+export type MyListingsListResponse = MyListingsListResponses[keyof MyListingsListResponses];
+
+export type MyListingsGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/me/listings/{id}';
+};
+
+export type MyListingsGetErrors = {
+    /**
+     * No such listing of yours (`listing.not_found`).
+     */
+    404: ApiError;
+};
+
+export type MyListingsGetError = MyListingsGetErrors[keyof MyListingsGetErrors];
+
+export type MyListingsGetResponses = {
+    /**
+     * The listing.
+     */
+    200: MyListing;
+};
+
+export type MyListingsGetResponse = MyListingsGetResponses[keyof MyListingsGetResponses];
