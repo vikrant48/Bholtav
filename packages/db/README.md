@@ -24,6 +24,68 @@ frontends never use this package: they talk to the API only.
 IDs are UUID v7 (time-ordered) from the `uuid_generate_v7()` database function. Phone numbers are
 stored as E.164 Indian mobiles (`+91…`), money as integer paise.
 
+## Categories (Step 6)
+
+`categories` holds the two-level category tree (top-level categories and their sub-categories;
+a trigger refuses a third level). Each row has an `attribute_schema`: the extra listing fields of
+that category (type, options, required, min/max, filterable), validated with
+`attributeSchemaSchema` from `@bholtav/validation`. A sub-category inherits its parent's fields.
+Names and labels are `{ "en": …, "hi": … }`.
+
+The tree itself is in [`src/category-data.ts`](src/category-data.ts). Edit it there and run
+`pnpm db:seed-categories`: it validates every schema first, then upserts by slug (IDs stay stable;
+categories not in the file are left alone). Never change a shipped slug or option value. The API
+caches categories in Redis for 10 minutes, so changes can take that long to show.
+
+## Media (Step 7)
+
+- `media`: one row per uploaded file (listing photo, listing video, avatar) with its owner,
+  `purpose`, `status` (`pending_upload` → `processing` → `ready`, or `failed` / `deleted`), the
+  private upload key (images only), the processed WebP sizes (`variants`: `{ thumb, medium, large:
+{ key, width, height } }`) or the Mux IDs, playback ID and duration (videos). Checks keep each
+  status consistent (e.g. `ready` needs the processed result, `failed` needs a `media.*` reason).
+- `listing_media`: a listing's photos and video in order (`position` 0–99, unique per listing and
+  checked at commit, so positions can be swapped in one transaction). A media item belongs to at
+  most one listing and cannot be removed while linked. `listing_id` references `listings` (links
+  go with the listing), and a trigger only accepts listing photos/videos of the listing's seller.
+- `webhook_events`: provider deliveries already handled (`mux`, `razorpay`), written in the same
+  transaction as their effect so retries are no-ops.
+- `profiles.avatar_media_id` replaces `avatar_key` (set to null if the media row is removed).
+- Trimmed listing videos (Step 9, migration 0010): `clip_start_seconds` / `clip_end_seconds` hold
+  the 5–10 s window the seller picked (both or neither, listing videos only, start ≥ 0, length
+  checked with 1 ms slack), `mux_asset_id` is then the uploaded source and `mux_clip_asset_id`
+  (unique) the Mux clip asset that is served. A ready trimmed video must have its clip asset.
+
+`media-storage.ts` holds the shared bucket layout (`uploads/<id>` private, `images/<id>/<size>.webp`
+public), the storage environment variables, and the outbox event types (all consumed by the
+worker): `media.image_uploaded`, `media.discarded`, `media.video_clip_requested` (payload checked by
+`videoClipRequestedPayloadSchema`: create the Mux clip) and `media.video_asset_unused`
+(`videoAssetUnusedPayloadSchema`: delete one Mux asset, e.g. the source once its clip is ready).
+
+## Listings (Step 8)
+
+- `listings`: one row per listing, owned by `seller_id` (never changes). Status flow, enforced by a
+  trigger (`listings_status_transition_check`):
+  `draft → pending_review → active | rejected`; `rejected → pending_review`;
+  `active → reserved | sold | expired`; `reserved → active | sold`; `expired → active` (renewed);
+  any published listing → `archived` (deleted by the seller) or `removed` (taken down). Rows are
+  always inserted as `draft`.
+- Drafts and rejected listings may be incomplete; every other status needs category, title,
+  description, condition, price and location (`listings_complete_check`). Further checks: text
+  lengths, `min_price_paise ≤ price_paise`, `rejection_reason` (a `listing.rejected.*` code) exactly
+  when `rejected`, and the dates each status needs (`submitted_at`, `published_at`, `expires_at`,
+  `sold_at`, `archived_at`).
+- Location: `location` is the exact point (private: only the seller sees it). `approx_location`
+  is generated from it, snapped to a 0.01° grid (about 1 km): buyers only ever get this one, and
+  moving the pin inside the same cell reveals nothing new.
+- `min_price_paise` (the hidden minimum) is private to the seller too.
+- `view_count` is written in batches by the worker; an update that only adds views does not touch
+  `updated_at`.
+- `listing-events.ts`: the outbox event types (`listing.draft_created`, `listing.updated`,
+  `listing.submitted`, `listing.published`, `listing.rejected`, `listing.sold`, `listing.expired`,
+  `listing.renewed`, `listing.archived`, `listing.draft_deleted`), `enqueueListingEvent`, and the
+  Redis keys the API and the worker share (public listing cache, buffered view counts).
+
 ## Commands
 
 From the repository root (each builds this package first):
@@ -34,7 +96,8 @@ pnpm db:status                  # applied / pending
 pnpm db:rollback                # undo the last migration
 pnpm db:rollback --steps 2      # undo the last two
 pnpm db:rollback --all          # undo everything
-pnpm db:seed                    # development accounts (idempotent; refuses NODE_ENV=production)
+pnpm db:seed                    # categories + development accounts (idempotent; refuses NODE_ENV=production)
+pnpm db:seed-categories         # categories only: reference data, allowed in every environment
 pnpm db:generate                # new migration from schema changes
 ```
 

@@ -6,3 +6,6 @@ export * from './refresh-tokens.js';
 export * from './audit-logs.js';
 export * from './idempotency-keys.js';
 export * from './outbox-events.js';
+export * from './categories.js';
+export * from './media.js';
+export * from './listings.js';

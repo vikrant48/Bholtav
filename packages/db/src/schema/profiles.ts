@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { auditTimestamps, geographyPoint } from './columns.js';
+import { media } from './media.js';
 import { users } from './users.js';
 
 /**
@@ -15,8 +16,8 @@ export const profiles = pgTable(
       .primaryKey()
       .references(() => users.id, { onDelete: 'cascade' }),
     displayName: text('display_name').notNull(),
-    /** Object key of the avatar in the media bucket (media records arrive in Step 7). */
-    avatarKey: text('avatar_key'),
+    /** Profile photo: a `ready` media item with purpose `avatar` owned by this user. */
+    avatarMediaId: uuid('avatar_media_id').references(() => media.id, { onDelete: 'set null' }),
     defaultLocation: geographyPoint('default_location'),
     /** Human-readable area for the default location, e.g. "Andheri West, Mumbai". */
     defaultLocality: text('default_locality'),
@@ -29,7 +30,6 @@ export const profiles = pgTable(
       'profiles_display_name_check',
       sql`char_length(btrim(${t.displayName})) BETWEEN 1 AND 60 AND ${t.displayName} = btrim(${t.displayName})`,
     ),
-    check('profiles_avatar_key_check', sql`char_length(${t.avatarKey}) BETWEEN 1 AND 512`),
     check('profiles_default_locality_check', sql`char_length(${t.defaultLocality}) <= 120`),
     check(
       'profiles_preferred_language_check',

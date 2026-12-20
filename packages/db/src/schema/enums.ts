@@ -1,9 +1,21 @@
-import { ACCOUNT_STATUSES, DEVICE_PLATFORMS, USER_ROLES } from '@bholtav/shared-types';
+import {
+  ACCOUNT_STATUSES,
+  DEVICE_PLATFORMS,
+  ITEM_CONDITIONS,
+  LISTING_STATUSES,
+  MEDIA_PURPOSES,
+  MEDIA_STATUSES,
+  USER_ROLES,
+} from '@bholtav/shared-types';
 import { pgEnum } from 'drizzle-orm/pg-core';
 
 export const userRoleEnum = pgEnum('user_role', USER_ROLES);
 export const accountStatusEnum = pgEnum('account_status', ACCOUNT_STATUSES);
 export const devicePlatformEnum = pgEnum('device_platform', DEVICE_PLATFORMS);
+export const mediaPurposeEnum = pgEnum('media_purpose', MEDIA_PURPOSES);
+export const mediaStatusEnum = pgEnum('media_status', MEDIA_STATUSES);
+export const listingStatusEnum = pgEnum('listing_status', LISTING_STATUSES);
+export const itemConditionEnum = pgEnum('item_condition', ITEM_CONDITIONS);
 
 /** Why a refresh token was revoked (a rotated token is not revoked: it has `used_at`). */
 export const TOKEN_REVOCATION_REASONS = Object.freeze([

@@ -1,4 +1,4 @@
-// Database tools: `node dist/cli.js <migrate | rollback [--steps N | --all] | status | seed>`.
+// Database tools: `node dist/cli.js <migrate | rollback [--steps N | --all] | status | seed | seed-categories>`.
 // Reads DATABASE_URL (and NODE_ENV) from the environment, or from `.env` in the working directory.
 import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -7,8 +7,10 @@ import { createDatabase } from './client.js';
 import { databaseEnvShape } from './env.js';
 import { Migrator } from './migrator.js';
 import { seedDevelopmentData } from './seed.js';
+import { seedCategories } from './seed-categories.js';
 
-const USAGE = 'Usage: db <migrate | rollback [--steps N | --all] [--yes] | status | seed>';
+const USAGE =
+  'Usage: db <migrate | rollback [--steps N | --all] [--yes] | status | seed | seed-categories>';
 
 /** CLI output goes to stdout; diagnostics go to stderr through `fail`. */
 function print(message: string): void {
@@ -18,6 +20,10 @@ function print(message: string): void {
 function fail(message: string): never {
   console.error(message);
   process.exit(1);
+}
+
+function categorySummary(result: { topLevel: number; subCategories: number }): string {
+  return `Seeded ${String(result.topLevel)} categories with ${String(result.subCategories)} sub-categories.`;
 }
 
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -79,8 +85,21 @@ try {
     case 'seed': {
       const database = createDatabase({ url: DATABASE_URL, applicationName: 'bholtav-seed' });
       try {
+        if (NODE_ENV === 'production') fail('Refusing to seed development data in production.');
+        const tree = await seedCategories(database.primary);
+        print(categorySummary(tree));
         const count = await seedDevelopmentData(database.primary, NODE_ENV);
         print(`Seeded ${String(count)} development accounts.`);
+      } finally {
+        await database.close();
+      }
+      break;
+    }
+    case 'seed-categories': {
+      // Reference data: allowed in every environment.
+      const database = createDatabase({ url: DATABASE_URL, applicationName: 'bholtav-seed' });
+      try {
+        print(categorySummary(await seedCategories(database.primary)));
       } finally {
         await database.close();
       }
