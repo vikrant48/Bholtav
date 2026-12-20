@@ -1,6 +1,10 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { ENV, type Env } from './config/env.js';
+import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MaintenanceModule } from './maintenance/maintenance.module.js';
+import { OutboxModule } from './outbox/outbox.module.js';
+import { QueueModule } from './queue/queue.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
 /**
@@ -13,7 +17,14 @@ export class AppModule {
     return {
       module: AppModule,
       global: true,
-      imports: [RedisModule, HealthModule],
+      imports: [
+        RedisModule,
+        DatabaseModule,
+        QueueModule,
+        HealthModule,
+        OutboxModule,
+        MaintenanceModule,
+      ],
       providers: [{ provide: ENV, useValue: env }],
       exports: [ENV],
     };
