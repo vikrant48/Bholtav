@@ -57,3 +57,8 @@ jobs:
 
       - name: Lint, typecheck, test, build
         run: pnpm turbo run lint lint:root typecheck test build
+
+      # The OpenAPI document and the generated API client are committed; fail if they do not match
+      # the API code (fix: run `pnpm api:generate` and commit the result).
+      - name: Check generated API client is up to date
+        run: pnpm check:generated

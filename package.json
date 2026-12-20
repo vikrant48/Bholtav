@@ -23,6 +23,8 @@
     "check": "pnpm format:check && turbo run lint lint:root typecheck test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "api:generate": "turbo run generate --filter=@bholtav/api-client",
+    "check:generated": "node scripts/check-generated.mjs",
     "setup:env": "node scripts/setup-env.mjs",
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down",

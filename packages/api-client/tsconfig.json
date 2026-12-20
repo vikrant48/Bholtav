@@ -1,7 +1,9 @@
 {
   "extends": "@bholtav/config/tsconfig/library.json",
   "compilerOptions": {
-    "rootDir": "."
+    "rootDir": ".",
+    // The generated client uses the Fetch API types (Request, Response, Headers, fetch).
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
   "include": ["src", "*.config.ts"]
 }

@@ -25,6 +25,16 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"]
     },
+    "@bholtav/api#openapi": {
+      "dependsOn": ["@bholtav/shared-types#build", "@bholtav/validation#build"],
+      "inputs": ["$TURBO_DEFAULT$", "!openapi/**"],
+      "outputs": ["openapi/openapi.json"]
+    },
+    "@bholtav/api-client#generate": {
+      "dependsOn": ["@bholtav/api#openapi"],
+      "inputs": ["openapi-ts.config.ts", "$TURBO_ROOT$/apps/api/openapi/openapi.json"],
+      "outputs": ["src/generated/**"]
+    },
     "//#lint:root": {
       "inputs": ["*.js", "*.mjs", "scripts/**"]
     }

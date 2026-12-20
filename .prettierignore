@@ -18,3 +18,7 @@ AGENTS.md
 
 # Created by a VS Code extension, not part of this project.
 .github/modernize
+
+# Generated code (regenerate with `pnpm api:generate`).
+apps/api/openapi/openapi.json
+packages/api-client/src/generated
