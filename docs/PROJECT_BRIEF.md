@@ -273,3 +273,75 @@ the decision applies.
 - Open item (fix by Step 21): the API trusts `X-Forwarded-For` from any proxy, and the Next.js
   rewrite passes it through, so per-IP rate limits can be bypassed. Trust only known proxies, or
   route `/v1` to the API at the load balancer.
+
+### 8.11 Categories (Step 6, 2026-12-20)
+
+- Two levels only: categories and sub-categories (a trigger refuses a third level). Names and
+  labels are `{ en, hi }`.
+- Each category has an attribute schema (the category-specific listing fields: type, options,
+  required, min/max, filterable), validated with Zod in packages/validation. A sub-category
+  inherits its parent's fields and can replace them by key.
+- The tree lives in code (`packages/db/src/category-data.ts`) and is upserted by slug with
+  `pnpm db:seed-categories` in every environment. Shipped slugs and option values never change.
+- Public API: `GET /v1/categories` and `GET /v1/categories/{idOrSlug}`, cached in Redis for 10 min.
+
+### 8.12 Media uploads (Step 7, 2026-12-20)
+
+- One generic `media` table for listing photos, listing videos and avatars (user decision), plus
+  `listing_media` for a listing's ordered photos and video.
+- Images: presigned S3 POST (JPEG/PNG/WebP, max 15 MiB). The worker checks the real file type,
+  re-encodes without metadata (EXIF/GPS removed), stores public WebP sizes (thumb, medium, large)
+  and deletes the private original.
+- Video: Mux direct upload (MP4/MOV/WebM, max 150 MiB), 5–10 s checked from the Mux webhook
+  (signature verified, each delivery handled once via `webhook_events`).
+- Uploads not completed in time fail (images 1 h, video 3 h). Other users' media answers 404.
+- Profile photo upload now uses this (`profiles.avatar_media_id`).
+
+### 8.13 Listings API (Step 8, 2026-12-20)
+
+- Statuses: draft, pending_review, active, reserved, sold, expired, rejected, archived, removed.
+  Allowed transitions are enforced by a database trigger.
+- Every change saves a draft; publish → automatic review in the worker. For now the review does
+  basic checks only (seller active, category open, details valid, 3–10 photos and video ready)
+  (user decision). Full moderation and anti-fraud come in Step 19.
+- Active listings expire after 30 days (`LISTING_ACTIVE_DAYS`, user decision); renew when expired
+  or with ≤ 3 days left.
+- Delete: a draft is erased with its media; a published listing is archived (user decision).
+- Buyers get `PublicListing` only: approximate location (0.01° grid, ~1 km, a generated column),
+  never the exact point, the hidden minimum price or a phone number. Non-public listings answer 404.
+- The public listing page is cached in Redis for 1 min. Views are counted once per viewer per 6 h,
+  buffered in Redis and written by the worker every minute.
+- Every listing change writes a `listing.*` outbox event.
+
+### 8.14 Sell screens (Step 9, 2026-12-20)
+
+- One wizard on web (`/sell`) and mobile: category → details (generated from the category schema)
+  → photos → video → price → location → preview → publish. Every change is auto-saved. The
+  seller's "My listings" has a tab per status.
+- Video trim: the seller picks a 5–10 s window of a video up to 180 s; the whole file is uploaded
+  and Mux makes a clip of the window (user decision). The source asset is deleted once the clip is
+  ready.
+- Maps: react-native-maps on mobile (Apple Maps on iOS, Google on Android) and MapLibre on the web
+  (user decision). The web map style is `NEXT_PUBLIC_MAP_STYLE_URL` (default: OpenFreeMap).
+- Open items: check OpenFreeMap terms/capacity before production, or host our own style. Android
+  release builds need `GOOGLE_MAPS_ANDROID_API_KEY` (Step 24). Uploaded media never attached to a
+  listing, and videos stuck in processing, are not cleaned up yet.
+
+### 8.15 Search indexing (Step 10, 2026-12-20)
+
+- Only **active** listings of active sellers are in the search index (user decision). Reserved
+  listings are not searchable; buyers reach them through favourites, chats or a direct link.
+- Search code lives in **packages/search** (mapping, analyzers, synonyms, listing → document),
+  shared by apps/worker (writes) and apps/api (reads, Step 11).
+- The index is behind an alias (`<prefix>-listings` → `<prefix>-listings-v<n>-<time>`). The
+  mapping is strict, so private fields can never be added by mistake.
+- Text uses the ICU tokenizer, Hindi normalisation, English and Hindi stemming, a Devanagari →
+  Latin field for Hinglish, and a synonym list (e.g. "मोबाइल" = "mobile" = "phone"). This needs
+  the `analysis-icu` plugin (installed in the local Docker image; built into AWS OpenSearch).
+- The worker's `search-indexing` queue receives listing outbox events. Each job reads the current
+  database row and writes or deletes the document. Writes use external versions (the row's
+  `updated_at`), so a late job never overwrites newer data.
+- `pnpm search:reindex` rebuilds the whole index without downtime: new index → alias switch →
+  replay changes made meanwhile → delete the old index. One run at a time.
+- Open items: Trust Score in the index (Step 18); re-sync a seller's listings when their account is
+  suspended (Step 19); AWS request signing and at least 1 replica in production (Step 21).
