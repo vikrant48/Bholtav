@@ -1,0 +1,84 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import { AppleButton } from '@/components/auth/AppleButton';
+import { GoogleButton } from '@/components/auth/GoogleButton';
+import { LinkButton } from '@/components/Button';
+import { Notice } from '@/components/Notice';
+import { Screen, screenStyles } from '@/components/Screen';
+import { withNext } from '@/lib/auth/auth-state';
+import { useAuth } from '@/lib/auth/AuthProvider';
+import { useSignInRequest } from '@/lib/auth/use-sign-in';
+import { useI18n } from '@/lib/i18n/I18nProvider';
+
+export interface SignInProviders {
+  /** Google web client ID, or null to hide the button. */
+  googleClientId: string | null;
+  /** Sign in with Apple configuration, or null to hide the button. */
+  apple: { serviceId: string; redirectUri: string } | null;
+}
+
+export interface LoginOptionsScreenProps extends SignInProviders {
+  next: string | null;
+}
+
+/** Sign-in choices: phone first (most users), then Google, Apple and email. */
+export function LoginOptionsScreen({ next, googleClientId, apple }: LoginOptionsScreenProps) {
+  const { t, translateCode } = useI18n();
+  const { notice } = useAuth();
+  const { run, busy, error } = useSignInRequest();
+  const [providerError, setProviderError] = useState<string | null>(null);
+
+  const onGoogleError = useCallback(() => {
+    setProviderError('Google');
+  }, []);
+  const onAppleError = useCallback(() => {
+    setProviderError('Apple');
+  }, []);
+  const runProvider = useCallback(
+    (request: Parameters<typeof run>[0]) => {
+      setProviderError(null);
+      return run(request);
+    },
+    [run],
+  );
+
+  return (
+    <Screen title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
+      {notice === null ? null : <Notice>{t(notice)}</Notice>}
+      {error === null ? null : <Notice tone="error">{translateCode(error.key)}</Notice>}
+      {providerError === null ? null : (
+        <Notice tone="error">{t('auth.provider_failed', { provider: providerError })}</Notice>
+      )}
+      {busy ? (
+        <p role="status" className={screenStyles.fine}>
+          {t('auth.signing_in')}
+        </p>
+      ) : null}
+      <div className={screenStyles.stack}>
+        <LinkButton href={withNext('/login/phone', next)}>{t('auth.login.phone')}</LinkButton>
+        <div className={screenStyles.divider}>{t('common.or')}</div>
+        {googleClientId === null ? null : (
+          <GoogleButton
+            clientId={googleClientId}
+            run={runProvider}
+            onProviderError={onGoogleError}
+          />
+        )}
+        {apple === null ? null : (
+          <AppleButton
+            serviceId={apple.serviceId}
+            redirectUri={apple.redirectUri}
+            busy={busy}
+            run={runProvider}
+            onProviderError={onAppleError}
+          />
+        )}
+        <LinkButton href={withNext('/login/email', next)} variant="secondary">
+          {t('auth.login.email')}
+        </LinkButton>
+      </div>
+      <p className={screenStyles.fine}>{t('auth.login.terms')}</p>
+    </Screen>
+  );
+}

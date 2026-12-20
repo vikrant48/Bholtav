@@ -1,10 +1,6 @@
-import styles from './page.module.css';
+import { HomeScreen } from '@/screens/HomeScreen';
 
+/** Public home page (server-rendered for search engines; personalised once signed in). */
 export default function HomePage() {
-  return (
-    <main className={styles.main}>
-      <h1 className={styles.title}>Bholtav</h1>
-      <p className={styles.subtitle}>Buy and sell used products near you.</p>
-    </main>
-  );
+  return <HomeScreen />;
 }

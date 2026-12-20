@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@bholtav/api-client": "workspace:*",
+    "@bholtav/i18n": "workspace:*",
     "@bholtav/shared-types": "workspace:*",
     "@bholtav/ui-tokens": "workspace:*",
     "@bholtav/validation": "workspace:*",
@@ -24,10 +25,12 @@
   },
   "devDependencies": {
     "@bholtav/config": "workspace:*",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "eslint": "catalog:",
+    "jsdom": "^31.3.0",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

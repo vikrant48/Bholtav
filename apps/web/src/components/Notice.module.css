@@ -1,0 +1,17 @@
+.notice {
+  margin: 0;
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.error {
+  border-color: var(--color-danger);
+  font-weight: 600;
+}
+
+.success {
+  border-color: var(--color-success);
+}
