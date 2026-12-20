@@ -4,3 +4,5 @@ export * from './generated/index.js';
 export type { Client, Config, RequestResult } from './generated/client/index.js';
 export { createApiClient } from './create-api-client.js';
 export type { ApiClientOptions } from './create-api-client.js';
+export { AuthSessionManager, SessionExpiredError } from './auth-session.js';
+export type { AuthSessionOptions, RefreshTokenStore, RestoreResult } from './auth-session.js';

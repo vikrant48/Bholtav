@@ -41,6 +41,36 @@ import { healthGetHealthOptions } from '@bholtav/api-client/react-query';
 const health = useQuery(healthGetHealthOptions({ client }));
 ```
 
+## Signed-in requests: `AuthSessionManager`
+
+Apps do not handle tokens themselves. One `AuthSessionManager` per app keeps the user signed in
+(15-minute access tokens, rotating refresh tokens):
+
+```ts
+import { AuthSessionManager, authVerifyOtp } from '@bholtav/api-client';
+
+// Mobile: the refresh token goes in request bodies and is kept in expo-secure-store.
+const auth = new AuthSessionManager({ baseUrl, refreshTokens: secureStoreTokenStore });
+// Web: the API keeps the refresh token in an httpOnly cookie; tabs take turns refreshing.
+const auth = new AuthSessionManager({
+  baseUrl: window.location.origin,
+  refreshTokens: 'cookie',
+  crossTabLock: (work) => navigator.locks.request('bholtav-auth-refresh', work),
+});
+
+const { data } = await authVerifyOtp({ client: auth.client, body });
+if (data) await auth.setSession(data);
+await auth.restore(); // at start-up: 'signed-in' | 'signed-out' | 'offline'
+auth.subscribe((session) => {
+  /* null = signed out (e.g. refresh token refused) */
+});
+```
+
+`auth.client` adds `Authorization: Bearer …`, refreshes 60 s before the access token expires, and
+on a 401 refreshes once and retries. Refreshes are single-flight: a refresh token works only once,
+and the API signs the whole session out if a used one comes back. The access token is kept in
+memory only.
+
 `createApiClient` options:
 
 | Option    | Purpose                                                                                                                      |
