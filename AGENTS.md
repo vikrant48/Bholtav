@@ -210,3 +210,19 @@ the decision applies.
 
 - docs/PROJECT_BRIEF.md is the source of truth. AGENTS.md is an exact copy and must be updated
   whenever the brief changes. CLAUDE.md contains only "@AGENTS.md".
+
+### 8.8 Database foundation (Step 3, 2026-12-20)
+
+- Database code lives in **packages/db** (Drizzle schema, migrations, seed, connection pools,
+  outbox helpers), shared by apps/api and apps/worker. Frontends never use it.
+- Migrations: drizzle-kit generates the "up" SQL from the schema; every migration also has a
+  reviewed, hand-written `<name>.down.sql`. Our own migrator (migrate / rollback / status) runs each
+  migration in one transaction under an advisory lock and refuses changed applied migrations
+  (checksums). Tests apply up → down → up on a fresh database and compare the catalog.
+- Partitions: the migration creates a DEFAULT partition plus the current month and the next
+  3 months (UTC). A daily worker job (and one run at start-up) keeps 3 months ready.
+- Outbox: a BullMQ job in apps/worker polls unpublished events with FOR UPDATE SKIP LOCKED, adds
+  one BullMQ job per subscribed queue (job ID = event ID, so duplicates are dropped), then marks
+  the event published. Event types with no subscribed queue are marked failed. Delivery is at
+  least once: consumers must be idempotent.
+- BullMQ is pinned to 6.7.16 (newer releases were less than a day old when Step 3 was built).

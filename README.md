@@ -11,7 +11,7 @@ The product and engineering brief is [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.
 | ----------------------- | -------------------------------------------------------------- | ------------------------------------- |
 | `apps/api`              | REST API – NestJS + Fastify, versioned under `/v1`, Swagger    | http://localhost:4000/v1/health       |
 | `apps/realtime`         | Socket.IO service (chat, offers, live updates) + Redis adapter | http://localhost:4001/health          |
-| `apps/worker`           | Background jobs (BullMQ) – health endpoint only for now        | http://localhost:4002/health          |
+| `apps/worker`           | Background jobs (BullMQ): outbox relay, partition maintenance  | http://localhost:4002/health          |
 | `apps/web`              | Public website – Next.js App Router (SSR for SEO)              | http://localhost:3000                 |
 | `apps/admin`            | Admin panel – Next.js, deployed separately                     | http://localhost:3001                 |
 | `apps/mobile`           | Android + iOS app – Expo, Expo Router, NativeWind              | Expo dev server on :8081              |
@@ -19,6 +19,7 @@ The product and engineering brief is [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.
 | `packages/shared-types` | Enums and types shared by every app (roles, statuses, …)       |                                       |
 | `packages/validation`   | Zod schemas used by clients and the API (phone, price, …)      |                                       |
 | `packages/api-client`   | Typed API client generated from the API's OpenAPI document     |                                       |
+| `packages/db`           | Drizzle schema, migrations, seed, DB client (api + worker)     |                                       |
 | `packages/ui-tokens`    | Design tokens: colours, spacing, fonts, light/dark themes      |                                       |
 | `docker-compose.yml`    | PostgreSQL 16 + PostGIS, Redis, OpenSearch, MinIO              | see [Local services](#local-services) |
 
@@ -39,8 +40,10 @@ Run these from the repository root (PowerShell, bash and zsh all work):
 
 ```sh
 pnpm install          # installs everything and sets up the Git hooks
-pnpm setup:env        # creates apps/*/.env from apps/*/.env.example (never overwrites)
+pnpm setup:env        # creates apps/*/.env and packages/*/.env from their .env.example (never overwrites)
 docker compose up -d --wait   # starts PostgreSQL, Redis, OpenSearch, MinIO and waits until healthy
+pnpm db:migrate       # creates the database tables
+pnpm db:seed          # optional: development accounts (see packages/db/README.md)
 pnpm dev              # starts all apps in watch mode
 ```
 
@@ -59,22 +62,27 @@ Stop the apps with `Ctrl+C`. Stop the services with `docker compose down`
 
 ## Everyday commands
 
-| Command                               | What it does                                                                                |
-| ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `pnpm dev`                            | Run every app in watch mode                                                                 |
-| `pnpm dev --filter "@bholtav/api..."` | Run one app plus watchers for the packages it uses (without `...`: packages are built once) |
-| `pnpm lint`                           | ESLint everywhere                                                                           |
-| `pnpm typecheck`                      | TypeScript (strict) everywhere                                                              |
-| `pnpm test`                           | Unit + integration tests (integration tests need Docker running)                            |
-| `pnpm build`                          | Production build of every app and package                                                   |
-| `pnpm format` / `pnpm format:check`   | Prettier write / check                                                                      |
-| `pnpm check`                          | Format check, lint, typecheck, test (CI also runs `build` and `check:generated`)            |
-| `pnpm api:generate`                   | Regenerate the OpenAPI document and the typed API client                                    |
-| `pnpm check:generated`                | Fail if the OpenAPI document / generated API client are out of date                         |
-| `docker compose up -d --wait`         | Start local services in the background                                                      |
-| `docker compose ps`                   | Show service status                                                                         |
-| `docker compose logs -f <service>`    | Follow a service's logs                                                                     |
-| `docker compose down`                 | Stop local services (data is kept)                                                          |
+| Command                                 | What it does                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm dev`                              | Run every app in watch mode                                                                 |
+| `pnpm dev --filter "@bholtav/api..."`   | Run one app plus watchers for the packages it uses (without `...`: packages are built once) |
+| `pnpm lint`                             | ESLint everywhere                                                                           |
+| `pnpm typecheck`                        | TypeScript (strict) everywhere                                                              |
+| `pnpm test`                             | Unit + integration tests (integration tests need Docker running)                            |
+| `pnpm build`                            | Production build of every app and package                                                   |
+| `pnpm format` / `pnpm format:check`     | Prettier write / check                                                                      |
+| `pnpm check`                            | Format check, lint, typecheck, test (CI also runs `build` and `check:generated`)            |
+| `pnpm api:generate`                     | Regenerate the OpenAPI document and the typed API client                                    |
+| `pnpm check:generated`                  | Fail if the OpenAPI document, API client or database migrations are out of date             |
+| `pnpm db:migrate`                       | Apply pending database migrations                                                           |
+| `pnpm db:rollback [--steps N \| --all]` | Undo the last migration (or N, or all of them)                                              |
+| `pnpm db:status`                        | List applied and pending migrations                                                         |
+| `pnpm db:seed`                          | Insert the development accounts (refuses to run in production)                              |
+| `pnpm db:generate`                      | Generate a migration from Drizzle schema changes (then write its `.down.sql`)               |
+| `docker compose up -d --wait`           | Start local services in the background                                                      |
+| `docker compose ps`                     | Show service status                                                                         |
+| `docker compose logs -f <service>`      | Follow a service's logs                                                                     |
+| `docker compose down`                   | Stop local services (data is kept)                                                          |
 
 ## Shared packages
 
@@ -89,6 +97,9 @@ Apps import shared code as `@bholtav/<name>`. Each package is compiled to `dist/
 - [`@bholtav/ui-tokens`](packages/ui-tokens/README.md) – colours, spacing, fonts and light/dark
   themes, as CSS variables (web, admin) and a Tailwind theme (mobile).
 - [`@bholtav/api-client`](packages/api-client/README.md) – typed client + TanStack Query helpers.
+- [`@bholtav/db`](packages/db/README.md) – PostgreSQL access for the backend services only (the
+  frontends never touch the database): Drizzle schema, migrations with hand-written rollbacks,
+  read/write connection pools, the transactional outbox, seed data.
 
 ### Changing the API
 
@@ -153,5 +164,8 @@ variables – those are bundled into the apps.
 - **`pnpm dev` says a port is in use** – another process is using 3000/3001/4000/4001/4002/8081.
   Stop it, or change `PORT` in that app's `.env` (and `--port` in its `package.json` for web/admin).
 - **OpenSearch keeps restarting** – increase Docker Desktop's memory limit (Settings → Resources).
-- **Realtime/worker tests fail with `ECONNREFUSED`** – start Docker services first:
-  `docker compose up -d --wait`.
+- **Tests fail with `ECONNREFUSED`** – start Docker services first:
+  `docker compose up -d --wait`. Database tests create (and drop) a temporary database per test
+  file on that server; point `TEST_DATABASE_URL` at another server if needed.
+- **API or worker health says `database: down`** – Docker services are not running, or the
+  tables were never created: run `pnpm db:migrate`.
