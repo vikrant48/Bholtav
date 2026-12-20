@@ -10,6 +10,10 @@ import {
   ItemCondition,
   LISTING_STATUSES,
   ListingStatus,
+  MEDIA_PURPOSES,
+  MEDIA_STATUSES,
+  MediaPurpose,
+  MediaStatus,
   OFFER_STATUSES,
   ORDER_STATUSES,
   OfferStatus,
@@ -27,6 +31,8 @@ const enums = [
   ['OrderStatus', OrderStatus, ORDER_STATUSES],
   ['AccountStatus', AccountStatus, ACCOUNT_STATUSES],
   ['DevicePlatform', DevicePlatform, DEVICE_PLATFORMS],
+  ['MediaPurpose', MediaPurpose, MEDIA_PURPOSES],
+  ['MediaStatus', MediaStatus, MEDIA_STATUSES],
 ] as const;
 
 describe.each(enums)('%s', (_name, enumObject, values) => {

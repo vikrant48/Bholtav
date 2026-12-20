@@ -27,7 +27,12 @@ export const USER_ROLES = Object.freeze([
   'admin',
 ] as const satisfies readonly UserRole[]);
 
-/** Lifecycle of a listing. */
+/**
+ * Lifecycle of a listing:
+ * draft → pending_review → active ⇄ reserved → sold; active → expired → (renew) active;
+ * pending_review → rejected → (edit, publish again) pending_review. A seller's delete archives a
+ * published listing; a moderator's takedown removes it.
+ */
 export const ListingStatus = Object.freeze({
   /** Sell wizard in progress (auto-saved). Visible only to the seller. */
   Draft: 'draft',
@@ -43,8 +48,10 @@ export const ListingStatus = Object.freeze({
   Rejected: 'rejected',
   /** Taken down by a moderator or admin (e.g. after reports). */
   Removed: 'removed',
-  /** Withdrawn by the seller. Hidden from everyone else. */
+  /** Deleted by the seller after publishing. Hidden from everyone, kept for orders and reviews. */
   Archived: 'archived',
+  /** Its active time ran out. Hidden from buyers until the seller renews it. */
+  Expired: 'expired',
 } as const);
 export type ListingStatus = (typeof ListingStatus)[keyof typeof ListingStatus];
 export const LISTING_STATUSES = Object.freeze([
@@ -56,6 +63,7 @@ export const LISTING_STATUSES = Object.freeze([
   'rejected',
   'removed',
   'archived',
+  'expired',
 ] as const satisfies readonly ListingStatus[]);
 
 /** Physical condition of a listed item, as declared by the seller. */
@@ -186,3 +194,41 @@ export const DEVICE_PLATFORMS = Object.freeze([
   'ios',
   'web',
 ] as const satisfies readonly DevicePlatform[]);
+
+/** What an uploaded file is for. It decides the allowed types, size limit and processing. */
+export const MediaPurpose = Object.freeze({
+  /** A listing photo (3–10 per listing): processed into WebP thumb/medium/large. */
+  ListingPhoto: 'listing_photo',
+  /** The mandatory 5–10 second listing video: uploaded to and streamed by Mux. */
+  ListingVideo: 'listing_video',
+  /** A profile photo: processed into square WebP sizes. */
+  Avatar: 'avatar',
+} as const);
+export type MediaPurpose = (typeof MediaPurpose)[keyof typeof MediaPurpose];
+export const MEDIA_PURPOSES = Object.freeze([
+  'listing_photo',
+  'listing_video',
+  'avatar',
+] as const satisfies readonly MediaPurpose[]);
+
+/** Lifecycle of an uploaded file. */
+export const MediaStatus = Object.freeze({
+  /** Upload URL issued; waiting for the file. */
+  PendingUpload: 'pending_upload',
+  /** File received; being checked and processed (images: worker, video: Mux). */
+  Processing: 'processing',
+  /** Processed and safe to show (EXIF/GPS removed, real type verified). */
+  Ready: 'ready',
+  /** Rejected or failed (see the failure reason); never shown. */
+  Failed: 'failed',
+  /** Removed by its owner; its files are being deleted. */
+  Deleted: 'deleted',
+} as const);
+export type MediaStatus = (typeof MediaStatus)[keyof typeof MediaStatus];
+export const MEDIA_STATUSES = Object.freeze([
+  'pending_upload',
+  'processing',
+  'ready',
+  'failed',
+  'deleted',
+] as const satisfies readonly MediaStatus[]);

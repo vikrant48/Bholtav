@@ -29,6 +29,16 @@ describe('updateProfileSchema', () => {
       updateProfileSchema.safeParse({ ...valid, defaultLocation: { lat: 120, lng: 0 } }).success,
     ).toBe(false);
     expect(updateProfileSchema.safeParse({ ...valid, avatarKey: 'x' }).success).toBe(false);
+    expect(updateProfileSchema.safeParse({ ...valid, avatarMediaId: 'not-a-uuid' }).success).toBe(
+      false,
+    );
+  });
+
+  it('keeps, sets or removes the profile photo', () => {
+    expect(updateProfileSchema.parse(valid).avatarMediaId).toBeUndefined();
+    expect(updateProfileSchema.parse({ ...valid, avatarMediaId: null }).avatarMediaId).toBeNull();
+    const id = '0193b3a0-7c1e-7d2a-9f00-123456789abc';
+    expect(updateProfileSchema.parse({ ...valid, avatarMediaId: id }).avatarMediaId).toBe(id);
   });
 });
 

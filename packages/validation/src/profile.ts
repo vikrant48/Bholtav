@@ -42,6 +42,11 @@ export const updateProfileSchema = z
     defaultLocation: coordinatesSchema.nullable(),
     defaultLocality: localitySchema.nullable(),
     preferredLanguage: languageSchema,
+    /**
+     * Profile photo: the ID of a `ready` media item with purpose `avatar` (see /v1/media/uploads).
+     * Null removes the photo; leaving it out keeps the current one.
+     */
+    avatarMediaId: z.uuid({ error: ValidationMessage.Invalid }).nullable().optional(),
   })
   .meta({ id: 'UpdateProfileRequest' });
 
@@ -49,11 +54,15 @@ export const updateProfileSchema = z
 export const myProfileSchema = z
   .object({
     displayName: z.string(),
-    /**
-     * Storage key of the profile photo, or null.
-     * TODO(Step 7 – Media upload): photos are picked in the apps but not uploaded until Step 7.
-     */
-    avatarKey: z.string().nullable(),
+    /** Profile photo (square WebP sizes, no metadata), or null. */
+    avatar: z
+      .object({
+        mediaId: z.uuid(),
+        thumbUrl: z.url(),
+        mediumUrl: z.url(),
+        largeUrl: z.url(),
+      })
+      .nullable(),
     defaultLocation: coordinatesSchema.nullable(),
     defaultLocality: z.string().nullable(),
     preferredLanguage: languageSchema,

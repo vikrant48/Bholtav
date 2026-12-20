@@ -89,6 +89,75 @@ export const ValidationMessage = {
   LocalityTooLong: 'validation.locality.too_long',
   /** A language the app does not support. */
   LanguageInvalid: 'validation.language.invalid',
+
+  /** A category attribute marked required has no value. */
+  AttributeRequired: 'validation.attribute.required',
+  /** An attribute value of the wrong type (text for a number, a fraction for a whole number, …). */
+  AttributeInvalid: 'validation.attribute.invalid',
+  /** Text shorter than the attribute's minLength. */
+  AttributeTooShort: 'validation.attribute.too_short',
+  /** Text longer than the attribute's maxLength. */
+  AttributeTooLong: 'validation.attribute.too_long',
+  /** A number or year below the attribute's minimum. */
+  AttributeTooSmall: 'validation.attribute.too_small',
+  /** A number above the maximum, or a year in the future. */
+  AttributeTooLarge: 'validation.attribute.too_large',
+  /** A choice that is not one of the attribute's options. */
+  AttributeNotAnOption: 'validation.attribute.not_an_option',
+  /** Fewer choices than the attribute needs. */
+  AttributeTooFewChoices: 'validation.attribute.too_few_choices',
+  /** More choices than the attribute allows. */
+  AttributeTooManyChoices: 'validation.attribute.too_many_choices',
+  /** A field that the category does not have. */
+  AttributeUnknown: 'validation.attribute.unknown',
+
+  /** A file type that is not allowed for this kind of upload. */
+  MediaTypeNotAllowed: 'validation.media.type_not_allowed',
+  /** A file larger than the limit for this kind of upload. */
+  MediaTooLarge: 'validation.media.too_large',
+  /** A file size that is not a positive whole number of bytes. */
+  MediaSizeInvalid: 'validation.media.size_invalid',
+  /** A video clip window that is not 5–10 seconds inside the first MAX_SOURCE_VIDEO_SECONDS, or a clip for a photo. */
+  MediaClipInvalid: 'validation.media.clip_invalid',
+
+  /** Publishing needs a (sub-)category. */
+  ListingCategoryRequired: 'validation.listing.category_required',
+  /** Publishing needs a title. */
+  ListingTitleRequired: 'validation.listing.title_required',
+  /** Title shorter than MIN_LISTING_TITLE_LENGTH. */
+  ListingTitleTooShort: 'validation.listing.title_too_short',
+  /** Title longer than MAX_LISTING_TITLE_LENGTH. */
+  ListingTitleTooLong: 'validation.listing.title_too_long',
+  /** Publishing needs a description. */
+  ListingDescriptionRequired: 'validation.listing.description_required',
+  /** Description shorter than MIN_LISTING_DESCRIPTION_LENGTH. */
+  ListingDescriptionTooShort: 'validation.listing.description_too_short',
+  /** Description longer than MAX_LISTING_DESCRIPTION_LENGTH. */
+  ListingDescriptionTooLong: 'validation.listing.description_too_long',
+  /** Publishing needs the item's condition. */
+  ListingConditionRequired: 'validation.listing.condition_required',
+  /** A purchase year before MIN_PURCHASE_YEAR or in the future. */
+  ListingPurchaseYearInvalid: 'validation.listing.purchase_year_invalid',
+  /** Reason for selling longer than MAX_REASON_FOR_SELLING_LENGTH. */
+  ListingReasonTooLong: 'validation.listing.reason_too_long',
+  /** The hidden minimum price is above the asking price. */
+  ListingMinPriceAbovePrice: 'validation.listing.min_price_above_price',
+  /** Publishing needs the item's location. */
+  ListingLocationRequired: 'validation.listing.location_required',
+  /** Fewer photos than MIN_LISTING_PHOTOS. */
+  ListingPhotosTooFew: 'validation.listing.photos_too_few',
+  /** More photos than MAX_LISTING_PHOTOS. */
+  ListingPhotosTooMany: 'validation.listing.photos_too_many',
+  /** The same photo twice. */
+  ListingPhotosDuplicate: 'validation.listing.photos_duplicate',
+  /** Publishing needs the 5–10 second video. */
+  ListingVideoRequired: 'validation.listing.video_required',
+  /** A photo or video that is not yours, of the wrong kind, failed, deleted or used elsewhere. */
+  ListingMediaUnavailable: 'validation.listing.media_unavailable',
+  /** A photo or video that is still being processed (publishing needs them ready). */
+  ListingMediaNotReady: 'validation.listing.media_not_ready',
+  /** Too many category details. */
+  ListingDetailsInvalid: 'validation.listing.details_invalid',
 } as const;
 
 /** Any message key a schema in this package can produce. */
