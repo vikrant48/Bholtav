@@ -1,0 +1,39 @@
+{
+  "name": "@bholtav/search",
+  "version": "0.0.0",
+  "private": true,
+  "description": "OpenSearch listings index: settings, mappings, document builder and client (worker writes, API reads).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bholtav/validation": "workspace:*",
+    "@opensearch-project/opensearch": "3.10.0"
+  },
+  "devDependencies": {
+    "@bholtav/config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "zod": "catalog:"
+  }
+}
