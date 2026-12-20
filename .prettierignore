@@ -22,3 +22,6 @@ AGENTS.md
 # Generated code (regenerate with `pnpm api:generate`).
 apps/api/openapi/openapi.json
 packages/api-client/src/generated
+
+# Written by drizzle-kit (`pnpm db:generate`); kept byte-for-byte as generated.
+packages/db/migrations/meta

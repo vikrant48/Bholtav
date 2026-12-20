@@ -18,8 +18,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
-    # Integration tests (realtime, worker) need Redis.
+    # Integration tests need PostgreSQL + PostGIS (db, api, worker) and Redis (realtime, worker).
+    # Same images (pinned by digest) and credentials as docker-compose.yml, so the tests' defaults
+    # work unchanged. Each test file creates and drops its own database on this server.
     services:
+      postgres:
+        image: postgis/postgis:16-3.7@sha256:47f2377625000f2f57b7bd270edba0c0fbb5ddd3b32dc61f7f181f1d90eda6e4
+        env:
+          POSTGRES_USER: bholtav
+          POSTGRES_PASSWORD: bholtav_local_only
+          POSTGRES_DB: bholtav
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bholtav -d bholtav"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
       redis:
         image: redis:8.8.6-alpine@sha256:4b830f6ad71812b89ad3b7763b41db50258020b466deed3be33cfd60b40a0180
         ports:
@@ -58,7 +73,19 @@ jobs:
       - name: Lint, typecheck, test, build
         run: pnpm turbo run lint lint:root typecheck test build
 
-      # The OpenAPI document and the generated API client are committed; fail if they do not match
-      # the API code (fix: run `pnpm api:generate` and commit the result).
-      - name: Check generated API client is up to date
+      # The OpenAPI document, the generated API client and the database migrations are committed;
+      # fail if they do not match the code (see scripts/check-generated.mjs for the fixes).
+      - name: Check generated files are up to date
         run: pnpm check:generated
+
+      # The migration CLI end to end on a fresh database (the tests cover each step in detail).
+      - name: Migrate, seed, roll back and re-apply on a fresh database
+        env:
+          DATABASE_URL: postgres://bholtav:bholtav_local_only@localhost:5432/bholtav
+          NODE_ENV: test
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+          pnpm db:rollback --all
+          pnpm db:migrate
+          pnpm db:status
