@@ -4,11 +4,18 @@ import {
   StandardSchemaSerializerInterceptor,
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
-import { APP_INTERCEPTOR, APP_PIPE, Reflector } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, Reflector } from '@nestjs/core';
+import { AuthModule } from './auth/auth.module.js';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from './auth/guards/roles.guard.js';
 import { ENV, type Env } from './config/env.js';
 import { createValidationException } from './common/validation-exception.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { RateLimitGuard } from './rate-limit/rate-limit.guard.js';
+import { RateLimitModule } from './rate-limit/rate-limit.module.js';
+import { RateLimitedExceptionFilter } from './rate-limit/rate-limited-exception.filter.js';
+import { RedisModule } from './redis/redis.module.js';
 
 @Module({})
 export class AppModule {
@@ -16,9 +23,15 @@ export class AppModule {
     return {
       module: AppModule,
       global: true,
-      imports: [DatabaseModule, HealthModule],
+      imports: [DatabaseModule, RedisModule, RateLimitModule, HealthModule, AuthModule],
       providers: [
         { provide: ENV, useValue: env },
+        // Guards run in this order: per-IP rate limit (before any expensive work), then the
+        // access token (every route unless @Public()), then @Roles(...).
+        { provide: APP_GUARD, useClass: RateLimitGuard },
+        { provide: APP_GUARD, useExisting: JwtAuthGuard },
+        { provide: APP_GUARD, useExisting: RolesGuard },
+        { provide: APP_FILTER, useClass: RateLimitedExceptionFilter },
         // Validates every @Body/@Query/@Param that declares a Zod schema ({ schema }), using the
         // shared schemas from @bholtav/validation (brief: validate with Zod on client AND server).
         // A failure is a 400 matching validationErrorResponseSchema. Arguments WITHOUT a schema

@@ -12,14 +12,18 @@ import { createOpenApiDocument, serializeOpenApiDocument } from './openapi.js';
 
 const outFile = resolve(process.argv[2] ?? 'openapi/openapi.json');
 
-// Preview mode creates no providers, so this URL is never connected to. It only satisfies the env
-// schema, keeping the export runnable without a database or secrets.
-const PREVIEW_DATABASE_URL = 'postgres://openapi-export@localhost/never-connected';
+// Preview mode creates no providers, so nothing here is ever connected to or used to sign
+// anything. These values only satisfy the env schema, keeping the export runnable without
+// services or secrets.
+const PREVIEW_ENV = {
+  NODE_ENV: 'test',
+  DATABASE_URL: 'postgres://openapi-export@localhost/never-connected',
+  REDIS_URL: 'redis://localhost:6379',
+  JWT_ACCESS_SECRET: 'openapi-export-preview-only-never-used-for-signing',
+  OTP_PEPPER: 'openapi-export-preview-only-never-used-for-hashing',
+};
 
-const app = await createApp(
-  loadEnv({ NODE_ENV: 'production', DATABASE_URL: PREVIEW_DATABASE_URL }),
-  { preview: true },
-);
+const app = await createApp(loadEnv(PREVIEW_ENV), { preview: true });
 const document = createOpenApiDocument(app);
 mkdirSync(dirname(outFile), { recursive: true });
 writeFileSync(outFile, serializeOpenApiDocument(document));

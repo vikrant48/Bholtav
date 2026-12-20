@@ -12,6 +12,7 @@ import {
 } from '@bholtav/validation';
 import { z } from 'zod';
 import { AppModule } from '../src/app.module.js';
+import { Public } from '../src/auth/decorators.js';
 import { createApp } from '../src/app.factory.js';
 import { testEnv } from './support/test-env.js';
 
@@ -38,6 +39,7 @@ describe('API (e2e)', () => {
     expect(body.status).toBe('ok');
     expect(body.service).toBe('api');
     expect(body.checks.database?.status).toBe('up');
+    expect(body.checks.redis?.status).toBe('up');
   });
 
   it('serves routes only under a version prefix', async () => {
@@ -83,7 +85,7 @@ describe('API without its database (e2e)', () => {
     expect(response.statusCode).toBe(503);
     const body = response.json<HealthResponse>();
     expect(body.status).toBe('degraded');
-    expect(body.checks).toEqual({ database: { status: 'down' } });
+    expect(body.checks.database).toEqual({ status: 'down' });
     expect(response.body).not.toContain('nobody');
     expect(response.body).not.toContain('127.0.0.1');
   });
@@ -93,6 +95,7 @@ const echoSchema = z.looseObject({});
 const signUpSchema = z.strictObject({ phone: indianMobileSchema });
 
 /** Test-only controller to prove the global Zod validation pipe is wired up. */
+@Public()
 @Controller('pipe-probe')
 @SerializeOptions({ schema: echoSchema })
 class PipeProbeController {
@@ -110,6 +113,7 @@ class PipeProbeController {
 const publicItemSchema = z.object({ title: z.string(), seller: z.object({ name: z.string() }) });
 
 /** Test-only controller to prove the global response serializer strips undeclared fields. */
+@Public()
 @Controller('serializer-probe')
 @SerializeOptions({ schema: publicItemSchema })
 class SerializerProbeController {

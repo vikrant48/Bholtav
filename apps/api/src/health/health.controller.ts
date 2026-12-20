@@ -2,9 +2,11 @@ import { Controller, Get, SerializeOptions, ServiceUnavailableException } from '
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
 import type { HealthResponse } from '@bholtav/shared-types';
 import { healthResponseSchema } from '@bholtav/validation';
+import { Public } from '../auth/decorators.js';
 import { HealthService } from './health.service.js';
 
 @ApiTags('health')
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}

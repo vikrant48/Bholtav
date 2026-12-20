@@ -11,6 +11,8 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setTitle('Bholtav API')
     .setDescription('REST API for the Bholtav marketplace.')
     .setVersion('1')
+    // Access token from a sign-in or refresh: `Authorization: Bearer <accessToken>`.
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
     .build();
 
   return SwaggerModule.createDocument(app, config, {

@@ -1,11 +1,17 @@
 import { loadEnv } from './env.js';
 
 const DATABASE_URL = 'postgres://bholtav:secret@localhost:5432/bholtav';
+const required = {
+  DATABASE_URL,
+  REDIS_URL: 'redis://localhost:6379',
+  JWT_ACCESS_SECRET: 'a-real-looking-secret-0123456789abcdef',
+  OTP_PEPPER: 'another-real-looking-secret-0123456789ab',
+};
 
 describe('loadEnv', () => {
   it('applies defaults', () => {
-    const env = loadEnv({ DATABASE_URL });
-    expect(env).toEqual({
+    const env = loadEnv(required);
+    expect(env).toMatchObject({
       NODE_ENV: 'development',
       HOST: '0.0.0.0',
       PORT: 4000,
@@ -14,32 +20,83 @@ describe('loadEnv', () => {
       DATABASE_POOL_MAX: 10,
       DATABASE_READ_POOL_MAX: 10,
       DATABASE_STATEMENT_TIMEOUT_MS: 10_000,
+      REDIS_KEY_PREFIX: 'bholtav:',
+      ACCESS_TOKEN_TTL_SECONDS: 900,
+      REFRESH_TOKEN_TTL_DAYS: 30,
+      SMS_PROVIDER: 'console',
+      GOOGLE_CLIENT_IDS: [],
+      APPLE_CLIENT_IDS: [],
     });
   });
 
   it('parses provided values', () => {
     const env = loadEnv({
+      ...required,
       PORT: '5000',
       SWAGGER_ENABLED: 'true',
-      NODE_ENV: 'production',
-      DATABASE_URL,
       DATABASE_READ_URL: 'postgresql://reader:secret@replica:5432/bholtav',
+      GOOGLE_CLIENT_IDS: ' web.apps.googleusercontent.com , android.apps.googleusercontent.com,',
     });
     expect(env.PORT).toBe(5000);
     expect(env.SWAGGER_ENABLED).toBe(true);
-    expect(env.NODE_ENV).toBe('production');
     expect(env.DATABASE_READ_URL).toBe('postgresql://reader:secret@replica:5432/bholtav');
+    expect(env.GOOGLE_CLIENT_IDS).toEqual([
+      'web.apps.googleusercontent.com',
+      'android.apps.googleusercontent.com',
+    ]);
   });
 
   it('rejects invalid values with a readable error', () => {
-    expect(() => loadEnv({ PORT: 'not-a-port', DATABASE_URL })).toThrow(
+    expect(() => loadEnv({ ...required, PORT: 'not-a-port' })).toThrow(
       /Invalid environment configuration/,
     );
   });
 
-  it('requires a PostgreSQL database URL', () => {
+  it('requires the database, Redis and auth secrets', () => {
     expect(() => loadEnv({})).toThrow(/DATABASE_URL/);
-    expect(() => loadEnv({ DATABASE_URL: 'mysql://localhost/bholtav' })).toThrow(/DATABASE_URL/);
-    expect(() => loadEnv({ DATABASE_URL, DATABASE_POOL_MAX: '0' })).toThrow(/DATABASE_POOL_MAX/);
+    expect(() => loadEnv({ ...required, DATABASE_URL: 'mysql://localhost/bholtav' })).toThrow(
+      /DATABASE_URL/,
+    );
+    expect(() => loadEnv({ ...required, DATABASE_POOL_MAX: '0' })).toThrow(/DATABASE_POOL_MAX/);
+    expect(() => loadEnv({ ...required, REDIS_URL: undefined })).toThrow(/REDIS_URL/);
+    expect(() => loadEnv({ ...required, JWT_ACCESS_SECRET: 'too-short' })).toThrow(
+      /JWT_ACCESS_SECRET/,
+    );
+  });
+
+  it('never allows more than a 15-minute access token', () => {
+    expect(() => loadEnv({ ...required, ACCESS_TOKEN_TTL_SECONDS: '901' })).toThrow(
+      /ACCESS_TOKEN_TTL_SECONDS/,
+    );
+  });
+
+  it('needs the MSG91 settings when MSG91 sends the SMS', () => {
+    expect(() => loadEnv({ ...required, SMS_PROVIDER: 'msg91' })).toThrow(/MSG91_AUTH_KEY/);
+    expect(
+      loadEnv({
+        ...required,
+        SMS_PROVIDER: 'msg91',
+        MSG91_AUTH_KEY: 'key',
+        MSG91_OTP_TEMPLATE_ID: 'template',
+      }).MSG91_OTP_VARIABLE,
+    ).toBe('otp');
+  });
+
+  it('refuses the console SMS sender and local secrets in production', () => {
+    const production = {
+      ...required,
+      NODE_ENV: 'production',
+      SMS_PROVIDER: 'msg91',
+      MSG91_AUTH_KEY: 'key',
+      MSG91_OTP_TEMPLATE_ID: 'template',
+    };
+    expect(loadEnv(production).NODE_ENV).toBe('production');
+    expect(() => loadEnv({ ...production, SMS_PROVIDER: 'console' })).toThrow(/SMS_PROVIDER/);
+    expect(() =>
+      loadEnv({
+        ...production,
+        JWT_ACCESS_SECRET: 'local_only_jwt_access_secret_do_not_use_in_production',
+      }),
+    ).toThrow(/JWT_ACCESS_SECRET/);
   });
 });
