@@ -1,7 +1,7 @@
 {
   "name": "bholtav",
   "private": true,
-  "description": "Bholtav – second-hand marketplace (India-first). Monorepo root.",
+  "description": "Bholtav \u00e2\u20ac\u201c second-hand marketplace (India-first). Monorepo root.",
   "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=26.15.1 <27",
@@ -30,6 +30,8 @@
     "db:rollback": "turbo run build --filter=@bholtav/db --output-logs=errors-only && pnpm --filter @bholtav/db run rollback",
     "db:status": "turbo run build --filter=@bholtav/db --output-logs=errors-only && pnpm --filter @bholtav/db run status",
     "db:seed": "turbo run build --filter=@bholtav/db --output-logs=errors-only && pnpm --filter @bholtav/db run seed",
+    "db:seed-categories": "turbo run build --filter=@bholtav/db --output-logs=errors-only && pnpm --filter @bholtav/db run seed-categories",
+    "search:reindex": "turbo run build --filter=@bholtav/worker --output-logs=errors-only && pnpm --filter @bholtav/worker run search:reindex",
     "setup:env": "node scripts/setup-env.mjs",
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down",

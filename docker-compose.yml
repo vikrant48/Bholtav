@@ -98,6 +98,18 @@ services:
     command: ['mb', '--ignore-existing', 'local/${S3_BUCKET:-bholtav-media}']
     restart: 'no'
 
+  # One-shot job: lets anyone read processed images (images/...), as CloudFront does in production.
+  # Original uploads (uploads/...) stay private.
+  minio-policy:
+    image: cgr.dev/chainguard/minio-client:latest@sha256:539c8423e32b186cacfb5d02730337a8ad1aa1b2af32db23bbbc5b68d4692a78
+    depends_on:
+      minio-setup:
+        condition: service_completed_successfully
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER:-bholtav}:${MINIO_ROOT_PASSWORD:-bholtav_local_only}@minio:9000
+    command: ['anonymous', 'set', 'download', 'local/${S3_BUCKET:-bholtav-media}/images']
+    restart: 'no'
+
 volumes:
   postgres-data:
   redis-data:

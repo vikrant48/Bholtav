@@ -24,7 +24,7 @@
     "test": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "passThroughEnv": ["TEST_DATABASE_URL", "REDIS_URL"]
+      "passThroughEnv": ["TEST_DATABASE_URL", "REDIS_URL", "OPENSEARCH_URL"]
     },
     "@bholtav/db#generate": {
       "dependsOn": ["^build"],
