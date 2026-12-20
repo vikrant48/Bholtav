@@ -1,6 +1,18 @@
-import { PlaceholderScreen } from '@/screens/placeholder-screen';
+import { router } from 'expo-router';
+import { SellEntryScreen } from '@/screens/sell-entry-screen';
 
-// TODO(Step 9 – Sell screens): the sell wizard.
 export default function SellRoute() {
-  return <PlaceholderScreen titleKey="tabs.sell" bodyKey="sell.placeholder" />;
+  return (
+    <SellEntryScreen
+      onStart={() => {
+        router.push('/sell/new');
+      }}
+      onOpenDraft={(id) => {
+        router.push({ pathname: '/sell/[id]', params: { id } });
+      }}
+      onMyListings={() => {
+        router.push('/my-listings');
+      }}
+    />
+  );
 }

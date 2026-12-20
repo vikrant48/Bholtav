@@ -1,7 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import type { MyProfile } from '@bholtav/api-client';
+import { type Media, MediaUploadError, type MyProfile } from '@bholtav/api-client';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { CurrentLocationResult } from '@/lib/location';
+import type { PickedPhoto } from '@/lib/photo-picker';
 import { buildProfileRequest, emptyProfileValues } from '@/lib/profile-form';
 import { apiError, fakeApi, type FakeRoute } from '@/test-utils/fake-api';
 import { createTestServices, renderApp } from '@/test-utils/render-app';
@@ -17,8 +18,8 @@ jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 
 function savedProfile(body: unknown): MyProfile {
   return {
-    ...(body as Omit<MyProfile, 'avatarKey' | 'updatedAt'>),
-    avatarKey: null,
+    ...(body as Omit<MyProfile, 'avatar' | 'updatedAt'>),
+    avatar: null,
     updatedAt: '2026-12-20T10:00:00.000Z',
   };
 }
@@ -27,7 +28,8 @@ async function renderForm(
   routes: Record<string, FakeRoute>,
   options: {
     locate?: () => Promise<CurrentLocationResult>;
-    pickPhoto?: () => Promise<string | null>;
+    pickPhoto?: () => Promise<PickedPhoto | null>;
+    uploadPhoto?: (photo: PickedPhoto, signal: AbortSignal) => Promise<Media>;
   } = {},
 ) {
   const api = fakeApi(routes);
@@ -40,6 +42,7 @@ async function renderForm(
       onSaved={onSaved}
       locate={options.locate ?? (() => Promise.resolve({ status: 'denied' }))}
       pickPhoto={options.pickPhoto ?? (() => Promise.resolve(null))}
+      {...(options.uploadPhoto === undefined ? {} : { uploadPhoto: options.uploadPhoto })}
     />,
     { services },
   );
@@ -51,6 +54,7 @@ const saveOk: FakeRoute = (body) => Response.json(savedProfile(body));
 describe('buildProfileRequest', () => {
   it('trims, turns an empty area into null and keeps the location', () => {
     const result = buildProfileRequest({
+      avatarUrl: null,
       displayName: '  Asha  ',
       location: { lat: 12.93524, lng: 77.62448 },
       locality: '   ',
@@ -134,14 +138,53 @@ describe('ProfileForm', () => {
     ).toBeTruthy();
   });
 
-  it('previews a picked photo and says it is not saved yet', async () => {
-    await renderForm({}, { pickPhoto: () => Promise.resolve('file:///photo.jpg') });
+  it('uploads a picked photo and saves it with the profile', async () => {
+    const photo: PickedPhoto = {
+      uri: 'file:///photo.jpg',
+      contentType: 'image/jpeg',
+      fileSize: 2048,
+    };
+    const mediaId = '0193b3a0-7c1e-7d2a-9f00-123456789abc';
+    const uploadPhoto = jest.fn((picked: PickedPhoto) => {
+      expect(picked).toEqual(photo);
+      return Promise.resolve({ id: mediaId, status: 'ready' } as Media);
+    });
+    const { api } = await renderForm(
+      { 'PUT /v1/me/profile': saveOk },
+      { pickPhoto: () => Promise.resolve(photo), uploadPhoto },
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Choose photo' }));
     expect(await screen.findByLabelText('Selected profile photo')).toBeTruthy();
-    expect(
-      screen.getByText('Photo upload is coming in a later update, so your photo is not saved yet.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Photo uploaded. Save your profile to use it.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Change photo' })).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Your name'), 'Asha');
+    await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
+    await waitFor(() => {
+      expect(api.calls('PUT /v1/me/profile')).toHaveLength(1);
+    });
+    expect(api.calls('PUT /v1/me/profile')[0]?.body).toMatchObject({ avatarMediaId: mediaId });
+  });
+
+  it('explains a refused photo and does not save it', async () => {
+    const { api } = await renderForm(
+      { 'PUT /v1/me/profile': saveOk },
+      {
+        pickPhoto: () =>
+          Promise.resolve({ uri: 'file:///a.heic', contentType: 'image/heic', fileSize: 10 }),
+        uploadPhoto: () => Promise.reject(new MediaUploadError('media.unsupported_type')),
+      },
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose photo' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Uploading photo…')).toBeNull();
+    });
+    await fireEvent.changeText(screen.getByLabelText('Your name'), 'Asha');
+    await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
+    await waitFor(() => {
+      expect(api.calls('PUT /v1/me/profile')).toHaveLength(1);
+    });
+    expect(api.calls('PUT /v1/me/profile')[0]?.body).not.toHaveProperty('avatarMediaId');
   });
 
   it('shows the API field error', async () => {

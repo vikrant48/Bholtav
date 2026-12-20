@@ -1,8 +1,12 @@
 import type { Coordinates, MyProfile } from '@bholtav/api-client';
 import { type SupportedLanguage, updateProfileSchema } from '@bholtav/validation';
 
-/** What the profile form edits. The photo is separate: it is not saved yet (Step 7). */
+/** What the profile form edits. */
 export interface ProfileFormValues {
+  /** The saved photo (medium size), shown until another one is picked. */
+  avatarUrl: string | null;
+  /** A newly uploaded photo's media ID, null to remove the photo, undefined to keep it. */
+  avatarMediaId?: string | null | undefined;
   displayName: string;
   /** Exact point (rounded to ~1 m); never displayed. */
   location: Coordinates | null;
@@ -11,11 +15,12 @@ export interface ProfileFormValues {
 }
 
 export function emptyProfileValues(language: SupportedLanguage): ProfileFormValues {
-  return { displayName: '', location: null, locality: '', language };
+  return { avatarUrl: null, displayName: '', location: null, locality: '', language };
 }
 
 export function profileToValues(profile: MyProfile): ProfileFormValues {
   return {
+    avatarUrl: profile.avatar?.mediumUrl ?? null,
     displayName: profile.displayName,
     location: profile.defaultLocation,
     locality: profile.defaultLocality ?? '',
@@ -34,5 +39,6 @@ export function buildProfileRequest(values: ProfileFormValues) {
     defaultLocation: values.location,
     defaultLocality: locality === '' ? null : locality,
     preferredLanguage: values.language,
+    ...(values.avatarMediaId === undefined ? {} : { avatarMediaId: values.avatarMediaId }),
   });
 }

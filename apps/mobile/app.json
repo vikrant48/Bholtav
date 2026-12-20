@@ -31,18 +31,19 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Bholtav uses your location to show items near you. Others only ever see an approximate area."
+          "locationWhenInUsePermission": "Bholtav uses your location to show items near you and to set where an item you sell is. Others only ever see an approximate area."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Bholtav needs your photos so you can choose a profile photo.",
-          "cameraPermission": false,
-          "microphonePermission": false
+          "photosPermission": "Bholtav needs your photos and videos so you can add them to your profile and to items you sell.",
+          "cameraPermission": "Bholtav uses the camera so you can take photos and record a short video of items you sell.",
+          "microphonePermission": "Bholtav uses the microphone to record sound in the video of an item you sell."
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true

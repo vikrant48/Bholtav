@@ -54,6 +54,10 @@ function RootNavigator() {
       <Stack.Protected guard={guards.app}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile-edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="sell/new" />
+        <Stack.Screen name="sell/[id]" />
+        <Stack.Screen name="sell/published" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="my-listings" />
       </Stack.Protected>
     </Stack>
   );

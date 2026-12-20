@@ -7,7 +7,7 @@ import { HomeScreen } from './home-screen';
 
 const profile: MyProfile = {
   displayName: 'Asha',
-  avatarKey: null,
+  avatar: null,
   defaultLocation: null,
   defaultLocality: null,
   preferredLanguage: 'en',

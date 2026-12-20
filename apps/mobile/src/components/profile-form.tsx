@@ -1,6 +1,6 @@
-import type { MyProfile } from '@bholtav/api-client';
+import { type Media, MediaUploadError, type MyProfile } from '@bholtav/api-client';
 import { MAX_DISPLAY_NAME_LENGTH, MAX_LOCALITY_LENGTH } from '@bholtav/validation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { LanguageSelector } from '@/components/language-selector';
@@ -9,9 +9,11 @@ import { TextField } from '@/components/text-field';
 import { useApiErrorReader } from '@/lib/api-error';
 import { useI18n } from '@/lib/i18n/i18n-context';
 import { type CurrentLocationResult, getCurrentLocation } from '@/lib/location';
-import { pickProfilePhoto } from '@/lib/photo-picker';
+import { type PickedPhoto, pickProfilePhoto } from '@/lib/photo-picker';
+import { uploadProfilePhoto } from '@/lib/photo-upload';
 import { useSaveProfile } from '@/lib/profile';
 import { buildProfileRequest, type ProfileFormValues } from '@/lib/profile-form';
+import { useServices } from '@/lib/services';
 import { issueKeysByField } from '@/lib/zod-issues';
 
 export interface ProfileFormProps {
@@ -20,19 +22,30 @@ export interface ProfileFormProps {
   onSaved: (profile: MyProfile) => void;
   /** Overridable for tests; defaults to expo-location / expo-image-picker. */
   locate?: () => Promise<CurrentLocationResult>;
-  pickPhoto?: () => Promise<string | null>;
+  pickPhoto?: () => Promise<PickedPhoto | null>;
+  /** Overridable for tests; defaults to the presigned upload through the API. */
+  uploadPhoto?: (photo: PickedPhoto, signal: AbortSignal) => Promise<Media>;
 }
 
 type LocationState = 'idle' | 'locating' | 'denied' | 'unavailable';
 
-/** Profile setup and edit: name, photo (preview only), location, area and language. */
+type PhotoState =
+  | { kind: 'idle' }
+  | { kind: 'uploading' }
+  | { kind: 'ready' }
+  | { kind: 'removed' }
+  | { kind: 'error'; code: string };
+
+/** Profile setup and edit: name, photo, location, area and language. */
 export function ProfileForm({
   initialValues,
   submitLabel,
   onSaved,
   locate = getCurrentLocation,
   pickPhoto = pickProfilePhoto,
+  uploadPhoto,
 }: ProfileFormProps) {
+  const { manager } = useServices();
   const { t, translateCode, setLanguage } = useI18n();
   const readError = useApiErrorReader();
   const save = useSaveProfile();
@@ -40,8 +53,17 @@ export function ProfileForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [locationState, setLocationState] = useState<LocationState>('idle');
-  // TODO(Step 7 – Media upload): upload the picked photo and save its key with the profile.
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoUri, setPhotoUri] = useState<string | null>(initialValues.avatarUrl);
+  const [photoState, setPhotoState] = useState<PhotoState>({ kind: 'idle' });
+  // Only the latest picked photo may report back.
+  const uploadRef = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      uploadRef.current?.abort();
+    },
+    [],
+  );
 
   const update = (patch: Partial<ProfileFormValues>) => {
     setValues((current) => ({ ...current, ...patch }));
@@ -59,9 +81,51 @@ export function ProfileForm({
   };
 
   const choosePhoto = async () => {
-    const uri = await pickPhoto().catch(() => null);
-    if (uri !== null) setPhotoUri(uri);
+    const photo = await pickPhoto().catch(() => null);
+    if (photo === null) return;
+    uploadRef.current?.abort();
+    const controller = new AbortController();
+    uploadRef.current = controller;
+    setPhotoUri(photo.uri);
+    setPhotoState({ kind: 'uploading' });
+    try {
+      const media = await (
+        uploadPhoto ?? ((picked, signal) => uploadProfilePhoto(manager.client, picked, signal))
+      )(photo, controller.signal);
+      if (controller.signal.aborted) return;
+      update({ avatarMediaId: media.id });
+      setPhotoState({ kind: 'ready' });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      // The previous photo (if any) stays as it is.
+      update({ avatarMediaId: undefined });
+      setPhotoState({
+        kind: 'error',
+        code: error instanceof MediaUploadError ? error.code : 'common.error.network',
+      });
+    } finally {
+      if (uploadRef.current === controller) uploadRef.current = null;
+    }
   };
+
+  const removePhoto = () => {
+    uploadRef.current?.abort();
+    uploadRef.current = null;
+    setPhotoUri(null);
+    setPhotoState({ kind: 'removed' });
+    update({ avatarMediaId: initialValues.avatarUrl === null ? undefined : null });
+  };
+
+  const photoMessage =
+    photoState.kind === 'uploading'
+      ? t('profile.photo_uploading')
+      : photoState.kind === 'ready'
+        ? t('profile.photo_ready')
+        : photoState.kind === 'removed' && initialValues.avatarUrl !== null
+          ? t('profile.photo_removed')
+          : photoState.kind === 'error'
+            ? translateCode(photoState.code)
+            : null;
 
   const submit = () => {
     setFormError(null);
@@ -124,14 +188,25 @@ export function ProfileForm({
               accessibilityLabel={t('profile.photo_preview')}
               className="h-24 w-24 rounded-full"
             />
-            <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-              {t('profile.photo_not_saved')}
-            </Text>
+            <Button label={t('profile.photo_remove')} variant="ghost" onPress={removePhoto} />
           </View>
+        )}
+        {photoMessage === null ? null : (
+          <Text
+            accessibilityLiveRegion="polite"
+            className={
+              photoState.kind === 'error'
+                ? 'text-sm text-danger dark:text-danger-dark'
+                : 'text-sm text-text-muted dark:text-text-muted-dark'
+            }
+          >
+            {photoMessage}
+          </Text>
         )}
         <Button
           label={photoUri === null ? t('profile.photo_choose') : t('profile.photo_change')}
           variant="secondary"
+          loading={photoState.kind === 'uploading'}
           onPress={() => {
             void choosePhoto();
           }}
@@ -215,6 +290,7 @@ export function ProfileForm({
       <Button
         label={save.isPending ? t('common.saving') : submitLabel}
         loading={save.isPending}
+        disabled={photoState.kind === 'uploading'}
         onPress={submit}
       />
     </View>

@@ -13,8 +13,17 @@ import { useSaveLanguagePreference } from '@/lib/profile';
 
 type Busy = 'sign-out' | 'sign-out-everywhere' | 'delete' | null;
 
-/** Profile tab: who is signed in, profile edit, language, sign-out and account deletion. */
-export function AccountScreen({ onEditProfile }: { onEditProfile: () => void }) {
+/**
+ * Profile tab: who is signed in, profile edit, My listings, language, sign-out and account
+ * deletion.
+ */
+export function AccountScreen({
+  onEditProfile,
+  onMyListings,
+}: {
+  onEditProfile: () => void;
+  onMyListings?: () => void;
+}) {
   const { t, language, setLanguage } = useI18n();
   const { user, signOut, signOutEverywhere, deleteAccount } = useAuth();
   const readError = useApiErrorReader();
@@ -75,6 +84,9 @@ export function AccountScreen({ onEditProfile }: { onEditProfile: () => void }) 
       {error === null ? null : <Notice message={error} />}
 
       <Button label={t('account.edit_profile')} variant="secondary" onPress={onEditProfile} />
+      {onMyListings === undefined ? null : (
+        <Button label={t('myListings.title')} variant="secondary" onPress={onMyListings} />
+      )}
 
       <LanguageSelector
         label={t('account.language')}

@@ -16,7 +16,7 @@ import { AccountScreen } from './account-screen';
 
 const profile: MyProfile = {
   displayName: 'Asha',
-  avatarKey: null,
+  avatar: null,
   defaultLocation: { lat: 12.93524, lng: 77.62448 },
   defaultLocality: 'Koramangala',
   preferredLanguage: 'en',

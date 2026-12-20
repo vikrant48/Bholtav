@@ -7,6 +7,9 @@ export default function ProfileRoute() {
       onEditProfile={() => {
         router.push('/profile-edit');
       }}
+      onMyListings={() => {
+        router.push('/my-listings');
+      }}
     />
   );
 }
