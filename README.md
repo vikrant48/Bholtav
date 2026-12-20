@@ -93,10 +93,14 @@ Apps import shared code as `@bholtav/<name>`. Each package is compiled to `dist/
   condition, offer status, deal method, order status) and shared types. Enum values are lowercase
   `snake_case` strings and are stored as-is in the database and the API.
 - [`@bholtav/validation`](packages/validation/README.md) – Zod schemas for phone numbers, email,
-  prices, coordinates and cursor pagination. Money is always an integer number of **paise**.
+  prices, coordinates, cursor pagination, sign-in and profile requests. Money is always an integer number of **paise**.
 - [`@bholtav/ui-tokens`](packages/ui-tokens/README.md) – colours, spacing, fonts and light/dark
   themes, as CSS variables (web, admin) and a Tailwind theme (mobile).
-- [`@bholtav/api-client`](packages/api-client/README.md) – typed client + TanStack Query helpers.
+- [`@bholtav/api-client`](packages/api-client/README.md) – typed client + TanStack Query helpers,
+  and `AuthSessionManager` (keeps the user signed in: token refresh and retry).
+- [`@bholtav/i18n`](packages/i18n/README.md) – English and Hindi UI text shared by the apps, a
+  small translator and API-error → message helpers. Adding a language needs only a new
+  translation file.
 - [`@bholtav/db`](packages/db/README.md) – PostgreSQL access for the backend services only (the
   frontends never touch the database): Drizzle schema, migrations with hand-written rollbacks,
   read/write connection pools, the transactional outbox, seed data.
@@ -112,6 +116,23 @@ pnpm api:generate
 This writes `apps/api/openapi/openapi.json` from the NestJS code and regenerates
 `packages/api-client/src/generated`. Commit both. CI fails if they are out of date
 (`pnpm check:generated` runs the same check locally).
+
+## Authentication (API)
+
+All routes need `Authorization: Bearer <accessToken>` unless they are marked public (health,
+sign-in, refresh). Endpoints are under `/v1/auth` (see Swagger at http://localhost:4000/docs):
+phone OTP (`otp/request`, `otp/verify`), `email/register`, `email/login`, `google`, `apple`,
+`refresh`, `logout`, `logout-all`, `DELETE account`, `me`.
+
+- **Local sign-in codes are not sent by SMS**: with `SMS_PROVIDER=console` (the local default)
+  the API prints `OTP for +91******0001: 123456` in its log. Production uses MSG91.
+- Access tokens last 15 minutes. Refresh tokens rotate on every use; reusing an old one signs that
+  session out. Web clients (`device.platform = "web"`) get the refresh token as an httpOnly cookie.
+- Google/Apple sign-in need `GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS` in `apps/api/.env`
+  (empty = that sign-in answers 503).
+- Routes for staff use `@Roles('moderator', 'admin')`.
+- Profile: `GET`/`PUT /v1/me/profile` (name, default location, language). A new user's
+  `profileComplete` is `false` until the profile is saved; the apps then show profile setup.
 
 ## Local services
 
@@ -137,12 +158,31 @@ the shared packages it uses (the trailing `...` also starts their watchers, so c
 pnpm dev --filter "@bholtav/mobile..."
 ```
 
-The start screen shows whether the phone can reach the API. Set `EXPO_PUBLIC_API_URL` in
-`apps/mobile/.env`:
+Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` so the app can reach the API:
 
 - iOS simulator: `http://localhost:4000`
 - Android emulator: `http://10.0.2.2:4000`
 - Physical phone (Expo Go): `http://<your computer's Wi-Fi IP>:4000` – phone and computer must be on the same network
+
+## Signing in (mobile and web)
+
+Both apps have: sign-in options (phone OTP, Google, Apple, email), the OTP screen with a resend
+timer, profile setup and edit (name, photo preview, location, language), the five tabs (Home,
+Search, Sell, Chats, Profile: placeholders for now), sign out, sign out everywhere and delete
+account. The mobile app also shows a short onboarding the first time. With the local API, the
+OTP is printed in the API log (see above).
+
+- **Website**: `/v1/*` is proxied to the API (`API_URL` in `apps/web/.env`, default
+  `http://localhost:4000`; set at build time), so the refresh cookie is first-party. The
+  cookie is `Secure`: it works on `http://localhost` in Chrome and Firefox, not in Safari
+  (use https).
+- **Google / Apple buttons** are hidden until configured: `NEXT_PUBLIC_GOOGLE_CLIENT_ID`,
+  `NEXT_PUBLIC_APPLE_SERVICE_ID` + `NEXT_PUBLIC_APPLE_REDIRECT_URI` (web) and
+  `EXPO_PUBLIC_GOOGLE_{ANDROID,IOS,WEB}_CLIENT_ID` (mobile). The API's `GOOGLE_CLIENT_IDS` /
+  `APPLE_CLIENT_IDS` must list the same IDs. Native Google sign-in needs a development build
+  (not Expo Go). Apple sign-in on mobile is iOS only.
+- **Language**: English / हिन्दी switch on the Profile tab. Texts are in `@bholtav/i18n`.
+- The profile photo is only previewed; uploading arrives with media upload (Step 7).
 
 ## Environment variables
 

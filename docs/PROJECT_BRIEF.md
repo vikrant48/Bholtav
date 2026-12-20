@@ -226,3 +226,50 @@ the decision applies.
   the event published. Event types with no subscribed queue are marked failed. Delivery is at
   least once: consumers must be idempotent.
 - BullMQ is pinned to 6.7.16 (newer releases were less than a day old when Step 3 was built).
+
+### 8.9 Auth API (Step 4, 2026-12-20)
+
+- Access token: HS256 JWT, 15 min, signed with `JWT_ACCESS_SECRET` (a previous secret can be kept
+  for rotation). It carries the user ID, role, session (refresh-token family) and device.
+- Refresh token: random 32 bytes, only its SHA-256 is stored. Rotated on every use; reuse of a used
+  token revokes the whole session family. One session per device: signing in again on the same
+  device revokes the previous one. Valid 30 days. Ended sessions are also blocked in Redis until
+  their access tokens expire (the guard fails closed if Redis is down).
+- Web clients (`device.platform = web`) get the refresh token only in an httpOnly, Secure,
+  SameSite=Strict cookie (`bholtav_refresh`, path `/v1/auth`), never in the response body.
+- Phone OTP: 6 digits, valid 5 min, resend after 60 s, max 5 wrong attempts, single use; stored
+  hashed (HMAC with `OTP_PEPPER`) in Redis. SMS goes through the SMS provider interface:
+  MSG91 in production, a console provider locally (refused in production).
+- Passwords: Argon2id (19 MiB, t=2, p=1), 12–128 characters.
+- Google/Apple: ID tokens verified on the server against the providers' public keys and our client
+  IDs (`GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS`); Apple also checks the nonce. A verified provider
+  email can take over an account whose email was never verified (its password is removed and its
+  sessions revoked).
+- Delete account needs a sign-in in the last 10 minutes. It anonymises the user, deletes the
+  profile, revokes all sessions and devices, and writes an audit log entry.
+- Rate limits: Redis fixed windows per IP and per phone/email (429 with `Retry-After`).
+- Every route needs a valid access token unless marked public. Roles are an explicit list
+  (`@Roles('moderator', 'admin')`), with no hierarchy.
+- API errors carry stable codes (`auth.*`, `validation.*`, `rate_limit.exceeded`) that clients
+  translate; never English sentences.
+
+### 8.10 Auth screens (Step 5, 2026-12-20)
+
+- Profile API: `GET`/`PUT /v1/me/profile` (display name, default location, locality, preferred
+  language). A user's `profileComplete` is false until it is saved; both apps then show profile
+  setup before anything else.
+- Token handling lives in one place: `AuthSessionManager` in packages/api-client (refresh 60 s
+  before expiry, refresh + retry once on 401, one refresh at a time). Access tokens are kept in
+  memory only. Mobile keeps the refresh token and installation ID in expo-secure-store; the web
+  uses the cookie, and browser tabs take turns refreshing (Web Locks).
+- The website proxies `/v1/*` to the API (Next.js rewrite, `API_URL`) so the refresh cookie is
+  first-party.
+- UI texts live in **packages/i18n** (plain TypeScript, shared by both apps). Language order: the
+  user's saved choice → profile language → device/browser language → English. Adding a language =
+  add its code to `SUPPORTED_LANGUAGES` and a translation file.
+- Google/Apple buttons are hidden until their client IDs are configured. Apple sign-in on mobile is
+  iOS only. The mobile app shows onboarding once; the website has none.
+- Profile photo: picker and preview only; upload comes with Step 7.
+- Open item (fix by Step 21): the API trusts `X-Forwarded-For` from any proxy, and the Next.js
+  rewrite passes it through, so per-IP rate limits can be bypassed. Trust only known proxies, or
+  route `/v1` to the API at the load balancer.
