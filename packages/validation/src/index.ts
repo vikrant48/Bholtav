@@ -47,3 +47,37 @@ export {
   validationIssueSchema,
 } from './api-error.js';
 export type { ValidationErrorResponse, ValidationIssue } from './api-error.js';
+export {
+  apiErrorResponseSchema,
+  appleSignInSchema,
+  AuthErrorCode,
+  authSessionSchema,
+  authUserSchema,
+  deviceInfoSchema,
+  emailLoginSchema,
+  emailRegisterSchema,
+  googleSignInSchema,
+  loginPasswordSchema,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  OTP_LENGTH,
+  otpChallengeSchema,
+  otpCodeSchema,
+  otpRequestSchema,
+  otpVerifySchema,
+  passwordSchema,
+  refreshRequestSchema,
+} from './auth.js';
+export type { ApiErrorResponse, AuthSession, AuthUser, DeviceInfo, OtpChallenge } from './auth.js';
+export {
+  DEFAULT_LANGUAGE,
+  displayNameSchema,
+  languageSchema,
+  localitySchema,
+  MAX_DISPLAY_NAME_LENGTH,
+  MAX_LOCALITY_LENGTH,
+  myProfileSchema,
+  SUPPORTED_LANGUAGES,
+  updateProfileSchema,
+} from './profile.js';
+export type { MyProfile, SupportedLanguage, UpdateProfileRequest } from './profile.js';

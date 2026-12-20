@@ -67,6 +67,28 @@ export const ValidationMessage = {
   PageLimitInvalid: 'validation.page_limit.invalid',
   /** A page size outside 1..MAX_PAGE_SIZE. */
   PageLimitOutOfRange: 'validation.page_limit.out_of_range',
+
+  /** No password was given. */
+  PasswordRequired: 'validation.password.required',
+  /** Shorter than MIN_PASSWORD_LENGTH characters. */
+  PasswordTooShort: 'validation.password.too_short',
+  /** Longer than MAX_PASSWORD_LENGTH characters. */
+  PasswordTooLong: 'validation.password.too_long',
+  /** A one-time code that is not exactly OTP_LENGTH digits. */
+  OtpCodeInvalid: 'validation.otp_code.invalid',
+  /** A device installation ID that is missing, too short/long or has characters other than A–Z, a–z, 0–9, `-`, `_`. */
+  InstallationIdInvalid: 'validation.installation_id.invalid',
+  /** A token from Google/Apple/the API that is missing or not a plausible token. */
+  TokenInvalid: 'validation.token.invalid',
+
+  /** No name was given (missing, or only spaces). */
+  DisplayNameRequired: 'validation.display_name.required',
+  /** Longer than MAX_DISPLAY_NAME_LENGTH characters. */
+  DisplayNameTooLong: 'validation.display_name.too_long',
+  /** A locality (area name) longer than MAX_LOCALITY_LENGTH characters. */
+  LocalityTooLong: 'validation.locality.too_long',
+  /** A language the app does not support. */
+  LanguageInvalid: 'validation.language.invalid',
 } as const;
 
 /** Any message key a schema in this package can produce. */
