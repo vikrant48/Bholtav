@@ -3,6 +3,7 @@ import type { MyProfile } from '@bholtav/api-client';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, makeProfile, makeSession } from '@/test-utils/fake-api';
+import { installFakeXhr } from '@/test-utils/fake-xhr';
 import { renderWithProviders } from '@/test-utils/render';
 import { ProfileForm } from './ProfileForm';
 
@@ -128,18 +129,87 @@ describe('ProfileForm', () => {
     ).toBeTruthy();
   });
 
-  it('previews a chosen photo but says it is not saved yet', () => {
-    setup({});
-    const input = screen.getByLabelText(/Profile photo/);
-    const file = new File(['x'], 'me.png', { type: 'image/png' });
-    fireEvent.change(input, { target: { files: [file] } });
+  it('uploads a chosen photo and saves it with the profile', async () => {
+    const mediaId = '0193b3a0-7c1e-7d2a-9f00-123456789abc';
+    const media = {
+      id: mediaId,
+      purpose: 'avatar',
+      status: 'pending_upload',
+      failureReason: null,
+      image: null,
+      video: null,
+      createdAt: '2026-12-20T00:00:00.000Z',
+    };
+    const variant = (size: number) => ({
+      url: `http://localhost:9000/bholtav-media/images/${mediaId}/${String(size)}.webp`,
+      width: size,
+      height: size,
+    });
+    const api = fakeApi({
+      'POST /v1/auth/refresh': () => Response.json(makeSession({ profileComplete: false })),
+      'POST /v1/media/uploads': () =>
+        Response.json(
+          {
+            media,
+            upload: {
+              method: 'POST',
+              url: 'http://localhost:9000/bholtav-media',
+              fields: { key: `uploads/${mediaId}` },
+              expiresAt: '2026-12-20T00:10:00.000Z',
+            },
+          },
+          { status: 201 },
+        ),
+      [`POST /v1/media/${mediaId}/complete`]: () =>
+        Response.json({
+          ...media,
+          status: 'ready',
+          image: {
+            width: 600,
+            height: 600,
+            variants: { thumb: variant(96), medium: variant(256), large: variant(512) },
+          },
+        }),
+      'PUT /v1/me/profile': async (request) =>
+        Response.json({ ...makeProfile(), ...((await request.json()) as object) }),
+    });
+    // The file goes to storage (another origin) with XMLHttpRequest (upload progress).
+    const storage = installFakeXhr(204);
+    renderWithProviders(
+      <ProfileForm initial={null} submitLabel="profile.setup.finish" onSaved={() => true} />,
+      { fetch: api.fetch },
+    );
+
+    fireEvent.change(screen.getByLabelText(/Profile photo/), {
+      target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] },
+    });
     const preview = screen.getByRole('img', { name: 'Preview of your chosen profile photo' });
     expect(preview.getAttribute('src')).toBe('blob:preview-1');
-    expect(
-      screen.getByText('Photo upload is coming in a later update, so your photo is not saved yet.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Photo uploaded. Save your profile to use it.')).toBeTruthy();
+    expect(storage.requests).toHaveLength(1);
+    expect(storage.requests[0]).toMatchObject({
+      method: 'POST',
+      url: 'http://localhost:9000/bholtav-media',
+    });
+
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    await waitFor(() => {
+      expect(api.callsTo('PUT', '/v1/me/profile')).toHaveLength(1);
+    });
+    expect(api.callsTo('PUT', '/v1/me/profile')[0]?.body).toMatchObject({ avatarMediaId: mediaId });
+    vi.unstubAllGlobals();
     cleanup();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:preview-1');
+  });
+
+  it('refuses photo types the server does not accept, before uploading', () => {
+    const { api } = setup({});
+    fireEvent.change(screen.getByLabelText(/Profile photo/), {
+      target: { files: [new File(['x'], 'me.gif', { type: 'image/gif' })] },
+    });
+    expect(screen.getByRole('alert').textContent).not.toBe('');
+    expect(api.callsTo('POST', '/v1/media/uploads')).toHaveLength(0);
   });
 
   it('shows server field errors', async () => {

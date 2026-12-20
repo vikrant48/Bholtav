@@ -18,6 +18,7 @@
     "@bholtav/shared-types": "workspace:*",
     "@bholtav/ui-tokens": "workspace:*",
     "@bholtav/validation": "workspace:*",
+    "maplibre-gl": "^6.23.0",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

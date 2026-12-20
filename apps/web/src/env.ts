@@ -8,6 +8,9 @@ function optional<T extends z.ZodType<string>>(schema: T) {
   );
 }
 
+/** OpenStreetMap-based free style (OpenFreeMap) used when no map style is configured. */
+export const DEFAULT_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+
 const envSchema = z.object({
   NEXT_PUBLIC_SITE_URL: z.url().default('http://localhost:3000'),
   /** Google Identity Services web client ID. Unset: the Google button is hidden. */
@@ -16,6 +19,8 @@ const envSchema = z.object({
   NEXT_PUBLIC_APPLE_SERVICE_ID: optional(z.string().trim().min(1)),
   /** Return URL registered for the Services ID (with usePopup it is only checked by Apple). */
   NEXT_PUBLIC_APPLE_REDIRECT_URI: optional(z.url()),
+  /** MapLibre style JSON for the sell wizard's location map. Unset: DEFAULT_MAP_STYLE_URL. */
+  NEXT_PUBLIC_MAP_STYLE_URL: optional(z.url()).transform((value) => value ?? DEFAULT_MAP_STYLE_URL),
 });
 
 /**
@@ -28,4 +33,5 @@ export const env = envSchema.parse({
   NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
   NEXT_PUBLIC_APPLE_SERVICE_ID: process.env.NEXT_PUBLIC_APPLE_SERVICE_ID,
   NEXT_PUBLIC_APPLE_REDIRECT_URI: process.env.NEXT_PUBLIC_APPLE_REDIRECT_URI,
+  NEXT_PUBLIC_MAP_STYLE_URL: process.env.NEXT_PUBLIC_MAP_STYLE_URL,
 });

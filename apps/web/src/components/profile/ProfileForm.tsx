@@ -18,7 +18,7 @@ import type { AppMessageKey } from '@/lib/i18n/catalogs';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { fieldErrors } from '@/lib/validation';
 import { LocationField } from './LocationField';
-import { PhotoPicker } from './PhotoPicker';
+import { type AvatarChange, PhotoPicker } from './PhotoPicker';
 
 export interface ProfileFormProps {
   /** Current profile (edit) or null (first setup). */
@@ -29,7 +29,7 @@ export interface ProfileFormProps {
   geolocation?: Geolocation;
 }
 
-/** Profile setup and edit: name, photo (preview only), default location, area, language. */
+/** Profile setup and edit: name, photo, default location, area, language. */
 export function ProfileForm({ initial, submitLabel, onSaved, geolocation }: ProfileFormProps) {
   const { t, translateCode, language: uiLanguage, setLanguage } = useI18n();
   const { client, setProfile } = useAuth();
@@ -39,6 +39,8 @@ export function ProfileForm({ initial, submitLabel, onSaved, geolocation }: Prof
   const [language, setFormLanguage] = useState<SupportedLanguage>(
     initial?.preferredLanguage ?? uiLanguage,
   );
+  const [avatar, setAvatar] = useState<AvatarChange>(undefined);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,6 +58,7 @@ export function ProfileForm({ initial, submitLabel, onSaved, geolocation }: Prof
       defaultLocation: location,
       defaultLocality: locality.trim() === '' ? null : locality,
       preferredLanguage: language,
+      ...(avatar === undefined ? {} : { avatarMediaId: avatar }),
     });
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
@@ -102,7 +105,11 @@ export function ProfileForm({ initial, submitLabel, onSaved, geolocation }: Prof
         error={errorText('displayName')}
         required
       />
-      <PhotoPicker />
+      <PhotoPicker
+        initialUrl={initial?.avatar?.mediumUrl ?? null}
+        onChange={setAvatar}
+        onBusyChange={setPhotoBusy}
+      />
       <LocationField
         value={location}
         onChange={setLocation}
@@ -129,7 +136,7 @@ export function ProfileForm({ initial, submitLabel, onSaved, geolocation }: Prof
           setLanguage(next);
         }}
       />
-      <Button type="submit" busy={busy}>
+      <Button type="submit" busy={busy} disabled={photoBusy}>
         {busy ? t('common.saving') : t(submitLabel)}
       </Button>
     </form>

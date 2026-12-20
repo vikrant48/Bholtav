@@ -28,6 +28,8 @@ describe('areaForPath', () => {
     ['/profile', 'protected'],
     ['/profile/edit', 'protected'],
     ['/sell', 'protected'],
+    ['/sell/0193b3a0-7c1e-7d2a-9f00-123456789abc/photos', 'protected'],
+    ['/my-listings', 'protected'],
     ['/chats', 'protected'],
     ['/selling-tips', 'public'],
     ['/loginx', 'public'],

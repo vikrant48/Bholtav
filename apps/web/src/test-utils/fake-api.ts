@@ -32,7 +32,7 @@ export function makeSession(user: Partial<AuthUser> = {}, n = 1): AuthSession {
 export function makeProfile(overrides: Partial<MyProfile> = {}): MyProfile {
   return {
     displayName: 'Asha',
-    avatarKey: null,
+    avatar: null,
     defaultLocation: { lat: 12.97159, lng: 77.59456 },
     defaultLocality: 'Koramangala, Bengaluru',
     preferredLanguage: 'en',

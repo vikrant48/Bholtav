@@ -129,6 +129,9 @@ export function AccountScreen() {
         <LinkButton href="/profile/edit" variant="secondary">
           {t('account.edit_profile')}
         </LinkButton>
+        <LinkButton href="/my-listings" variant="secondary">
+          {t('myListings.title')}
+        </LinkButton>
         <LanguageSelect
           label={t('account.language')}
           value={language}
