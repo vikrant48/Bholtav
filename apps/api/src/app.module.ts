@@ -7,6 +7,7 @@ import {
 import { APP_INTERCEPTOR, APP_PIPE, Reflector } from '@nestjs/core';
 import { ENV, type Env } from './config/env.js';
 import { createValidationException } from './common/validation-exception.js';
+import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 
 @Module({})
@@ -15,7 +16,7 @@ export class AppModule {
     return {
       module: AppModule,
       global: true,
-      imports: [HealthModule],
+      imports: [DatabaseModule, HealthModule],
       providers: [
         { provide: ENV, useValue: env },
         // Validates every @Body/@Query/@Param that declares a Zod schema ({ schema }), using the

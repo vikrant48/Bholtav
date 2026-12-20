@@ -13,14 +13,14 @@ import {
 import { z } from 'zod';
 import { AppModule } from '../src/app.module.js';
 import { createApp } from '../src/app.factory.js';
-import { loadEnv } from '../src/config/env.js';
+import { testEnv } from './support/test-env.js';
 
 describe('API (e2e)', () => {
   let app: NestFastifyApplication;
   let baseUrl: string;
 
   beforeAll(async () => {
-    app = await createApp(loadEnv({ NODE_ENV: 'test', SWAGGER_ENABLED: 'true' }));
+    app = await createApp(testEnv({ SWAGGER_ENABLED: 'true' }));
     await app.listen(0, '127.0.0.1');
     const { port } = app.getHttpServer().address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${String(port)}`;
@@ -37,6 +37,7 @@ describe('API (e2e)', () => {
     const body = response.json<HealthResponse>();
     expect(body.status).toBe('ok');
     expect(body.service).toBe('api');
+    expect(body.checks.database?.status).toBe('up');
   });
 
   it('serves routes only under a version prefix', async () => {
@@ -59,6 +60,32 @@ describe('API (e2e)', () => {
 
     expect(data.status).toBe('ok');
     expect(data.service).toBe('api');
+  });
+});
+
+describe('API without its database (e2e)', () => {
+  let app: NestFastifyApplication;
+
+  beforeAll(async () => {
+    // Nothing listens on port 1: every connection attempt is refused at once.
+    app = await createApp(testEnv({ DATABASE_URL: 'postgres://nobody:nothing@127.0.0.1:1/none' }));
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET /v1/health answers 503 with the database marked down, without connection details', async () => {
+    const response = await app.inject({ method: 'GET', url: '/v1/health' });
+
+    expect(response.statusCode).toBe(503);
+    const body = response.json<HealthResponse>();
+    expect(body.status).toBe('degraded');
+    expect(body.checks).toEqual({ database: { status: 'down' } });
+    expect(response.body).not.toContain('nobody');
+    expect(response.body).not.toContain('127.0.0.1');
   });
 });
 
@@ -113,7 +140,7 @@ describe('Global Zod validation pipe (e2e)', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [AppModule.register(loadEnv({ NODE_ENV: 'test' }))],
+      imports: [AppModule.register(testEnv())],
       controllers: [PipeProbeController, SerializerProbeController],
     }).compile();
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
@@ -188,7 +215,7 @@ describe('Global response serializer (e2e)', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [AppModule.register(loadEnv({ NODE_ENV: 'test' }))],
+      imports: [AppModule.register(testEnv())],
       controllers: [SerializerProbeController],
     }).compile();
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());

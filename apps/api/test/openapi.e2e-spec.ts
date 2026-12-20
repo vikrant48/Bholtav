@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { createApp } from '../src/app.factory.js';
-import { loadEnv } from '../src/config/env.js';
+import { testEnv } from './support/test-env.js';
 import { createOpenApiDocument, serializeOpenApiDocument } from '../src/openapi/openapi.js';
 
 describe('OpenAPI document', () => {
   let app: NestFastifyApplication;
 
   beforeAll(async () => {
-    app = await createApp(loadEnv({ NODE_ENV: 'test' }), { preview: true });
+    app = await createApp(testEnv(), { preview: true });
   });
 
   afterAll(async () => {

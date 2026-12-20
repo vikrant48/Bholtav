@@ -28,9 +28,18 @@ export type HealthGetHealthData = {
     url: '/v1/health';
 };
 
+export type HealthGetHealthErrors = {
+    /**
+     * A dependency is down (same body, status "degraded").
+     */
+    503: HealthResponse;
+};
+
+export type HealthGetHealthError = HealthGetHealthErrors[keyof HealthGetHealthErrors];
+
 export type HealthGetHealthResponses = {
     /**
-     * The API is up.
+     * The API and its dependencies are up.
      */
     200: HealthResponse;
 };

@@ -7,7 +7,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "The API is up.",
+            "description": "The API and its dependencies are up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is down (same body, status \"degraded\").",
             "content": {
               "application/json": {
                 "schema": {

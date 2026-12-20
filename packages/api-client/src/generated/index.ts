@@ -2,4 +2,4 @@
 // Do not edit it by hand: run `pnpm api:generate` from the repository root.
 
 export { healthGetHealth, type Options } from './sdk.gen.js';
-export type { ClientOptions, DependencyCheck, HealthGetHealthData, HealthGetHealthResponse, HealthGetHealthResponses, HealthResponse } from './types.gen.js';
+export type { ClientOptions, DependencyCheck, HealthGetHealthData, HealthGetHealthError, HealthGetHealthErrors, HealthGetHealthResponse, HealthGetHealthResponses, HealthResponse } from './types.gen.js';

@@ -15,7 +15,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { paginationQuerySchema } from '@bholtav/validation';
 import { z } from 'zod';
 import { createApp } from '../src/app.factory.js';
-import { loadEnv } from '../src/config/env.js';
+import { testEnv } from './support/test-env.js';
 import { auditRouteSchemas } from './support/route-schema-audit.js';
 
 /*
@@ -27,7 +27,7 @@ describe('every API route declares its schemas', () => {
   let app: NestFastifyApplication;
 
   beforeAll(async () => {
-    app = await createApp(loadEnv({ NODE_ENV: 'test' }));
+    app = await createApp(testEnv());
     await app.init();
   });
 

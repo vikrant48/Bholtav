@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { databaseEnvShape } from '@bholtav/db';
 import { z } from 'zod';
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -8,6 +9,7 @@ export const envSchema = z.object({
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   SWAGGER_ENABLED: booleanFromString.default(false),
+  ...databaseEnvShape,
 });
 
 export type Env = z.infer<typeof envSchema>;
