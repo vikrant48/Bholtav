@@ -10,10 +10,12 @@
     "start": "node dist/main.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "openapi": "nest build && node dist/openapi/export-openapi.js"
   },
   "dependencies": {
     "@bholtav/shared-types": "workspace:*",
+    "@bholtav/validation": "workspace:*",
     "@fastify/static": "10.1.12",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
@@ -24,7 +26,9 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@bholtav/api-client": "workspace:*",
     "@bholtav/config": "workspace:*",
+    "@bholtav/ui-tokens": "workspace:*",
     "@nestjs/cli": "catalog:",
     "@nestjs/testing": "catalog:",
     "@types/node": "catalog:",

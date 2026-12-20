@@ -13,6 +13,10 @@
     "test": "jest --ci"
   },
   "dependencies": {
+    "@bholtav/api-client": "workspace:*",
+    "@bholtav/shared-types": "workspace:*",
+    "@bholtav/ui-tokens": "workspace:*",
+    "@bholtav/validation": "workspace:*",
     "@tanstack/react-query": "5.108.8",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",

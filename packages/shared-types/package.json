@@ -2,7 +2,7 @@
   "name": "@bholtav/shared-types",
   "version": "0.0.0",
   "private": true,
-  "description": "Types shared by the API, realtime, worker, web, admin and mobile apps.",
+  "description": "Domain enums and types shared by the API, realtime, worker, web, admin and mobile apps.",
   "type": "module",
   "exports": {
     ".": {
@@ -17,11 +17,14 @@
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@bholtav/config": "workspace:*",
     "eslint": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

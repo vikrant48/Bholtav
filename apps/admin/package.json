@@ -13,6 +13,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@bholtav/api-client": "workspace:*",
+    "@bholtav/shared-types": "workspace:*",
+    "@bholtav/ui-tokens": "workspace:*",
+    "@bholtav/validation": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

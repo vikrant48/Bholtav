@@ -2,26 +2,45 @@
   "name": "@bholtav/api-client",
   "version": "0.0.0",
   "private": true,
-  "description": "Typed API client generated from the API's OpenAPI document.",
+  "description": "Typed Bholtav API client (fetch SDK + TanStack Query options) generated from the API OpenAPI document.",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./react-query": {
+      "types": "./dist/react-query.d.ts",
+      "default": "./dist/react-query.js"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
+    "generate": "openapi-ts",
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@bholtav/config": "workspace:*",
+    "@hey-api/openapi-ts": "0.99.0",
+    "@tanstack/react-query": "5.108.8",
     "eslint": "catalog:",
-    "typescript": "catalog:"
+    "react": "19.3.0",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.108.8"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    }
   }
 }
