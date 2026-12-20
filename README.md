@@ -16,10 +16,10 @@ The product and engineering brief is [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.
 | `apps/admin`            | Admin panel – Next.js, deployed separately                     | http://localhost:3001                 |
 | `apps/mobile`           | Android + iOS app – Expo, Expo Router, NativeWind              | Expo dev server on :8081              |
 | `packages/config`       | Shared TypeScript + ESLint configuration                       |                                       |
-| `packages/shared-types` | Types shared across apps                                       |                                       |
-| `packages/validation`   | Zod schemas (filled in Step 2)                                 |                                       |
-| `packages/api-client`   | API client generated from OpenAPI (filled in Step 2)           |                                       |
-| `packages/ui-tokens`    | Design tokens (filled in Step 2)                               |                                       |
+| `packages/shared-types` | Enums and types shared by every app (roles, statuses, …)       |                                       |
+| `packages/validation`   | Zod schemas used by clients and the API (phone, price, …)      |                                       |
+| `packages/api-client`   | Typed API client generated from the API's OpenAPI document     |                                       |
+| `packages/ui-tokens`    | Design tokens: colours, spacing, fonts, light/dark themes      |                                       |
 | `docker-compose.yml`    | PostgreSQL 16 + PostGIS, Redis, OpenSearch, MinIO              | see [Local services](#local-services) |
 
 ## Prerequisites
@@ -59,20 +59,48 @@ Stop the apps with `Ctrl+C`. Stop the services with `docker compose down`
 
 ## Everyday commands
 
-| Command                             | What it does                                                     |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| `pnpm dev`                          | Run every app in watch mode                                      |
-| `pnpm dev --filter @bholtav/api`    | Run one app (and build the packages it depends on)               |
-| `pnpm lint`                         | ESLint everywhere                                                |
-| `pnpm typecheck`                    | TypeScript (strict) everywhere                                   |
-| `pnpm test`                         | Unit + integration tests (integration tests need Docker running) |
-| `pnpm build`                        | Production build of every app and package                        |
-| `pnpm format` / `pnpm format:check` | Prettier write / check                                           |
-| `pnpm check`                        | Everything CI runs: format check, lint, typecheck, test          |
-| `docker compose up -d --wait`       | Start local services in the background                           |
-| `docker compose ps`                 | Show service status                                              |
-| `docker compose logs -f <service>`  | Follow a service's logs                                          |
-| `docker compose down`               | Stop local services (data is kept)                               |
+| Command                               | What it does                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm dev`                            | Run every app in watch mode                                                                 |
+| `pnpm dev --filter "@bholtav/api..."` | Run one app plus watchers for the packages it uses (without `...`: packages are built once) |
+| `pnpm lint`                           | ESLint everywhere                                                                           |
+| `pnpm typecheck`                      | TypeScript (strict) everywhere                                                              |
+| `pnpm test`                           | Unit + integration tests (integration tests need Docker running)                            |
+| `pnpm build`                          | Production build of every app and package                                                   |
+| `pnpm format` / `pnpm format:check`   | Prettier write / check                                                                      |
+| `pnpm check`                          | Format check, lint, typecheck, test (CI also runs `build` and `check:generated`)            |
+| `pnpm api:generate`                   | Regenerate the OpenAPI document and the typed API client                                    |
+| `pnpm check:generated`                | Fail if the OpenAPI document / generated API client are out of date                         |
+| `docker compose up -d --wait`         | Start local services in the background                                                      |
+| `docker compose ps`                   | Show service status                                                                         |
+| `docker compose logs -f <service>`    | Follow a service's logs                                                                     |
+| `docker compose down`                 | Stop local services (data is kept)                                                          |
+
+## Shared packages
+
+Apps import shared code as `@bholtav/<name>`. Each package is compiled to `dist/`; `pnpm dev`,
+`pnpm build`, `pnpm test` etc. build packages before the apps that use them.
+
+- [`@bholtav/shared-types`](packages/shared-types) – enums (user roles, listing status, item
+  condition, offer status, deal method, order status) and shared types. Enum values are lowercase
+  `snake_case` strings and are stored as-is in the database and the API.
+- [`@bholtav/validation`](packages/validation/README.md) – Zod schemas for phone numbers, email,
+  prices, coordinates and cursor pagination. Money is always an integer number of **paise**.
+- [`@bholtav/ui-tokens`](packages/ui-tokens/README.md) – colours, spacing, fonts and light/dark
+  themes, as CSS variables (web, admin) and a Tailwind theme (mobile).
+- [`@bholtav/api-client`](packages/api-client/README.md) – typed client + TanStack Query helpers.
+
+### Changing the API
+
+After adding or changing an API endpoint, run:
+
+```sh
+pnpm api:generate
+```
+
+This writes `apps/api/openapi/openapi.json` from the NestJS code and regenerates
+`packages/api-client/src/generated`. Commit both. CI fails if they are out of date
+(`pnpm check:generated` runs the same check locally).
 
 ## Local services
 
@@ -90,10 +118,12 @@ change the port there, and update the matching URL in `apps/*/.env`.
 
 ## Mobile app
 
-`pnpm dev` starts the Expo dev server together with everything else. To run only the mobile app:
+`pnpm dev` starts the Expo dev server together with everything else. To run only the mobile app and
+the shared packages it uses (the trailing `...` also starts their watchers, so changes to
+`packages/*` reach the app):
 
 ```sh
-pnpm --filter @bholtav/mobile dev
+pnpm dev --filter "@bholtav/mobile..."
 ```
 
 The start screen shows whether the phone can reach the API. Set `EXPO_PUBLIC_API_URL` in
