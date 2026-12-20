@@ -1,0 +1,117 @@
+import { useState } from 'react';
+import { Alert, Text, View } from 'react-native';
+import { Button } from '@/components/button';
+import { Heading } from '@/components/heading';
+import { LanguageSelector } from '@/components/language-selector';
+import { Notice } from '@/components/notice';
+import { Screen } from '@/components/screen';
+import { useApiErrorReader } from '@/lib/api-error';
+import { useAuth } from '@/lib/auth/auth-context';
+import { useI18n } from '@/lib/i18n/i18n-context';
+import { formatIndianMobile } from '@/lib/phone-format';
+import { useSaveLanguagePreference } from '@/lib/profile';
+
+type Busy = 'sign-out' | 'sign-out-everywhere' | 'delete' | null;
+
+/** Profile tab: who is signed in, profile edit, language, sign-out and account deletion. */
+export function AccountScreen({ onEditProfile }: { onEditProfile: () => void }) {
+  const { t, language, setLanguage } = useI18n();
+  const { user, signOut, signOutEverywhere, deleteAccount } = useAuth();
+  const readError = useApiErrorReader();
+  const saveLanguagePreference = useSaveLanguagePreference();
+  const [busy, setBusy] = useState<Busy>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const phone = user?.phone ?? null;
+  const identity = phone === null ? (user?.email ?? '') : formatIndianMobile(phone);
+
+  const run = async (action: Exclude<Busy, null>, work: () => Promise<void>) => {
+    setError(null);
+    setBusy(action);
+    try {
+      await work();
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onSignOutEverywhere = () =>
+    run('sign-out-everywhere', async () => {
+      const result = await signOutEverywhere();
+      if (!result.ok) setError(readError(result.error).message);
+    });
+
+  const onDelete = () =>
+    run('delete', async () => {
+      const result = await deleteAccount();
+      if (result.status === 'deleted') {
+        Alert.alert(t('account.deleted'));
+      } else if (result.status === 'reauthentication-required') {
+        Alert.alert(t('account.delete_reauth'));
+      } else {
+        setError(readError(result.error).message);
+      }
+    });
+
+  const confirmDelete = () => {
+    Alert.alert(t('account.delete_title'), t('account.delete_body'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('account.delete_confirm'),
+        style: 'destructive',
+        onPress: () => {
+          void onDelete();
+        },
+      },
+    ]);
+  };
+
+  return (
+    <Screen>
+      <Heading title={t('tabs.profile')} />
+      <Text className="text-base text-text-muted dark:text-text-muted-dark">
+        {t('account.signed_in_as', { identity })}
+      </Text>
+      {error === null ? null : <Notice message={error} />}
+
+      <Button label={t('account.edit_profile')} variant="secondary" onPress={onEditProfile} />
+
+      <LanguageSelector
+        label={t('account.language')}
+        value={language}
+        onChange={(next) => {
+          setLanguage(next);
+          saveLanguagePreference(next);
+        }}
+      />
+
+      <View className="mt-4 gap-3">
+        <Button
+          label={t('account.sign_out')}
+          variant="secondary"
+          loading={busy === 'sign-out'}
+          disabled={busy !== null}
+          onPress={() => {
+            void run('sign-out', signOut);
+          }}
+        />
+        <Button
+          label={t('account.sign_out_everywhere')}
+          variant="secondary"
+          loading={busy === 'sign-out-everywhere'}
+          disabled={busy !== null}
+          onPress={() => {
+            void onSignOutEverywhere();
+          }}
+        />
+        <Button
+          label={t('account.delete')}
+          variant="danger"
+          loading={busy === 'delete'}
+          disabled={busy !== null}
+          onPress={confirmDelete}
+        />
+      </View>
+    </Screen>
+  );
+}

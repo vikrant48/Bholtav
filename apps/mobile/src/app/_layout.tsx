@@ -2,17 +2,74 @@ import '../global.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CenteredMessage } from '@/components/centered-message';
+import { AppProviders } from '@/lib/app-providers';
+import { appServices } from '@/lib/app-services';
+import { useAuth } from '@/lib/auth/auth-context';
+import { routeGuards } from '@/lib/auth/auth-state';
+import { useI18n } from '@/lib/i18n/i18n-context';
+import { useOnboarding } from '@/lib/onboarding';
 import { createQueryClient } from '@/lib/query-client';
+import { ServicesProvider } from '@/lib/services';
+
+// Keep the splash screen up until the stored session has been checked.
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+function RootNavigator() {
+  const { status, retry } = useAuth();
+  const { done: onboardingDone } = useOnboarding();
+  const { t } = useI18n();
+
+  useEffect(() => {
+    if (status !== 'loading') void SplashScreen.hideAsync().catch(() => undefined);
+  }, [status]);
+
+  if (status === 'loading') return null;
+  if (status === 'offline') {
+    return (
+      <CenteredMessage
+        message={t('common.error.offline_session')}
+        actionLabel={t('common.retry')}
+        onAction={retry}
+      />
+    );
+  }
+
+  const guards = routeGuards(status, onboardingDone);
+  // Order matters: with a guard off, its screens disappear and the first available one shows.
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={guards.onboarding}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+      <Stack.Protected guard={guards.auth}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={guards.profileSetup}>
+        <Stack.Screen name="profile-setup" />
+      </Stack.Protected>
+      <Stack.Protected guard={guards.app}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="profile-edit" options={{ presentation: 'modal' }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <ServicesProvider services={appServices}>
+        <AppProviders>
+          <StatusBar style="auto" />
+          <RootNavigator />
+        </AppProviders>
+      </ServicesProvider>
     </QueryClientProvider>
   );
 }

@@ -1,0 +1,90 @@
+// Test helpers only: renders a screen inside the app's providers with fake services.
+import { AuthSessionManager, type DeviceInfo } from '@bholtav/api-client';
+import type { SupportedLanguage } from '@bholtav/validation';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { Text } from 'react-native';
+import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
+import { I18nProvider } from '@/lib/i18n/i18n-context';
+import { OnboardingProvider } from '@/lib/onboarding';
+import { createRefreshTokenStore } from '@/lib/refresh-token-store';
+import type { KeyValueStore } from '@/lib/secure-storage';
+import { type AppServices, ServicesProvider } from '@/lib/services';
+import { type FetchFn, memoryStorage } from './fake-api';
+
+export const TEST_DEVICE: DeviceInfo = {
+  installationId: 'test-installation-0001',
+  platform: 'android',
+  appVersion: '0.1.0',
+};
+
+export function createTestServices(options: {
+  fetch: FetchFn;
+  storage?: KeyValueStore;
+  deviceLanguageTags?: readonly string[];
+}): AppServices {
+  const storage = options.storage ?? memoryStorage().storage;
+  return {
+    manager: new AuthSessionManager({
+      baseUrl: 'http://api.test',
+      fetch: options.fetch,
+      refreshTokens: createRefreshTokenStore(storage),
+    }),
+    storage,
+    getDevice: () => Promise.resolve(TEST_DEVICE),
+    deviceLanguageTags: () => options.deviceLanguageTags ?? ['en-IN'],
+  };
+}
+
+export function createTestQueryClient(): QueryClient {
+  // gcTime: Infinity stops TanStack Query from leaving cache-cleanup timers running after a test.
+  return new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  });
+}
+
+/** Shows the auth status as text so tests can follow the state machine. */
+export function AuthStatusProbe() {
+  const { status } = useAuth();
+  return <Text testID="auth-status">{status}</Text>;
+}
+
+export interface RenderAppOptions {
+  services: AppServices;
+  language?: SupportedLanguage;
+  hasSavedChoice?: boolean;
+  onSaveChoice?: (language: SupportedLanguage) => Promise<void>;
+  onboardingDone?: boolean;
+  queryClient?: QueryClient;
+}
+
+/** Renders `ui` inside the same providers as the app (minus the navigator). */
+export async function renderApp(ui: ReactElement, options: RenderAppOptions) {
+  const queryClient = options.queryClient ?? createTestQueryClient();
+  const result = await render(
+    <QueryClientProvider client={queryClient}>
+      <ServicesProvider services={options.services}>
+        <I18nProvider
+          initialLanguage={options.language ?? 'en'}
+          hasSavedChoice={options.hasSavedChoice ?? false}
+          onSaveChoice={options.onSaveChoice ?? (() => Promise.resolve())}
+        >
+          <OnboardingProvider
+            initialDone={options.onboardingDone ?? true}
+            storage={options.services.storage}
+          >
+            <AuthProvider>
+              {ui}
+              <AuthStatusProbe />
+            </AuthProvider>
+          </OnboardingProvider>
+        </I18nProvider>
+      </ServicesProvider>
+    </QueryClientProvider>,
+  );
+  return { ...result, queryClient };
+}

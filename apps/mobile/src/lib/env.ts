@@ -1,7 +1,23 @@
 import { z } from 'zod';
 
+/** An optional public value: unset or blank both mean "not configured". */
+const optionalPublicId = z
+  .string()
+  .optional()
+  .transform((value) => {
+    const trimmed = value?.trim();
+    return trimmed === undefined || trimmed === '' ? undefined : trimmed;
+  });
+
 const envSchema = z.object({
   EXPO_PUBLIC_API_URL: z.url(),
+  /**
+   * Google OAuth client IDs (public identifiers, not secrets). The Google button is hidden on a
+   * platform whose client ID is missing. The API's GOOGLE_CLIENT_IDS must list the same IDs.
+   */
+  EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: optionalPublicId,
+  EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: optionalPublicId,
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: optionalPublicId,
 });
 
 /**
@@ -10,4 +26,7 @@ const envSchema = z.object({
  */
 export const env = envSchema.parse({
   EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
+  EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+  EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
 });

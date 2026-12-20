@@ -1,33 +1,25 @@
-import type { Client } from '@bholtav/api-client';
-import { healthGetHealthOptions } from '@bholtav/api-client/react-query';
-import { useQuery } from '@tanstack/react-query';
 import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useI18n } from '@/lib/i18n/i18n-context';
+import { useMyProfile } from '@/lib/profile';
 
-export interface HomeScreenProps {
-  /** API client to use (tests pass their own). */
-  client: Client;
-}
-
-export function HomeScreen({ client }: HomeScreenProps) {
-  const health = useQuery(healthGetHealthOptions({ client }));
-
-  let apiStatus = 'Checking API…';
-  if (health.isSuccess) {
-    apiStatus = `API: ${health.data.status}`;
-  } else if (health.isError) {
-    apiStatus = 'API: unreachable';
-  }
+/** Home tab: a greeting for now. TODO(Step 12 – Buy screens): listings near the user. */
+export function HomeScreen() {
+  const { t } = useI18n();
+  const profile = useMyProfile();
+  const name = profile.data?.displayName;
 
   return (
-    <SafeAreaView className="flex-1 bg-background dark:bg-background-dark">
-      <View className="flex-1 items-center justify-center gap-3 px-6">
-        <Text className="text-4xl font-bold text-text dark:text-text-dark">Bholtav</Text>
-        <Text className="text-center text-base text-text-muted dark:text-text-muted-dark">
-          Buy and sell used products near you.
+    <SafeAreaView edges={['top']} className="flex-1 bg-background dark:bg-background-dark">
+      <View className="flex-1 justify-center gap-3 px-6">
+        <Text
+          accessibilityRole="header"
+          className="text-3xl font-bold text-text dark:text-text-dark"
+        >
+          {name === undefined ? t('app.name') : t('home.greeting', { name })}
         </Text>
-        <Text testID="api-status" className="text-sm text-text-muted dark:text-text-muted-dark">
-          {apiStatus}
+        <Text className="text-base text-text-muted dark:text-text-muted-dark">
+          {t('home.placeholder')}
         </Text>
       </View>
     </SafeAreaView>

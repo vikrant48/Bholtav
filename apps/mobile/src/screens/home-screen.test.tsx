@@ -1,51 +1,40 @@
-import { describe, expect, it, jest } from '@jest/globals';
-import { createApiClient } from '@bholtav/api-client';
-import type { HealthResponse } from '@bholtav/shared-types';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react-native';
+import { describe, expect, it } from '@jest/globals';
+import type { MyProfile } from '@bholtav/api-client';
+import { screen } from '@testing-library/react-native';
+import { fakeApi, testSession } from '@/test-utils/fake-api';
+import { createTestServices, renderApp } from '@/test-utils/render-app';
 import { HomeScreen } from './home-screen';
 
-function renderWithQueryClient(ui: React.ReactElement) {
-  // gcTime: Infinity stops TanStack Query from leaving cache-cleanup timers running after the test.
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
-}
-
-/** fetch has two overloads; a mock can only take one signature that covers both. */
-type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-
-const healthy: HealthResponse = {
-  status: 'ok',
-  service: 'api',
-  version: '0.0.0-dev',
-  uptimeSeconds: 1,
-  timestamp: '2026-12-20T00:00:00.000Z',
-  checks: {},
+const profile: MyProfile = {
+  displayName: 'Asha',
+  avatarKey: null,
+  defaultLocation: null,
+  defaultLocality: null,
+  preferredLanguage: 'en',
+  updatedAt: '2026-12-20T10:00:00.000Z',
 };
 
 describe('HomeScreen', () => {
-  it('shows the app name and a healthy API', async () => {
-    const fetch = jest.fn<FetchFn>().mockResolvedValue(Response.json(healthy));
+  it('greets the user by name with the access token', async () => {
+    const api = fakeApi({ 'GET /v1/me/profile': () => Response.json(profile) });
+    const services = createTestServices({ fetch: api.fetch });
+    await services.manager.setSession(testSession());
 
-    await renderWithQueryClient(
-      <HomeScreen client={createApiClient({ baseUrl: 'http://api.test', fetch })} />,
-    );
+    await renderApp(<HomeScreen />, { services });
 
-    expect(screen.getByText('Bholtav')).toBeTruthy();
-    expect(await screen.findByText('API: ok')).toBeTruthy();
-    const request = fetch.mock.calls[0]?.[0];
-    expect(request instanceof Request ? request.url : request).toBe('http://api.test/v1/health');
+    expect(await screen.findByText('Hello, Asha')).toBeTruthy();
+    expect(screen.getByText('Items for sale near you will appear here.')).toBeTruthy();
+    expect(api.calls('GET /v1/me/profile')[0]?.authorization).toBe('Bearer access-1');
   });
 
-  it('shows when the API cannot be reached', async () => {
-    const fetch = jest.fn<FetchFn>().mockRejectedValue(new TypeError('Network request failed'));
+  it('greets in Hindi when Hindi is chosen', async () => {
+    const api = fakeApi({ 'GET /v1/me/profile': () => Response.json(profile) });
+    const services = createTestServices({ fetch: api.fetch });
+    await services.manager.setSession(testSession());
 
-    await renderWithQueryClient(
-      <HomeScreen client={createApiClient({ baseUrl: 'http://api.test', fetch })} />,
-    );
+    await renderApp(<HomeScreen />, { services, language: 'hi' });
 
-    expect(await screen.findByText('API: unreachable')).toBeTruthy();
+    expect(await screen.findByText(/Asha/)).toBeTruthy();
+    expect(screen.queryByText('Hello, Asha')).toBeNull();
   });
 });
