@@ -1,0 +1,62 @@
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import {
+  DEAL_METHODS,
+  DealMethod,
+  ITEM_CONDITIONS,
+  ItemCondition,
+  LISTING_STATUSES,
+  ListingStatus,
+  OFFER_STATUSES,
+  ORDER_STATUSES,
+  OfferStatus,
+  OrderStatus,
+  USER_ROLES,
+  UserRole,
+} from './index.js';
+
+const enums = [
+  ['UserRole', UserRole, USER_ROLES],
+  ['ListingStatus', ListingStatus, LISTING_STATUSES],
+  ['ItemCondition', ItemCondition, ITEM_CONDITIONS],
+  ['OfferStatus', OfferStatus, OFFER_STATUSES],
+  ['DealMethod', DealMethod, DEAL_METHODS],
+  ['OrderStatus', OrderStatus, ORDER_STATUSES],
+] as const;
+
+describe.each(enums)('%s', (_name, enumObject, values) => {
+  it('lists exactly the values of the enum object, in declaration order', () => {
+    expect([...values]).toEqual(Object.values(enumObject));
+  });
+
+  it('has unique values', () => {
+    expect(new Set(values).size).toBe(values.length);
+  });
+
+  it('is frozen at runtime, object and tuple', () => {
+    expect(Object.isFrozen(enumObject)).toBe(true);
+    expect(Object.isFrozen(values)).toBe(true);
+  });
+
+  it('uses lowercase snake_case values (stored in the database and sent over the API)', () => {
+    for (const value of values) {
+      expect(value).toMatch(/^[a-z]+(_[a-z]+)*$/);
+    }
+  });
+});
+
+describe('types', () => {
+  it('keeps literal types after freezing', () => {
+    expectTypeOf(UserRole.Admin).toEqualTypeOf<'admin'>();
+    expectTypeOf(USER_ROLES).toEqualTypeOf<readonly ['user', 'moderator', 'admin']>();
+    expectTypeOf<UserRole>().toEqualTypeOf<'user' | 'moderator' | 'admin'>();
+  });
+});
+
+describe('domain values', () => {
+  it('matches the bargaining and order flows in the brief', () => {
+    expect(ListingStatus.Reserved).toBe('reserved');
+    expect(OfferStatus.AwaitingSeller).toBe('awaiting_seller');
+    expect(OrderStatus.Paid).toBe('paid');
+    expect(DealMethod.SecurePay).toBe('secure_pay');
+  });
+});
