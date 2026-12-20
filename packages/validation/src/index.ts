@@ -1,3 +1,47 @@
-// TODO(Step 2 – Shared packages): this package is an empty skeleton created in Step 1.
-// Its contents are built in Step 2.
-export {};
+export { isValidationMessageKey, ValidationMessage } from './messages.js';
+export type { ValidationMessageKey } from './messages.js';
+export { e164IndianMobileSchema, indianMobileSchema, normalizeIndianMobile } from './phone.js';
+export { emailSchema, MAX_EMAIL_LENGTH } from './email.js';
+export {
+  amountPaiseSchema,
+  formatInr,
+  MAX_PRICE_PAISE,
+  MIN_PRICE_PAISE,
+  PAISE_PER_RUPEE,
+  paiseToRupees,
+  priceInputRupeesSchema,
+  priceSchema,
+  rupeesToPaise,
+} from './money.js';
+export type { InrLocale } from './money.js';
+export {
+  coordinatesQuerySchema,
+  coordinatesSchema,
+  latitudeSchema,
+  longitudeSchema,
+} from './geo.js';
+export {
+  createCursorCodec,
+  cursorPageSchema,
+  cursorSchema,
+  DEFAULT_PAGE_SIZE,
+  MAX_CURSOR_LENGTH,
+  MAX_PAGE_SIZE,
+  paginationQuerySchema,
+} from './pagination.js';
+export type { CursorCodec } from './pagination.js';
+export {
+  dealMethodSchema,
+  itemConditionSchema,
+  listingStatusSchema,
+  offerStatusSchema,
+  orderStatusSchema,
+  userRoleSchema,
+} from './enums.js';
+export { dependencyCheckSchema, healthResponseSchema } from './health.js';
+export {
+  MAX_REPORTED_ISSUES,
+  validationErrorResponseSchema,
+  validationIssueSchema,
+} from './api-error.js';
+export type { ValidationErrorResponse, ValidationIssue } from './api-error.js';
