@@ -12,6 +12,7 @@ import { ENV, type Env } from './config/env.js';
 import { createValidationException } from './common/validation-exception.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { ProfileModule } from './profile/profile.module.js';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { RateLimitedExceptionFilter } from './rate-limit/rate-limited-exception.filter.js';
@@ -23,7 +24,14 @@ export class AppModule {
     return {
       module: AppModule,
       global: true,
-      imports: [DatabaseModule, RedisModule, RateLimitModule, HealthModule, AuthModule],
+      imports: [
+        DatabaseModule,
+        RedisModule,
+        RateLimitModule,
+        HealthModule,
+        AuthModule,
+        ProfileModule,
+      ],
       providers: [
         { provide: ENV, useValue: env },
         // Guards run in this order: per-IP rate limit (before any expensive work), then the

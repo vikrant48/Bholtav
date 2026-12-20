@@ -21,6 +21,109 @@ export type DependencyCheck = {
     latencyMs?: number;
 };
 
+export type ApiError = {
+    statusCode: number;
+    error: string;
+    message: string;
+    retryAfterSeconds?: number;
+};
+
+export type OtpRequest = {
+    phone: string;
+};
+
+export type OtpChallenge = {
+    expiresInSeconds: number;
+    resendAfterSeconds: number;
+};
+
+export type OtpVerifyRequest = {
+    phone: string;
+    code: string;
+    device: DeviceInfo;
+};
+
+export type DeviceInfo = {
+    installationId: string;
+    platform: DevicePlatform;
+    name?: string;
+    appVersion?: string;
+};
+
+export type DevicePlatform = 'android' | 'ios' | 'web';
+
+export type AuthSession = {
+    user: AuthUser;
+    accessToken: string;
+    accessTokenExpiresAt: string;
+    refreshToken?: string;
+    refreshTokenExpiresAt: string;
+    isNewUser: boolean;
+};
+
+export type AuthUser = {
+    id: string;
+    role: UserRole;
+    phone: string | null;
+    email: string | null;
+    emailVerified: boolean;
+    hasPassword: boolean;
+    profileComplete: boolean;
+    createdAt: string;
+};
+
+export type UserRole = 'user' | 'moderator' | 'admin';
+
+export type EmailRegisterRequest = {
+    email: string;
+    password: string;
+    device: DeviceInfo;
+};
+
+export type EmailLoginRequest = {
+    email: string;
+    password: string;
+    device: DeviceInfo;
+};
+
+export type GoogleSignInRequest = {
+    idToken: string;
+    device: DeviceInfo;
+};
+
+export type AppleSignInRequest = {
+    identityToken: string;
+    nonce: string;
+    device: DeviceInfo;
+};
+
+export type RefreshRequest = {
+    refreshToken?: string;
+};
+
+export type MyProfile = {
+    displayName: string;
+    avatarKey: string | null;
+    defaultLocation: Coordinates | null;
+    defaultLocality: string | null;
+    preferredLanguage: Language;
+    updatedAt: string;
+};
+
+export type Coordinates = {
+    lat: number;
+    lng: number;
+};
+
+export type Language = 'en' | 'hi';
+
+export type UpdateProfileRequest = {
+    displayName: string;
+    defaultLocation: Coordinates | null;
+    defaultLocality: string | null;
+    preferredLanguage: Language;
+};
+
 export type HealthGetHealthData = {
     body?: never;
     path?: never;
@@ -45,3 +148,396 @@ export type HealthGetHealthResponses = {
 };
 
 export type HealthGetHealthResponse = HealthGetHealthResponses[keyof HealthGetHealthResponses];
+
+export type AuthRequestOtpData = {
+    body: OtpRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/otp/request';
+};
+
+export type AuthRequestOtpErrors = {
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+    /**
+     * SMS could not be sent.
+     */
+    503: ApiError;
+};
+
+export type AuthRequestOtpError = AuthRequestOtpErrors[keyof AuthRequestOtpErrors];
+
+export type AuthRequestOtpResponses = {
+    /**
+     * Code sent (the same answer whether or not the number has an account).
+     */
+    202: OtpChallenge;
+};
+
+export type AuthRequestOtpResponse = AuthRequestOtpResponses[keyof AuthRequestOtpResponses];
+
+export type AuthVerifyOtpData = {
+    body: OtpVerifyRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/otp/verify';
+};
+
+export type AuthVerifyOtpErrors = {
+    /**
+     * Wrong, expired or used-up code.
+     */
+    401: ApiError;
+    /**
+     * Account suspended.
+     */
+    403: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthVerifyOtpError = AuthVerifyOtpErrors[keyof AuthVerifyOtpErrors];
+
+export type AuthVerifyOtpResponses = {
+    /**
+     * Signed in.
+     */
+    200: AuthSession;
+};
+
+export type AuthVerifyOtpResponse = AuthVerifyOtpResponses[keyof AuthVerifyOtpResponses];
+
+export type AuthRegisterWithEmailData = {
+    body: EmailRegisterRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/email/register';
+};
+
+export type AuthRegisterWithEmailErrors = {
+    /**
+     * The email address has an account.
+     */
+    409: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthRegisterWithEmailError = AuthRegisterWithEmailErrors[keyof AuthRegisterWithEmailErrors];
+
+export type AuthRegisterWithEmailResponses = {
+    /**
+     * Signed in.
+     */
+    201: AuthSession;
+};
+
+export type AuthRegisterWithEmailResponse = AuthRegisterWithEmailResponses[keyof AuthRegisterWithEmailResponses];
+
+export type AuthSignInWithEmailData = {
+    body: EmailLoginRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/email/login';
+};
+
+export type AuthSignInWithEmailErrors = {
+    /**
+     * Wrong email or password.
+     */
+    401: ApiError;
+    /**
+     * Account suspended.
+     */
+    403: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthSignInWithEmailError = AuthSignInWithEmailErrors[keyof AuthSignInWithEmailErrors];
+
+export type AuthSignInWithEmailResponses = {
+    /**
+     * Signed in.
+     */
+    200: AuthSession;
+};
+
+export type AuthSignInWithEmailResponse = AuthSignInWithEmailResponses[keyof AuthSignInWithEmailResponses];
+
+export type AuthSignInWithGoogleData = {
+    body: GoogleSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/google';
+};
+
+export type AuthSignInWithGoogleErrors = {
+    /**
+     * The token is not valid for this app.
+     */
+    401: ApiError;
+    /**
+     * Account suspended.
+     */
+    403: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthSignInWithGoogleError = AuthSignInWithGoogleErrors[keyof AuthSignInWithGoogleErrors];
+
+export type AuthSignInWithGoogleResponses = {
+    /**
+     * Signed in.
+     */
+    200: AuthSession;
+};
+
+export type AuthSignInWithGoogleResponse = AuthSignInWithGoogleResponses[keyof AuthSignInWithGoogleResponses];
+
+export type AuthSignInWithAppleData = {
+    body: AppleSignInRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/apple';
+};
+
+export type AuthSignInWithAppleErrors = {
+    /**
+     * The token or nonce is not valid.
+     */
+    401: ApiError;
+    /**
+     * Account suspended.
+     */
+    403: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthSignInWithAppleError = AuthSignInWithAppleErrors[keyof AuthSignInWithAppleErrors];
+
+export type AuthSignInWithAppleResponses = {
+    /**
+     * Signed in.
+     */
+    200: AuthSession;
+};
+
+export type AuthSignInWithAppleResponse = AuthSignInWithAppleResponses[keyof AuthSignInWithAppleResponses];
+
+export type AuthRefreshData = {
+    body: RefreshRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/refresh';
+};
+
+export type AuthRefreshErrors = {
+    /**
+     * Invalid, expired or reused refresh token.
+     */
+    401: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthRefreshError = AuthRefreshErrors[keyof AuthRefreshErrors];
+
+export type AuthRefreshResponses = {
+    /**
+     * Signed in.
+     */
+    200: AuthSession;
+};
+
+export type AuthRefreshResponse = AuthRefreshResponses[keyof AuthRefreshResponses];
+
+export type AuthSignOutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/logout';
+};
+
+export type AuthSignOutErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthSignOutError = AuthSignOutErrors[keyof AuthSignOutErrors];
+
+export type AuthSignOutResponses = {
+    /**
+     * Signed out.
+     */
+    204: void;
+};
+
+export type AuthSignOutResponse = AuthSignOutResponses[keyof AuthSignOutResponses];
+
+export type AuthSignOutEverywhereData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/logout-all';
+};
+
+export type AuthSignOutEverywhereErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthSignOutEverywhereError = AuthSignOutEverywhereErrors[keyof AuthSignOutEverywhereErrors];
+
+export type AuthSignOutEverywhereResponses = {
+    /**
+     * Signed out everywhere.
+     */
+    204: void;
+};
+
+export type AuthSignOutEverywhereResponse = AuthSignOutEverywhereResponses[keyof AuthSignOutEverywhereResponses];
+
+export type AuthDeleteAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/account';
+};
+
+export type AuthDeleteAccountErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Sign in again first.
+     */
+    403: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthDeleteAccountError = AuthDeleteAccountErrors[keyof AuthDeleteAccountErrors];
+
+export type AuthDeleteAccountResponses = {
+    /**
+     * Account deleted.
+     */
+    204: void;
+};
+
+export type AuthDeleteAccountResponse = AuthDeleteAccountResponses[keyof AuthDeleteAccountResponses];
+
+export type AuthMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/me';
+};
+
+export type AuthMeErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthMeError = AuthMeErrors[keyof AuthMeErrors];
+
+export type AuthMeResponses = {
+    /**
+     * Your account.
+     */
+    200: AuthUser;
+};
+
+export type AuthMeResponse = AuthMeResponses[keyof AuthMeResponses];
+
+export type ProfileGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/profile';
+};
+
+export type ProfileGetErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not set up yet (`profile.not_found`): show profile setup.
+     */
+    404: ApiError;
+};
+
+export type ProfileGetError = ProfileGetErrors[keyof ProfileGetErrors];
+
+export type ProfileGetResponses = {
+    /**
+     * Your profile.
+     */
+    200: MyProfile;
+};
+
+export type ProfileGetResponse = ProfileGetResponses[keyof ProfileGetResponses];
+
+export type ProfileUpdateData = {
+    body: UpdateProfileRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/me/profile';
+};
+
+export type ProfileUpdateErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type ProfileUpdateError = ProfileUpdateErrors[keyof ProfileUpdateErrors];
+
+export type ProfileUpdateResponses = {
+    /**
+     * Saved.
+     */
+    200: MyProfile;
+};
+
+export type ProfileUpdateResponse = ProfileUpdateResponses[keyof ProfileUpdateResponses];

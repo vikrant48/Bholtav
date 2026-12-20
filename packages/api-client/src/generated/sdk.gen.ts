@@ -3,7 +3,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses } from './types.gen.js';
+import type { AuthDeleteAccountData, AuthDeleteAccountErrors, AuthDeleteAccountResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterWithEmailData, AuthRegisterWithEmailErrors, AuthRegisterWithEmailResponses, AuthRequestOtpData, AuthRequestOtpErrors, AuthRequestOtpResponses, AuthSignInWithAppleData, AuthSignInWithAppleErrors, AuthSignInWithAppleResponses, AuthSignInWithEmailData, AuthSignInWithEmailErrors, AuthSignInWithEmailResponses, AuthSignInWithGoogleData, AuthSignInWithGoogleErrors, AuthSignInWithGoogleResponses, AuthSignOutData, AuthSignOutErrors, AuthSignOutEverywhereData, AuthSignOutEverywhereErrors, AuthSignOutEverywhereResponses, AuthSignOutResponses, AuthVerifyOtpData, AuthVerifyOtpErrors, AuthVerifyOtpResponses, HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses, ProfileGetData, ProfileGetErrors, ProfileGetResponses, ProfileUpdateData, ProfileUpdateErrors, ProfileUpdateResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -20,3 +20,149 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 export const healthGetHealth = <ThrowOnError extends boolean = false>(options?: Options<HealthGetHealthData, ThrowOnError>): RequestResult<HealthGetHealthResponses, HealthGetHealthErrors, ThrowOnError> => (options?.client ?? client).get<HealthGetHealthResponses, HealthGetHealthErrors, ThrowOnError>({ url: '/v1/health', ...options });
+
+/**
+ * Send a sign-in code by SMS
+ */
+export const authRequestOtp = <ThrowOnError extends boolean = false>(options: Options<AuthRequestOtpData, ThrowOnError>): RequestResult<AuthRequestOtpResponses, AuthRequestOtpErrors, ThrowOnError> => (options.client ?? client).post<AuthRequestOtpResponses, AuthRequestOtpErrors, ThrowOnError>({
+    url: '/v1/auth/otp/request',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sign in (or sign up) with the SMS code
+ */
+export const authVerifyOtp = <ThrowOnError extends boolean = false>(options: Options<AuthVerifyOtpData, ThrowOnError>): RequestResult<AuthVerifyOtpResponses, AuthVerifyOtpErrors, ThrowOnError> => (options.client ?? client).post<AuthVerifyOtpResponses, AuthVerifyOtpErrors, ThrowOnError>({
+    url: '/v1/auth/otp/verify',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Create an account with email + password
+ */
+export const authRegisterWithEmail = <ThrowOnError extends boolean = false>(options: Options<AuthRegisterWithEmailData, ThrowOnError>): RequestResult<AuthRegisterWithEmailResponses, AuthRegisterWithEmailErrors, ThrowOnError> => (options.client ?? client).post<AuthRegisterWithEmailResponses, AuthRegisterWithEmailErrors, ThrowOnError>({
+    url: '/v1/auth/email/register',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sign in with email + password
+ */
+export const authSignInWithEmail = <ThrowOnError extends boolean = false>(options: Options<AuthSignInWithEmailData, ThrowOnError>): RequestResult<AuthSignInWithEmailResponses, AuthSignInWithEmailErrors, ThrowOnError> => (options.client ?? client).post<AuthSignInWithEmailResponses, AuthSignInWithEmailErrors, ThrowOnError>({
+    url: '/v1/auth/email/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sign in with a Google ID token
+ */
+export const authSignInWithGoogle = <ThrowOnError extends boolean = false>(options: Options<AuthSignInWithGoogleData, ThrowOnError>): RequestResult<AuthSignInWithGoogleResponses, AuthSignInWithGoogleErrors, ThrowOnError> => (options.client ?? client).post<AuthSignInWithGoogleResponses, AuthSignInWithGoogleErrors, ThrowOnError>({
+    url: '/v1/auth/google',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sign in with an Apple identity token
+ */
+export const authSignInWithApple = <ThrowOnError extends boolean = false>(options: Options<AuthSignInWithAppleData, ThrowOnError>): RequestResult<AuthSignInWithAppleResponses, AuthSignInWithAppleErrors, ThrowOnError> => (options.client ?? client).post<AuthSignInWithAppleResponses, AuthSignInWithAppleErrors, ThrowOnError>({
+    url: '/v1/auth/apple',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Exchange a refresh token for new tokens (rotation)
+ *
+ * Mobile: send the refresh token in the body. Web: send no token; the httpOnly cookie is used. Every refresh token works once: presenting a used one signs that session out everywhere.
+ */
+export const authRefresh = <ThrowOnError extends boolean = false>(options: Options<AuthRefreshData, ThrowOnError>): RequestResult<AuthRefreshResponses, AuthRefreshErrors, ThrowOnError> => (options.client ?? client).post<AuthRefreshResponses, AuthRefreshErrors, ThrowOnError>({
+    url: '/v1/auth/refresh',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sign out this device
+ */
+export const authSignOut = <ThrowOnError extends boolean = false>(options?: Options<AuthSignOutData, ThrowOnError>): RequestResult<AuthSignOutResponses, AuthSignOutErrors, ThrowOnError> => (options?.client ?? client).post<AuthSignOutResponses, AuthSignOutErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/auth/logout',
+    ...options
+});
+
+/**
+ * Sign out every device of this account
+ */
+export const authSignOutEverywhere = <ThrowOnError extends boolean = false>(options?: Options<AuthSignOutEverywhereData, ThrowOnError>): RequestResult<AuthSignOutEverywhereResponses, AuthSignOutEverywhereErrors, ThrowOnError> => (options?.client ?? client).post<AuthSignOutEverywhereResponses, AuthSignOutEverywhereErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/auth/logout-all',
+    ...options
+});
+
+/**
+ * Delete this account
+ *
+ * Removes the profile and every personal identifier and signs out all devices. Needs a sign-in within the last 10 minutes (403 auth.reauthentication_required otherwise).
+ */
+export const authDeleteAccount = <ThrowOnError extends boolean = false>(options?: Options<AuthDeleteAccountData, ThrowOnError>): RequestResult<AuthDeleteAccountResponses, AuthDeleteAccountErrors, ThrowOnError> => (options?.client ?? client).delete<AuthDeleteAccountResponses, AuthDeleteAccountErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/auth/account',
+    ...options
+});
+
+/**
+ * The signed-in account
+ */
+export const authMe = <ThrowOnError extends boolean = false>(options?: Options<AuthMeData, ThrowOnError>): RequestResult<AuthMeResponses, AuthMeErrors, ThrowOnError> => (options?.client ?? client).get<AuthMeResponses, AuthMeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/auth/me',
+    ...options
+});
+
+/**
+ * Your profile
+ */
+export const profileGet = <ThrowOnError extends boolean = false>(options?: Options<ProfileGetData, ThrowOnError>): RequestResult<ProfileGetResponses, ProfileGetErrors, ThrowOnError> => (options?.client ?? client).get<ProfileGetResponses, ProfileGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/profile',
+    ...options
+});
+
+/**
+ * Set up or edit your profile (name, default location, language)
+ */
+export const profileUpdate = <ThrowOnError extends boolean = false>(options: Options<ProfileUpdateData, ThrowOnError>): RequestResult<ProfileUpdateResponses, ProfileUpdateErrors, ThrowOnError> => (options.client ?? client).put<ProfileUpdateResponses, ProfileUpdateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/profile',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
