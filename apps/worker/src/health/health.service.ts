@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Database } from '@bholtav/db';
+import type { SearchClient } from '@bholtav/search';
 import type { DependencyCheck, HealthResponse } from '@bholtav/shared-types';
 import type { Redis } from 'ioredis';
 import { DATABASE } from '../database/database.module.js';
 import { REDIS } from '../redis/redis.module.js';
+import { SEARCH_CLIENT } from '../search/search-client.provider.js';
 import { SERVICE_VERSION } from '../version.js';
 
 @Injectable()
@@ -11,19 +13,26 @@ export class HealthService {
   constructor(
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(DATABASE) private readonly database: Database,
+    @Inject(SEARCH_CLIENT) private readonly search: SearchClient,
   ) {}
 
   /** `degraded` when any dependency is down. */
   async getHealth(): Promise<HealthResponse> {
-    const [redis, database] = await Promise.all([
+    const [redis, database, opensearch] = await Promise.all([
       this.check(async () => {
         const started = performance.now();
         await this.redis.ping();
         return Math.round(performance.now() - started);
       }),
       this.check(() => this.database.ping('primary')),
+      this.check(async () => {
+        const started = performance.now();
+        const response = await this.search.cluster.health({ timeout: '2s' });
+        if (response.body.status === 'red') throw new Error('OpenSearch cluster is red');
+        return Math.round(performance.now() - started);
+      }),
     ]);
-    const checks: Record<string, DependencyCheck> = { redis, database };
+    const checks: Record<string, DependencyCheck> = { redis, database, opensearch };
     return {
       status: Object.values(checks).every((check) => check.status === 'up') ? 'ok' : 'degraded',
       service: 'worker',

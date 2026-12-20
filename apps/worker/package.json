@@ -8,13 +8,17 @@
     "build": "nest build",
     "dev": "nest start --watch --preserveWatchOutput",
     "start": "node dist/main.js",
+    "search:reindex": "node dist/search/reindex.cli.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "catalog:",
     "@bholtav/db": "workspace:*",
+    "@bholtav/search": "workspace:*",
     "@bholtav/shared-types": "workspace:*",
+    "@bholtav/validation": "workspace:*",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-fastify": "catalog:",
@@ -22,6 +26,7 @@
     "ioredis": "catalog:",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
+    "sharp": "0.35.6",
     "zod": "catalog:"
   },
   "devDependencies": {

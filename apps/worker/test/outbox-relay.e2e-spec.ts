@@ -20,7 +20,11 @@ import { testEnv } from './support/test-env.js';
 
 const SEARCH = 'search-indexing';
 const ALERTS = 'saved-search-alerts';
-const routes = { 'listing.published': [SEARCH, ALERTS], 'listing.sold': [SEARCH] };
+const routes = {
+  'listing.published': [SEARCH, ALERTS],
+  'listing.sold': [SEARCH],
+  'listing.renewed': [],
+};
 
 let database: TestDatabase;
 let db: Database;
@@ -108,7 +112,20 @@ describe('OutboxRelayService', () => {
     expect(await relay.relayBatch()).toEqual({ claimed: 0, published: 0, retried: 0, failed: 0 });
   });
 
-  it('marks events nobody subscribes to as failed, with the reason', async () => {
+  it('marks known events with no subscriber yet (an empty route) published, adding no job', async () => {
+    const id = await enqueue('listing.renewed');
+
+    expect(await relay.relayBatch()).toEqual({ claimed: 1, published: 1, retried: 0, failed: 0 });
+
+    const event = await row(id);
+    expect(event.publishedAt).toBeInstanceOf(Date);
+    expect(event.failedAt).toBeNull();
+    for (const name of [SEARCH, ALERTS]) {
+      expect(await queues.queue(name).getJob(id)).toBeUndefined();
+    }
+  });
+
+  it('marks events of an unknown type (no route at all) as failed, with the reason', async () => {
     const id = await enqueue('listing.unknown_thing');
 
     expect(await relay.relayBatch()).toMatchObject({ claimed: 1, failed: 1 });

@@ -1,14 +1,40 @@
+import { ListingOutboxEvent, MediaOutboxEvent } from '@bholtav/db';
+import { LISTING_MODERATION_QUEUE } from '../listings/listings.processor.js';
+import { SEARCH_INDEXING_QUEUE } from '../search/search.processor.js';
+import {
+  MEDIA_CLEANUP_QUEUE,
+  MEDIA_IMAGES_QUEUE,
+  MEDIA_VIDEOS_QUEUE,
+} from '../media/media.processor.js';
+
 /**
  * Which BullMQ queues receive each outbox event type (fan-out: one job per queue).
  *
- * Features add their routes when they start producing events, e.g. `listing.published` →
- * the search-indexing queue (Step 10). An event type with no route is marked failed by the
- * relay: an event nobody consumes is a bug, and it must not wait in the table forever.
+ * Every event type a feature produces has an entry. An empty list means "known, no consumer yet"
+ * (the event is marked published), e.g. draft events, which never touch the search index.
+ * An event type with no entry is marked failed by the relay: an unknown event is a bug,
+ * and it must not wait in the table forever.
  */
 export type OutboxRoutes = Readonly<Record<string, readonly string[]>>;
 
-// Step 3 introduces the outbox; no feature produces events yet.
-export const OUTBOX_ROUTES: OutboxRoutes = {};
+export const OUTBOX_ROUTES: OutboxRoutes = {
+  [MediaOutboxEvent.ImageUploaded]: [MEDIA_IMAGES_QUEUE],
+  [MediaOutboxEvent.Discarded]: [MEDIA_CLEANUP_QUEUE],
+  [MediaOutboxEvent.VideoClipRequested]: [MEDIA_VIDEOS_QUEUE],
+  [MediaOutboxEvent.VideoAssetUnused]: [MEDIA_CLEANUP_QUEUE],
+  [ListingOutboxEvent.Submitted]: [LISTING_MODERATION_QUEUE],
+  // Search indexing reads the current row for every change that can add, change or remove an
+  // active listing. Drafts are never indexed; `submitted` only moves a draft into review.
+  [ListingOutboxEvent.DraftCreated]: [],
+  [ListingOutboxEvent.Updated]: [SEARCH_INDEXING_QUEUE],
+  [ListingOutboxEvent.Published]: [SEARCH_INDEXING_QUEUE],
+  [ListingOutboxEvent.Rejected]: [SEARCH_INDEXING_QUEUE],
+  [ListingOutboxEvent.Sold]: [SEARCH_INDEXING_QUEUE],
+  [ListingOutboxEvent.Expired]: [SEARCH_INDEXING_QUEUE],
+  [ListingOutboxEvent.Renewed]: [SEARCH_INDEXING_QUEUE],
+  [ListingOutboxEvent.Archived]: [SEARCH_INDEXING_QUEUE],
+  [ListingOutboxEvent.DraftDeleted]: [],
+};
 
 /** Injection token for the routes (tests provide their own). */
 export const OUTBOX_ROUTES_TOKEN = Symbol('OUTBOX_ROUTES');

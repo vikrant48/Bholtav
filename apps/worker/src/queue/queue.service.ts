@@ -5,7 +5,7 @@ import {
   type OnApplicationShutdown,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import { type Processor, Queue, Worker, type WorkerOptions } from 'bullmq';
+import { type DefaultJobOptions, type Processor, Queue, Worker, type WorkerOptions } from 'bullmq';
 import { Redis } from 'ioredis';
 import { ENV, type Env } from '../config/env.js';
 
@@ -28,9 +28,19 @@ export class QueueService implements OnModuleDestroy, OnApplicationShutdown {
   private readonly logger = new Logger('Queues');
   private readonly queues = new Map<string, Queue>();
   private readonly workers: { worker: Worker; connection: Redis }[] = [];
+  private readonly jobDefaults = new Map<string, DefaultJobOptions>();
   private producerConnection: Redis | undefined;
 
   constructor(@Inject(ENV) private readonly env: Env) {}
+
+  /**
+   * Job options for every job added to a queue, e.g. retries for the jobs the outbox relay adds.
+   * Call it before the queue is first used (in `onModuleInit`: the relay starts at bootstrap).
+   */
+  setJobDefaults(name: string, options: DefaultJobOptions): void {
+    if (this.queues.has(name)) throw new Error(`Queue ${name} is already in use`);
+    this.jobDefaults.set(name, options);
+  }
 
   /** The queue with this name (created on first use). */
   queue(name: string): Queue {
@@ -44,6 +54,7 @@ export class QueueService implements OnModuleDestroy, OnApplicationShutdown {
           // inspect recent failures; Redis memory stays bounded either way.
           removeOnComplete: { age: 24 * 3600, count: 10_000 },
           removeOnFail: { age: 7 * 24 * 3600, count: 10_000 },
+          ...this.jobDefaults.get(name),
         },
       });
       queue.on('error', (error) => {

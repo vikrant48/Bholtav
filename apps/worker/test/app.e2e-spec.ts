@@ -18,7 +18,7 @@ import { MAINTENANCE_QUEUE } from '../src/maintenance/maintenance.processor.js';
 import { OUTBOX_RELAY_QUEUE } from '../src/outbox/outbox-relay.processor.js';
 import { OUTBOX_ROUTES_TOKEN } from '../src/outbox/outbox.routes.js';
 import { QueueService } from '../src/queue/queue.service.js';
-import { testEnv } from './support/test-env.js';
+import { dropTestSearchIndices, testEnv } from './support/test-env.js';
 
 const CONSUMER_QUEUE = 'e2e-consumer';
 
@@ -64,11 +64,12 @@ describe('Worker (e2e)', () => {
       await queues.queue(name).obliterate({ force: true });
     }
     await app.close();
+    await dropTestSearchIndices(env);
     await db.close();
     await database.drop();
   });
 
-  it('GET /health reports Redis and PostgreSQL as up', async () => {
+  it('GET /health reports Redis, PostgreSQL and OpenSearch as up', async () => {
     const response = await app.inject({ method: 'GET', url: '/health' });
 
     expect(response.statusCode).toBe(200);
@@ -76,6 +77,7 @@ describe('Worker (e2e)', () => {
     expect(body.service).toBe('worker');
     expect(body.checks.redis?.status).toBe('up');
     expect(body.checks.database?.status).toBe('up');
+    expect(body.checks.opensearch?.status).toBe('up');
   });
 
   it('the scheduled relay job publishes new outbox events to their queues', async () => {

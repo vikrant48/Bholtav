@@ -59,12 +59,17 @@ export class OutboxRelayService {
       };
       const published: string[] = [];
       for (const event of batch.events) {
-        const queueNames = this.routes[event.eventType] ?? [];
-        if (queueNames.length === 0) {
-          const reason = `No queue is subscribed to event type "${event.eventType}"`;
+        if (!Object.hasOwn(this.routes, event.eventType)) {
+          const reason = `No route for event type "${event.eventType}"`;
           this.logger.error(`${reason} (event ${event.id}); marked failed`);
           await batch.markFailed(event.id, reason);
           result.failed += 1;
+          continue;
+        }
+        const queueNames = this.routes[event.eventType] ?? [];
+        if (queueNames.length === 0) {
+          // A known event no feature consumes yet (e.g. until search indexing exists).
+          published.push(event.id);
           continue;
         }
         try {

@@ -1,0 +1,100 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { imageVariantKey, mediaUploadKey, type StoredImageVariants } from '@bholtav/db';
+import {
+  IMAGE_VARIANTS,
+  MAX_IMAGE_BYTES,
+  MediaErrorCode,
+  type ImageVariant,
+} from '@bholtav/validation';
+import { processImage, UnsupportedImageError } from './image-processing.js';
+import { MediaStorageService, ObjectTooLargeError } from './media-storage.service.js';
+import { MediaRepository } from './media.repository.js';
+
+export type ImageJobResult =
+  | 'ready'
+  /** Not processing any more (deleted, failed or already done): nothing to do. */
+  | 'skipped'
+  /** Refused (not a real image of the declared type, missing or too large); files are removed. */
+  | 'rejected';
+
+/**
+ * Turns an uploaded original into the public WebP sizes:
+ * read (bounded) → verify the real type → re-encode without metadata → store → mark ready →
+ * delete the original. Safe to run twice for the same media (at-least-once delivery).
+ */
+@Injectable()
+export class MediaImageService {
+  private readonly logger = new Logger('MediaImages');
+
+  constructor(
+    private readonly media: MediaRepository,
+    private readonly storage: MediaStorageService,
+  ) {}
+
+  async process(mediaId: string): Promise<ImageJobResult> {
+    const row = await this.media.find(mediaId);
+    if (row?.status !== 'processing' || row.purpose === 'listing_video') return 'skipped';
+    const purpose = row.purpose;
+
+    let original: Buffer | undefined;
+    try {
+      original = await this.storage.read(mediaUploadKey(mediaId), MAX_IMAGE_BYTES);
+    } catch (error) {
+      if (!(error instanceof ObjectTooLargeError)) throw error;
+      return this.reject(mediaId, MediaErrorCode.UnsupportedType, error.message);
+    }
+    if (original === undefined) {
+      return this.reject(mediaId, MediaErrorCode.UploadMissing, 'original not found');
+    }
+
+    let image;
+    try {
+      image = await processImage(original, row.contentType, purpose);
+    } catch (error) {
+      if (!(error instanceof UnsupportedImageError)) throw error;
+      return this.reject(mediaId, MediaErrorCode.UnsupportedType, error.message);
+    }
+
+    const variants = {} as Record<ImageVariant, StoredImageVariants[ImageVariant]>;
+    await Promise.all(
+      IMAGE_VARIANTS.map(async (variant) => {
+        const output = image.variants[variant];
+        const key = imageVariantKey(mediaId, variant);
+        await this.storage.writeImage(key, output.data);
+        variants[variant] = { key, width: output.width, height: output.height };
+      }),
+    );
+
+    const ready = await this.media.markImageReady(mediaId, {
+      width: image.width,
+      height: image.height,
+      variants,
+    });
+    if (!ready) {
+      // Deleted while we worked: its cleanup may already have run, so remove what we wrote.
+      await this.storage.delete([
+        mediaUploadKey(mediaId),
+        ...IMAGE_VARIANTS.map((variant) => imageVariantKey(mediaId, variant)),
+      ]);
+      return 'skipped';
+    }
+    await this.storage.delete([mediaUploadKey(mediaId)]);
+    return 'ready';
+  }
+
+  /** Last attempt failed for an unexpected reason: give up so the owner sees the failure. */
+  async giveUp(mediaId: string): Promise<void> {
+    await this.media.markProcessingFailed(mediaId, MediaErrorCode.ProcessingFailed);
+  }
+
+  private async reject(
+    mediaId: string,
+    reason: MediaErrorCode,
+    detail: string,
+  ): Promise<ImageJobResult> {
+    this.logger.warn(`Media ${mediaId} rejected (${reason}): ${detail}`);
+    // The discard event removes the original.
+    await this.media.markProcessingFailed(mediaId, reason);
+    return 'rejected';
+  }
+}
