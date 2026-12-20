@@ -1,5 +1,12 @@
-import { type DynamicModule, Module } from '@nestjs/common';
+import {
+  type DynamicModule,
+  Module,
+  StandardSchemaSerializerInterceptor,
+  StandardSchemaValidationPipe,
+} from '@nestjs/common';
+import { APP_INTERCEPTOR, APP_PIPE, Reflector } from '@nestjs/core';
 import { ENV, type Env } from './config/env.js';
+import { createValidationException } from './common/validation-exception.js';
 import { HealthModule } from './health/health.module.js';
 
 @Module({})
@@ -9,7 +16,29 @@ export class AppModule {
       module: AppModule,
       global: true,
       imports: [HealthModule],
-      providers: [{ provide: ENV, useValue: env }],
+      providers: [
+        { provide: ENV, useValue: env },
+        // Validates every @Body/@Query/@Param that declares a Zod schema ({ schema }), using the
+        // shared schemas from @bholtav/validation (brief: validate with Zod on client AND server).
+        // A failure is a 400 matching validationErrorResponseSchema. Arguments WITHOUT a schema
+        // are passed through unvalidated: test/route-schemas.e2e-spec.ts fails if any route has one.
+        {
+          provide: APP_PIPE,
+          useValue: new StandardSchemaValidationPipe({
+            exceptionFactory: createValidationException,
+          }),
+        },
+        // Responses of handlers with @SerializeOptions({ schema }) (on the handler or its controller)
+        // are parsed through that schema, which strips every field it does not declare, so private
+        // data (hidden minimum price, exact location, phone numbers) leaves the API only where a
+        // schema allows it. Handlers WITHOUT a schema would send their whole return value:
+        // test/route-schemas.e2e-spec.ts fails if any route has none.
+        {
+          provide: APP_INTERCEPTOR,
+          inject: [Reflector],
+          useFactory: (reflector: Reflector) => new StandardSchemaSerializerInterceptor(reflector),
+        },
+      ],
       exports: [ENV],
     };
   }

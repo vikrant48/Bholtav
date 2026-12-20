@@ -1,15 +1,29 @@
+import type { AddressInfo } from 'node:net';
+import { Body, Controller, Get, Post, Query, SerializeOptions } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { Test } from '@nestjs/testing';
+import { FastifyAdapter } from '@nestjs/platform-fastify';
+import { createApiClient, healthGetHealth } from '@bholtav/api-client';
 import type { HealthResponse } from '@bholtav/shared-types';
+import {
+  indianMobileSchema,
+  paginationQuerySchema,
+  validationErrorResponseSchema,
+} from '@bholtav/validation';
+import { z } from 'zod';
+import { AppModule } from '../src/app.module.js';
 import { createApp } from '../src/app.factory.js';
 import { loadEnv } from '../src/config/env.js';
 
 describe('API (e2e)', () => {
   let app: NestFastifyApplication;
+  let baseUrl: string;
 
   beforeAll(async () => {
     app = await createApp(loadEnv({ NODE_ENV: 'test', SWAGGER_ENABLED: 'true' }));
-    await app.init();
-    await app.getHttpAdapter().getInstance().ready();
+    await app.listen(0, '127.0.0.1');
+    const { port } = app.getHttpServer().address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${String(port)}`;
   });
 
   afterAll(async () => {
@@ -36,5 +50,179 @@ describe('API (e2e)', () => {
     expect(response.statusCode).toBe(200);
     const document = response.json<{ paths: Record<string, unknown> }>();
     expect(Object.keys(document.paths)).toContain('/v1/health');
+  });
+
+  it('contract: the generated client can call the real API', async () => {
+    const client = createApiClient({ baseUrl });
+
+    const { data } = await healthGetHealth({ client, throwOnError: true });
+
+    expect(data.status).toBe('ok');
+    expect(data.service).toBe('api');
+  });
+});
+
+const echoSchema = z.looseObject({});
+const signUpSchema = z.strictObject({ phone: indianMobileSchema });
+
+/** Test-only controller to prove the global Zod validation pipe is wired up. */
+@Controller('pipe-probe')
+@SerializeOptions({ schema: echoSchema })
+class PipeProbeController {
+  @Get()
+  list(@Query({ schema: paginationQuerySchema }) query: z.output<typeof paginationQuerySchema>) {
+    return query;
+  }
+
+  @Post()
+  create(@Body({ schema: signUpSchema }) body: z.output<typeof signUpSchema>) {
+    return body;
+  }
+}
+
+const publicItemSchema = z.object({ title: z.string(), seller: z.object({ name: z.string() }) });
+
+/** Test-only controller to prove the global response serializer strips undeclared fields. */
+@Controller('serializer-probe')
+@SerializeOptions({ schema: publicItemSchema })
+class SerializerProbeController {
+  private readonly item = {
+    title: 'Phone',
+    hiddenMinimumPrice: 500_000,
+    seller: { name: 'Asha', phone: '+919876543210' },
+  };
+
+  @Get('one')
+  one() {
+    return this.item;
+  }
+
+  @Get('many')
+  many() {
+    return [this.item, { ...this.item, title: 'Laptop' }];
+  }
+
+  @Get('invalid')
+  invalid() {
+    return { title: 42, seller: { name: 'Asha', phone: '+919876543210' } };
+  }
+}
+
+describe('Global Zod validation pipe (e2e)', () => {
+  let app: NestFastifyApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule.register(loadEnv({ NODE_ENV: 'test' }))],
+      controllers: [PipeProbeController, SerializerProbeController],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('parses valid query strings with the shared schema (defaults applied)', async () => {
+    const response = await app.inject({ method: 'GET', url: '/pipe-probe?limit=5' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ limit: 5 });
+
+    const defaults = await app.inject({ method: 'GET', url: '/pipe-probe' });
+    expect(defaults.json()).toEqual({ limit: 20 });
+  });
+
+  it('rejects invalid input with a 400 that carries bare message keys', async () => {
+    const response = await app.inject({ method: 'GET', url: '/pipe-probe?limit=1000' });
+
+    expect(response.statusCode).toBe(400);
+    expect(validationErrorResponseSchema.parse(response.json())).toEqual({
+      statusCode: 400,
+      error: 'Bad Request',
+      message: 'validation.invalid',
+      issues: [{ path: ['limit'], message: 'validation.page_limit.out_of_range' }],
+    });
+  });
+
+  it('validates and transforms request bodies with the shared schemas', async () => {
+    const ok = await app.inject({
+      method: 'POST',
+      url: '/pipe-probe',
+      payload: { phone: '098765 43210' },
+    });
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json()).toEqual({ phone: '+919876543210' });
+
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/pipe-probe',
+      payload: { phone: '12345' },
+    });
+    expect(bad.statusCode).toBe(400);
+    const body = validationErrorResponseSchema.parse(bad.json());
+    expect(body.issues).toEqual([{ path: ['phone'], message: 'validation.phone.invalid' }]);
+    expect(bad.body).not.toContain('12345');
+  });
+
+  it('answers wrong-shaped bodies and unknown keys with keys only, never echoing the request', async () => {
+    for (const payload of ['"hello"', '[1]', JSON.stringify({ phone: '9876543210', '<x>': 1 })]) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/pipe-probe',
+        headers: { 'content-type': 'application/json' },
+        payload,
+      });
+      expect(response.statusCode).toBe(400);
+      const body = validationErrorResponseSchema.parse(response.json());
+      expect(body.issues.map((issue) => issue.message)).toEqual(['validation.invalid']);
+      expect(response.body).not.toContain('<x>');
+      expect(response.body).not.toContain('hello');
+    }
+  });
+});
+
+describe('Global response serializer (e2e)', () => {
+  let app: NestFastifyApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule.register(loadEnv({ NODE_ENV: 'test' }))],
+      controllers: [SerializerProbeController],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+    // The 500 test logs the serialization error on purpose; keep the test output clean.
+    app.useLogger(false);
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('strips fields the response schema does not declare, at every depth', async () => {
+    const response = await app.inject({ method: 'GET', url: '/serializer-probe/one' });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ title: 'Phone', seller: { name: 'Asha' } });
+  });
+
+  it('strips each item of an array response', async () => {
+    const response = await app.inject({ method: 'GET', url: '/serializer-probe/many' });
+
+    expect(response.json()).toEqual([
+      { title: 'Phone', seller: { name: 'Asha' } },
+      { title: 'Laptop', seller: { name: 'Asha' } },
+    ]);
+  });
+
+  it('fails with a generic 500 when a response does not match its schema, without leaking it', async () => {
+    const response = await app.inject({ method: 'GET', url: '/serializer-probe/invalid' });
+
+    expect(response.statusCode).toBe(500);
+    expect(response.body).not.toContain('+919876543210');
+    expect(response.body).not.toContain('Asha');
   });
 });
