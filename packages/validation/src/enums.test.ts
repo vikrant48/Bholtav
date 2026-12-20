@@ -1,5 +1,7 @@
 import {
+  ACCOUNT_STATUSES,
   DEAL_METHODS,
+  DEVICE_PLATFORMS,
   ITEM_CONDITIONS,
   LISTING_STATUSES,
   OFFER_STATUSES,
@@ -8,7 +10,9 @@ import {
 } from '@bholtav/shared-types';
 import { describe, expect, it } from 'vitest';
 import {
+  accountStatusSchema,
   dealMethodSchema,
+  devicePlatformSchema,
   itemConditionSchema,
   listingStatusSchema,
   offerStatusSchema,
@@ -24,6 +28,8 @@ const cases = [
   ['OfferStatus', offerStatusSchema, OFFER_STATUSES],
   ['DealMethod', dealMethodSchema, DEAL_METHODS],
   ['OrderStatus', orderStatusSchema, ORDER_STATUSES],
+  ['AccountStatus', accountStatusSchema, ACCOUNT_STATUSES],
+  ['DevicePlatform', devicePlatformSchema, DEVICE_PLATFORMS],
 ] as const;
 
 describe.each(cases)('%s schema', (id, schema, values) => {

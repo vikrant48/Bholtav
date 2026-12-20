@@ -1,5 +1,7 @@
 import {
+  ACCOUNT_STATUSES,
   DEAL_METHODS,
+  DEVICE_PLATFORMS,
   ITEM_CONDITIONS,
   LISTING_STATUSES,
   OFFER_STATUSES,
@@ -41,3 +43,13 @@ export const dealMethodSchema = z
 export const orderStatusSchema = z
   .enum(ORDER_STATUSES, { error: ValidationMessage.EnumInvalid })
   .meta({ id: 'OrderStatus' });
+
+/** State of an account (active, suspended, deleted). */
+export const accountStatusSchema = z
+  .enum(ACCOUNT_STATUSES, { error: ValidationMessage.EnumInvalid })
+  .meta({ id: 'AccountStatus' });
+
+/** Platform of a signed-in device. */
+export const devicePlatformSchema = z
+  .enum(DEVICE_PLATFORMS, { error: ValidationMessage.EnumInvalid })
+  .meta({ id: 'DevicePlatform' });

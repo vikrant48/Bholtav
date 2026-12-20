@@ -1,5 +1,9 @@
 export {
+  ACCOUNT_STATUSES,
+  AccountStatus,
   DEAL_METHODS,
+  DEVICE_PLATFORMS,
+  DevicePlatform,
   DealMethod,
   ITEM_CONDITIONS,
   ItemCondition,

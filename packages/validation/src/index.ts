@@ -31,7 +31,9 @@ export {
 } from './pagination.js';
 export type { CursorCodec } from './pagination.js';
 export {
+  accountStatusSchema,
   dealMethodSchema,
+  devicePlatformSchema,
   itemConditionSchema,
   listingStatusSchema,
   offerStatusSchema,

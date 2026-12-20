@@ -1,6 +1,10 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  ACCOUNT_STATUSES,
+  AccountStatus,
   DEAL_METHODS,
+  DEVICE_PLATFORMS,
+  DevicePlatform,
   DealMethod,
   ITEM_CONDITIONS,
   ItemCondition,
@@ -21,6 +25,8 @@ const enums = [
   ['OfferStatus', OfferStatus, OFFER_STATUSES],
   ['DealMethod', DealMethod, DEAL_METHODS],
   ['OrderStatus', OrderStatus, ORDER_STATUSES],
+  ['AccountStatus', AccountStatus, ACCOUNT_STATUSES],
+  ['DevicePlatform', DevicePlatform, DEVICE_PLATFORMS],
 ] as const;
 
 describe.each(enums)('%s', (_name, enumObject, values) => {

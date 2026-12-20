@@ -154,3 +154,35 @@ export const ORDER_STATUSES = Object.freeze([
   'refunded',
   'cancelled',
 ] as const satisfies readonly OrderStatus[]);
+
+/**
+ * State of an account. Deleting an account (DPDP Act) anonymises it instead of removing the row,
+ * so references from listings, orders and reviews stay valid.
+ */
+export const AccountStatus = Object.freeze({
+  /** Normal account. */
+  Active: 'active',
+  /** Blocked by a moderator or admin: cannot sign in, listings hidden. */
+  Suspended: 'suspended',
+  /** Deleted at the user's request: personal data removed, sign-in impossible. */
+  Deleted: 'deleted',
+} as const);
+export type AccountStatus = (typeof AccountStatus)[keyof typeof AccountStatus];
+export const ACCOUNT_STATUSES = Object.freeze([
+  'active',
+  'suspended',
+  'deleted',
+] as const satisfies readonly AccountStatus[]);
+
+/** Where a signed-in session (device) runs. Each device has its own refresh tokens. */
+export const DevicePlatform = Object.freeze({
+  Android: 'android',
+  Ios: 'ios',
+  Web: 'web',
+} as const);
+export type DevicePlatform = (typeof DevicePlatform)[keyof typeof DevicePlatform];
+export const DEVICE_PLATFORMS = Object.freeze([
+  'android',
+  'ios',
+  'web',
+] as const satisfies readonly DevicePlatform[]);
