@@ -78,6 +78,12 @@ describe('migrations on a fresh database', () => {
         'public.audit_logs_default (r)',
         'public.idempotency_keys (r)',
         'public.outbox_events (r)',
+        'public.favorites (r)',
+        'public.saved_searches (r)',
+        'public.saved_search_matches (r)',
+        'public.recently_viewed (r)',
+        'public.notifications (p)',
+        'public.notifications_default (r)',
       ]),
     );
     expect(migrated.extensions).toEqual(expect.arrayContaining(['citext', 'postgis']));

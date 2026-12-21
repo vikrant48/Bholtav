@@ -78,6 +78,13 @@
       "when": 1797783647029,
       "tag": "0010_media_video_clips",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797840589961,
+      "tag": "0011_favorites_alerts",
+      "breakpoints": true
     }
   ]
 }

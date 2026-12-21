@@ -3,9 +3,12 @@ import type { Db } from './client.js';
 
 /**
  * Tables partitioned by month on `created_at` (brief §4), each with a `<table>_default` partition.
- * messages and notifications join this list in the steps that create them.
+ * messages joins this list in the step that creates it.
+ *
+ * TODO(Step 16): drop partitions older than each table's retention (notifications: 90 days,
+ * NOTIFICATION_RETENTION_DAYS); until then reads filter on created_at and old partitions stay.
  */
-export const MONTHLY_PARTITIONED_TABLES = ['audit_logs'] as const;
+export const MONTHLY_PARTITIONED_TABLES = ['audit_logs', 'notifications'] as const;
 export type MonthlyPartitionedTable = (typeof MONTHLY_PARTITIONED_TABLES)[number];
 
 export interface PartitionMaintenanceResult {

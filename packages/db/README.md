@@ -86,6 +86,31 @@ worker): `media.image_uploaded`, `media.discarded`, `media.video_clip_requested`
   `listing.renewed`, `listing.archived`, `listing.draft_deleted`), `enqueueListingEvent`, and the
   Redis keys the API and the worker share (public listing cache, buffered view counts).
 
+## Favourites and alerts (Step 13)
+
+Migration 0011 (`0011_favorites_alerts`):
+
+- `favorites`: one row per user and saved listing (`price_at_save_paise`; the price-drop alert job
+  stores `last_alert_price_paise` + `last_price_alert_at`, both or neither). Indexed by listing
+  (price-drop fan-out) and by `(user_id, created_at DESC, listing_id DESC)` (paging).
+- `saved_searches`: name (1–60, trimmed), `params` (the public search parameters, as
+  `toListingSearchParams` writes them, without cursor/limit), `params_hash` (SHA-256 hex, unique per
+  user), `search_params` (the resolved `ListingMatchParams` of `@bholtav/search`), `alerts_enabled`,
+  `last_alerted_at`, `last_seen_at`; `updated_at` kept by a trigger.
+- `saved_search_matches`: a listing matches a saved search once (`PRIMARY KEY (saved_search_id,
+listing_id)`); `notified_at` is set once it was alerted about (or never can be).
+- `recently_viewed`: one row per user and listing with `viewed_at`.
+- `notifications`: in-app alerts, partitioned by month on `created_at` like `audit_logs` (in
+  `MONTHLY_PARTITIONED_TABLES`), `type` is `saved_search.new_matches` or `favorite.price_drop`,
+  `data` an object (`notificationSchema` in `@bholtav/validation`), `read_at`. Primary key
+  `(id, created_at)`; no foreign key to `users` (like `audit_logs`), so account deletion removes the
+  rows explicitly. Unlike `audit_logs`, rows can be updated (marked read) and deleted.
+- `saved-search-events.ts`: `saved_search.created` / `.updated` / `.deleted` outbox events
+  (`enqueueSavedSearchEvent`, payload `{ savedSearchId, userId }`).
+
+Accounts are anonymised, not deleted, so the `ON DELETE CASCADE` foreign keys to `users` do not fire
+on account deletion: the API deletes the user's rows of these tables itself.
+
 ## Commands
 
 From the repository root (each builds this package first):
@@ -184,9 +209,9 @@ event ID). An event type with no route is marked failed; so is an event Redis re
 
 ### Partitions
 
-`audit_logs` is partitioned by month (UTC). Migration 0002 creates a `DEFAULT` partition and the
-partitions for the current month and the next three. The worker's daily maintenance job (and one
-run at start-up) keeps three months ready (`ensureMonthlyPartitions`). It logs a warning if rows
+`audit_logs` and `notifications` are partitioned by month (UTC). Migrations 0002 and 0011 create a
+`DEFAULT` partition and the partitions for the current month and the next three. The worker's daily
+maintenance job (and one run at start-up) keeps three months ready (`ensureMonthlyPartitions`). It logs a warning if rows
 land in the `DEFAULT` partition: those must be moved before their month's partition can be created.
 
 ## Tests

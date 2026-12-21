@@ -9,3 +9,7 @@ export * from './outbox-events.js';
 export * from './categories.js';
 export * from './media.js';
 export * from './listings.js';
+export * from './favorites.js';
+export * from './saved-searches.js';
+export * from './recently-viewed.js';
+export * from './notifications.js';

@@ -55,6 +55,13 @@ export {
   type ListingOutboxEventType,
 } from './listing-events.js';
 export {
+  enqueueSavedSearchEvent,
+  SavedSearchOutboxEvent,
+  type SavedSearchEventPayload,
+  type SavedSearchEventSubject,
+  type SavedSearchOutboxEventType,
+} from './saved-search-events.js';
+export {
   imageVariantKey,
   MediaOutboxEvent,
   type MediaOutboxEventType,
