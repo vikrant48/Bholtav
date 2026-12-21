@@ -31,6 +31,9 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     MUX_TOKEN_ID: 'test-mux-token-id',
     MUX_TOKEN_SECRET: 'test-mux-token-secret',
     MUX_WEBHOOK_SECRET: TEST_MUX_WEBHOOK_SECRET,
+    // The docker-compose OpenSearch, under an index prefix of this test's own.
+    OPENSEARCH_URL: process.env.OPENSEARCH_URL ?? 'http://localhost:9200',
+    OPENSEARCH_INDEX_PREFIX: `test-${randomBytes(6).toString('hex')}`,
     ...overrides,
   });
 }

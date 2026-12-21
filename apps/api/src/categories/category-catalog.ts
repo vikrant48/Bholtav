@@ -61,6 +61,11 @@ export class CategoryCatalog {
     return UUID.test(ref) ? this.byId.get(ref.toLowerCase()) : this.bySlug.get(ref);
   }
 
+  /** IDs of the top-level categories, in display order. */
+  topLevelIds(): string[] {
+    return this.topLevel.map((record) => record.id);
+  }
+
   children(record: CategoryRecord): readonly CategoryRecord[] {
     return this.childrenOf.get(record.id) ?? [];
   }

@@ -1,0 +1,126 @@
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { Test } from '@nestjs/testing';
+import { categories, createDatabase, type Database, eq, type Listing, listings } from '@bholtav/db';
+import { createTestDatabase, type TestDatabase } from '@bholtav/db/testing';
+import type { AuthSession } from '@bholtav/validation';
+import { configureApp, createFastifyAdapter } from '../../src/app.factory.js';
+import { AppModule } from '../../src/app.module.js';
+import { SMS_PROVIDER } from '../../src/auth/sms/sms-provider.js';
+import type { Env } from '../../src/config/env.js';
+import { RecordingSmsProvider } from './recording-sms-provider.js';
+import { testEnv } from './test-env.js';
+
+/**
+ * Shared set-up of the Step 13 `/v1/me/...` integration tests: a fresh database, the whole app,
+ * signed-in users and live listings inserted directly (moderation is the worker's job).
+ */
+export class MeHarness {
+  database!: TestDatabase;
+  db!: Database;
+  app!: NestFastifyApplication;
+  env!: Env;
+  categoryId!: string;
+  private readonly sms = new RecordingSmsProvider();
+  private counter = 0;
+
+  /** `name` keeps phone numbers, device IDs and slugs apart between test files. */
+  constructor(
+    private readonly name: string,
+    private readonly phonePrefix: string,
+  ) {}
+
+  async start(overrides: Record<string, string> = {}): Promise<void> {
+    this.database = await createTestDatabase({ migrate: true });
+    this.db = createDatabase({
+      url: this.database.url,
+      applicationName: `bholtav-api-${this.name}`,
+    });
+    this.env = testEnv({ DATABASE_URL: this.database.url, ...overrides });
+    const [category] = await this.db.primary
+      .insert(categories)
+      .values({ slug: `${this.name}-mobiles`, name: { en: 'Mobiles' }, attributeSchema: [] })
+      .returning();
+    if (category === undefined) throw new Error('no category');
+    this.categoryId = category.id;
+
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule.register(this.env)] })
+      .overrideProvider(SMS_PROVIDER)
+      .useValue(this.sms)
+      .compile();
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+    this.app = moduleRef.createNestApplication<NestFastifyApplication>(createFastifyAdapter(), {
+      rawBody: true,
+    });
+    await configureApp(this.app, this.env);
+    await this.app.init();
+    await this.app.getHttpAdapter().getInstance().ready();
+  }
+
+  async stop(): Promise<void> {
+    await this.app.close();
+    await this.db.close();
+    await this.database.drop();
+  }
+
+  async signIn(): Promise<AuthSession> {
+    this.counter += 1;
+    const phone = `+91${this.phonePrefix}${String(this.counter).padStart(5, '0')}`;
+    await this.app.inject({ method: 'POST', url: '/v1/auth/otp/request', payload: { phone } });
+    const response = await this.app.inject({
+      method: 'POST',
+      url: '/v1/auth/otp/verify',
+      payload: {
+        phone,
+        code: this.sms.lastCode(phone),
+        device: { installationId: `${this.name}-${String(this.counter)}`, platform: 'android' },
+      },
+    });
+    return response.json<AuthSession>();
+  }
+
+  /** A complete listing of the seller, moved to `status` the way moderation does. */
+  async listing(
+    sellerId: string,
+    options: {
+      status?: 'active' | 'reserved' | 'sold' | 'archived';
+      pricePaise?: number;
+      title?: string;
+    } = {},
+  ): Promise<Listing> {
+    const [row] = await this.db.primary
+      .insert(listings)
+      .values({
+        sellerId,
+        categoryId: this.categoryId,
+        title: options.title ?? 'Samsung Galaxy S21 phone',
+        description: 'Good phone, used for a year, with the box and the charger.',
+        condition: 'good',
+        pricePaise: options.pricePaise ?? 1_500_000,
+        location: { lat: 19.13642, lng: 72.82961 },
+        locality: 'Andheri',
+      })
+      .returning();
+    if (row === undefined) throw new Error('no listing');
+    const now = new Date();
+    await this.setStatus(row.id, { status: 'pending_review', submittedAt: now });
+    await this.setStatus(row.id, {
+      status: 'active',
+      publishedAt: now,
+      expiresAt: new Date(now.getTime() + 30 * 24 * 3600_000),
+    });
+    if (options.status !== undefined && options.status !== 'active') {
+      await this.setStatus(row.id, { status: options.status });
+    }
+    const [current] = await this.db.primary.select().from(listings).where(eq(listings.id, row.id));
+    if (current === undefined) throw new Error('listing vanished');
+    return current;
+  }
+
+  async setStatus(id: string, values: Partial<typeof listings.$inferInsert>): Promise<void> {
+    await this.db.primary.update(listings).set(values).where(eq(listings.id, id));
+  }
+}
+
+export const authHeader = (session: AuthSession) => ({
+  authorization: `Bearer ${session.accessToken}`,
+});

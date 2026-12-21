@@ -72,6 +72,7 @@ function record(values: Partial<PublicListingRecord> = {}): PublicListingRecord 
     listing,
     sellerStatus: 'active',
     sellerSince: now,
+    sellerVerified: true,
     sellerName: 'Priya',
     sellerAvatar: null,
     media: [

@@ -20,6 +20,7 @@ import {
 } from '@bholtav/db';
 import type { AccountStatus } from '@bholtav/shared-types';
 import { DATABASE } from '../database/database.module.js';
+import { coverPhotosOf } from './saved-listing.view.js';
 
 type Executor = Database['primary'] | Tx;
 
@@ -65,6 +66,8 @@ export interface PublicListingRecord {
   readonly listing: Listing;
   readonly sellerStatus: string;
   readonly sellerSince: Date;
+  /** "Verified seller": a verified phone number (Step 11/12, same rule as search). */
+  readonly sellerVerified: boolean;
   readonly sellerName: string | null;
   readonly sellerAvatar: MediaRow | null;
   readonly media: readonly MediaRow[];
@@ -232,6 +235,7 @@ export class ListingsRepository {
         listing: listings,
         sellerStatus: users.status,
         sellerSince: users.createdAt,
+        sellerVerified: sql<boolean>`${users.phoneVerifiedAt} IS NOT NULL`,
         sellerName: profiles.displayName,
         sellerAvatar: media,
       })
@@ -267,22 +271,10 @@ export class ListingsRepository {
     if (page.length === 0) return [];
 
     // The cover of each listing on the page: its first ready photo (lowest position).
-    const covers = await this.database.primary
-      .selectDistinctOn([listingMedia.listingId], { listingId: listingMedia.listingId, media })
-      .from(listingMedia)
-      .innerJoin(media, eq(media.id, listingMedia.mediaId))
-      .where(
-        and(
-          inArray(
-            listingMedia.listingId,
-            page.map((listing) => listing.id),
-          ),
-          eq(media.purpose, 'listing_photo'),
-          eq(media.status, 'ready'),
-        ),
-      )
-      .orderBy(listingMedia.listingId, asc(listingMedia.position));
-    const coverOf = new Map(covers.map((row) => [row.listingId, row.media]));
+    const coverOf = await coverPhotosOf(
+      this.database.primary,
+      page.map((listing) => listing.id),
+    );
     const rows = page.map((listing) => ({ listing, cover: coverOf.get(listing.id) ?? null }));
     return rows;
   }

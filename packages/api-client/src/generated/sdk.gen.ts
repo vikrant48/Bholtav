@@ -3,7 +3,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { AuthDeleteAccountData, AuthDeleteAccountErrors, AuthDeleteAccountResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterWithEmailData, AuthRegisterWithEmailErrors, AuthRegisterWithEmailResponses, AuthRequestOtpData, AuthRequestOtpErrors, AuthRequestOtpResponses, AuthSignInWithAppleData, AuthSignInWithAppleErrors, AuthSignInWithAppleResponses, AuthSignInWithEmailData, AuthSignInWithEmailErrors, AuthSignInWithEmailResponses, AuthSignInWithGoogleData, AuthSignInWithGoogleErrors, AuthSignInWithGoogleResponses, AuthSignOutData, AuthSignOutErrors, AuthSignOutEverywhereData, AuthSignOutEverywhereErrors, AuthSignOutEverywhereResponses, AuthSignOutResponses, AuthVerifyOtpData, AuthVerifyOtpErrors, AuthVerifyOtpResponses, CategoriesGetData, CategoriesGetErrors, CategoriesGetResponses, CategoriesListData, CategoriesListResponses, HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses, ListingsCreateData, ListingsCreateErrors, ListingsCreateResponses, ListingsDeleteData, ListingsDeleteErrors, ListingsDeleteResponses, ListingsGetPublicData, ListingsGetPublicErrors, ListingsGetPublicResponses, ListingsMarkSoldData, ListingsMarkSoldErrors, ListingsMarkSoldResponses, ListingsPublishData, ListingsPublishErrors, ListingsPublishResponses, ListingsRenewData, ListingsRenewErrors, ListingsRenewResponses, ListingsUpdateData, ListingsUpdateErrors, ListingsUpdateResponses, MediaCompleteData, MediaCompleteErrors, MediaCompleteResponses, MediaCreateUploadData, MediaCreateUploadErrors, MediaCreateUploadResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MyListingsGetData, MyListingsGetErrors, MyListingsGetResponses, MyListingsListData, MyListingsListErrors, MyListingsListResponses, ProfileGetData, ProfileGetErrors, ProfileGetResponses, ProfileUpdateData, ProfileUpdateErrors, ProfileUpdateResponses } from './types.gen.js';
+import type { AuthDeleteAccountData, AuthDeleteAccountErrors, AuthDeleteAccountResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterWithEmailData, AuthRegisterWithEmailErrors, AuthRegisterWithEmailResponses, AuthRequestOtpData, AuthRequestOtpErrors, AuthRequestOtpResponses, AuthSignInWithAppleData, AuthSignInWithAppleErrors, AuthSignInWithAppleResponses, AuthSignInWithEmailData, AuthSignInWithEmailErrors, AuthSignInWithEmailResponses, AuthSignInWithGoogleData, AuthSignInWithGoogleErrors, AuthSignInWithGoogleResponses, AuthSignOutData, AuthSignOutErrors, AuthSignOutEverywhereData, AuthSignOutEverywhereErrors, AuthSignOutEverywhereResponses, AuthSignOutResponses, AuthVerifyOtpData, AuthVerifyOtpErrors, AuthVerifyOtpResponses, CategoriesGetData, CategoriesGetErrors, CategoriesGetResponses, CategoriesListData, CategoriesListResponses, FavoritesListData, FavoritesListErrors, FavoritesListResponses, FavoritesRemoveData, FavoritesRemoveErrors, FavoritesRemoveResponses, FavoritesSaveData, FavoritesSaveErrors, FavoritesSaveResponses, FavoritesStatusData, FavoritesStatusErrors, FavoritesStatusResponses, FeedHomeData, FeedHomeErrors, FeedHomeResponses, HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses, ListingsCreateData, ListingsCreateErrors, ListingsCreateResponses, ListingsDeleteData, ListingsDeleteErrors, ListingsDeleteResponses, ListingsGetPublicData, ListingsGetPublicErrors, ListingsGetPublicResponses, ListingsMarkSoldData, ListingsMarkSoldErrors, ListingsMarkSoldResponses, ListingsPublishData, ListingsPublishErrors, ListingsPublishResponses, ListingsRenewData, ListingsRenewErrors, ListingsRenewResponses, ListingsUpdateData, ListingsUpdateErrors, ListingsUpdateResponses, MediaCompleteData, MediaCompleteErrors, MediaCompleteResponses, MediaCreateUploadData, MediaCreateUploadErrors, MediaCreateUploadResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MyListingsGetData, MyListingsGetErrors, MyListingsGetResponses, MyListingsListData, MyListingsListErrors, MyListingsListResponses, NotificationsListData, NotificationsListErrors, NotificationsListResponses, NotificationsMarkReadData, NotificationsMarkReadErrors, NotificationsMarkReadResponses, NotificationsUnreadCountData, NotificationsUnreadCountErrors, NotificationsUnreadCountResponses, ProfileGetData, ProfileGetErrors, ProfileGetResponses, ProfileUpdateData, ProfileUpdateErrors, ProfileUpdateResponses, RecentlyViewedClearData, RecentlyViewedClearErrors, RecentlyViewedClearResponses, RecentlyViewedListData, RecentlyViewedListErrors, RecentlyViewedListResponses, RecentlyViewedRecordData, RecentlyViewedRecordErrors, RecentlyViewedRecordResponses, SavedSearchesCreateData, SavedSearchesCreateErrors, SavedSearchesCreateResponses, SavedSearchesDeleteData, SavedSearchesDeleteErrors, SavedSearchesDeleteResponses, SavedSearchesListData, SavedSearchesListErrors, SavedSearchesListResponses, SavedSearchesMarkSeenData, SavedSearchesMarkSeenErrors, SavedSearchesMarkSeenResponses, SavedSearchesUpdateData, SavedSearchesUpdateErrors, SavedSearchesUpdateResponses, SearchListingsData, SearchListingsErrors, SearchListingsResponses, SitemapListingsData, SitemapListingsErrors, SitemapListingsResponses, SitemapShardsData, SitemapShardsErrors, SitemapShardsResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -306,4 +306,199 @@ export const myListingsGet = <ThrowOnError extends boolean = false>(options: Opt
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/me/listings/{id}',
     ...options
+});
+
+/**
+ * Search active listings: text, category, filters, distance; facets and paging
+ *
+ * Text in Hindi, English or Hinglish ("मोबाइल" finds "mobile"). Filters: `category` (ID or slug, includes sub-categories), `condition` (comma-separated), `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`, `postedWithin` (24h, 7d, 30d), `verified=true`, and category fields as `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`.max` (numbers, years; need `category`). Sorts: relevance (default with `q`), newest (default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the first page only; pass `nextCursor` as `cursor` with the same filters and sort for the next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact one given.
+ */
+export const searchListings = <ThrowOnError extends boolean = false>(options?: Options<SearchListingsData, ThrowOnError>): RequestResult<SearchListingsResponses, SearchListingsErrors, ThrowOnError> => (options?.client ?? client).get<SearchListingsResponses, SearchListingsErrors, ThrowOnError>({ url: '/v1/search/listings', ...options });
+
+/**
+ * Home feed: near you, recommended and new listings
+ *
+ * Uses `lat`+`lng` when given, else the signed-in user's default location. Without a position "near you" is left out. A signed-in user never sees their own listings here.
+ */
+export const feedHome = <ThrowOnError extends boolean = false>(options?: Options<FeedHomeData, ThrowOnError>): RequestResult<FeedHomeResponses, FeedHomeErrors, ThrowOnError> => (options?.client ?? client).get<FeedHomeResponses, FeedHomeErrors, ThrowOnError>({ url: '/v1/feed/home', ...options });
+
+/**
+ * Sitemap shards that have public listings
+ *
+ * Public listings are split into 256 shards by the last byte of their ID. Used by the website's sitemap index.
+ */
+export const sitemapShards = <ThrowOnError extends boolean = false>(options?: Options<SitemapShardsData, ThrowOnError>): RequestResult<SitemapShardsResponses, SitemapShardsErrors, ThrowOnError> => (options?.client ?? client).get<SitemapShardsResponses, SitemapShardsErrors, ThrowOnError>({ url: '/v1/seo/sitemap/listings', ...options });
+
+/**
+ * One page of a sitemap shard's public listings
+ *
+ * Up to 5000 listings in ID order; pass `nextCursor` as `cursor` for the next page.
+ */
+export const sitemapListings = <ThrowOnError extends boolean = false>(options: Options<SitemapListingsData, ThrowOnError>): RequestResult<SitemapListingsResponses, SitemapListingsErrors, ThrowOnError> => (options.client ?? client).get<SitemapListingsResponses, SitemapListingsErrors, ThrowOnError>({ url: '/v1/seo/sitemap/listings/{shard}', ...options });
+
+/**
+ * Your saved listings, newest first
+ *
+ * Listings buyers can no longer open (deleted, expired, taken down) stay in the list as `unavailable`, with only their ID and title, so they can be removed. `priceDropped` is true when the current price is below the price when saved.
+ */
+export const favoritesList = <ThrowOnError extends boolean = false>(options?: Options<FavoritesListData, ThrowOnError>): RequestResult<FavoritesListResponses, FavoritesListErrors, ThrowOnError> => (options?.client ?? client).get<FavoritesListResponses, FavoritesListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/favorites',
+    ...options
+});
+
+/**
+ * Which of these listings you saved (one call per page of results)
+ *
+ * `ids`: up to 50 listing IDs, comma-separated.
+ */
+export const favoritesStatus = <ThrowOnError extends boolean = false>(options: Options<FavoritesStatusData, ThrowOnError>): RequestResult<FavoritesStatusResponses, FavoritesStatusErrors, ThrowOnError> => (options.client ?? client).get<FavoritesStatusResponses, FavoritesStatusErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/favorites/status',
+    ...options
+});
+
+/**
+ * Remove a saved listing (nothing happens if it is not saved)
+ */
+export const favoritesRemove = <ThrowOnError extends boolean = false>(options: Options<FavoritesRemoveData, ThrowOnError>): RequestResult<FavoritesRemoveResponses, FavoritesRemoveErrors, ThrowOnError> => (options.client ?? client).delete<FavoritesRemoveResponses, FavoritesRemoveErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/favorites/{listingId}',
+    ...options
+});
+
+/**
+ * Save a listing (saving it again changes nothing)
+ *
+ * Live listings only (active or reserved); not your own. At most 500.
+ */
+export const favoritesSave = <ThrowOnError extends boolean = false>(options: Options<FavoritesSaveData, ThrowOnError>): RequestResult<FavoritesSaveResponses, FavoritesSaveErrors, ThrowOnError> => (options.client ?? client).put<FavoritesSaveResponses, FavoritesSaveErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/favorites/{listingId}',
+    ...options
+});
+
+/**
+ * Your saved searches, newest first (at most 20)
+ *
+ * `newMatchCount`: live listings that matched since you last opened the search (up to 99).
+ */
+export const savedSearchesList = <ThrowOnError extends boolean = false>(options?: Options<SavedSearchesListData, ThrowOnError>): RequestResult<SavedSearchesListResponses, SavedSearchesListErrors, ThrowOnError> => (options?.client ?? client).get<SavedSearchesListResponses, SavedSearchesListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/saved-searches',
+    ...options
+});
+
+/**
+ * Save a search; new matching listings then create alerts
+ *
+ * `params` are the search query parameters (as for `GET /v1/search/listings`), validated the same way; `cursor` and `limit` are dropped. At most one alert per saved search per alert window (one hour by default), listing the new matches together.
+ */
+export const savedSearchesCreate = <ThrowOnError extends boolean = false>(options: Options<SavedSearchesCreateData, ThrowOnError>): RequestResult<SavedSearchesCreateResponses, SavedSearchesCreateErrors, ThrowOnError> => (options.client ?? client).post<SavedSearchesCreateResponses, SavedSearchesCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/saved-searches',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a saved search (its alerts stop)
+ */
+export const savedSearchesDelete = <ThrowOnError extends boolean = false>(options: Options<SavedSearchesDeleteData, ThrowOnError>): RequestResult<SavedSearchesDeleteResponses, SavedSearchesDeleteErrors, ThrowOnError> => (options.client ?? client).delete<SavedSearchesDeleteResponses, SavedSearchesDeleteErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/saved-searches/{id}',
+    ...options
+});
+
+/**
+ * Rename a saved search or turn its alerts on or off
+ */
+export const savedSearchesUpdate = <ThrowOnError extends boolean = false>(options: Options<SavedSearchesUpdateData, ThrowOnError>): RequestResult<SavedSearchesUpdateResponses, SavedSearchesUpdateErrors, ThrowOnError> => (options.client ?? client).patch<SavedSearchesUpdateResponses, SavedSearchesUpdateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/saved-searches/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Mark a saved search as opened (its "N new" count starts again from zero)
+ */
+export const savedSearchesMarkSeen = <ThrowOnError extends boolean = false>(options: Options<SavedSearchesMarkSeenData, ThrowOnError>): RequestResult<SavedSearchesMarkSeenResponses, SavedSearchesMarkSeenErrors, ThrowOnError> => (options.client ?? client).post<SavedSearchesMarkSeenResponses, SavedSearchesMarkSeenErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/saved-searches/{id}/seen',
+    ...options
+});
+
+/**
+ * Clear your recently viewed listings
+ */
+export const recentlyViewedClear = <ThrowOnError extends boolean = false>(options?: Options<RecentlyViewedClearData, ThrowOnError>): RequestResult<RecentlyViewedClearResponses, RecentlyViewedClearErrors, ThrowOnError> => (options?.client ?? client).delete<RecentlyViewedClearResponses, RecentlyViewedClearErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/recently-viewed',
+    ...options
+});
+
+/**
+ * Listings you opened recently, newest first
+ *
+ * At most 50, from the last 90 days, and only listings buyers can still open (active, reserved or sold).
+ */
+export const recentlyViewedList = <ThrowOnError extends boolean = false>(options?: Options<RecentlyViewedListData, ThrowOnError>): RequestResult<RecentlyViewedListResponses, RecentlyViewedListErrors, ThrowOnError> => (options?.client ?? client).get<RecentlyViewedListResponses, RecentlyViewedListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/recently-viewed',
+    ...options
+});
+
+/**
+ * Record that you opened a listing (once per opened product page)
+ *
+ * Views of your own listings are ignored.
+ */
+export const recentlyViewedRecord = <ThrowOnError extends boolean = false>(options: Options<RecentlyViewedRecordData, ThrowOnError>): RequestResult<RecentlyViewedRecordResponses, RecentlyViewedRecordErrors, ThrowOnError> => (options.client ?? client).post<RecentlyViewedRecordResponses, RecentlyViewedRecordErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/recently-viewed',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Your alerts, newest first (last 90 days), with the unread count
+ *
+ * Render each alert from its `type` and `data` (no texts are sent). `unreadCount` stops at 1000.
+ */
+export const notificationsList = <ThrowOnError extends boolean = false>(options?: Options<NotificationsListData, ThrowOnError>): RequestResult<NotificationsListResponses, NotificationsListErrors, ThrowOnError> => (options?.client ?? client).get<NotificationsListResponses, NotificationsListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/notifications',
+    ...options
+});
+
+/**
+ * How many of your alerts are unread (for the badge; stops at 1000)
+ */
+export const notificationsUnreadCount = <ThrowOnError extends boolean = false>(options?: Options<NotificationsUnreadCountData, ThrowOnError>): RequestResult<NotificationsUnreadCountResponses, NotificationsUnreadCountErrors, ThrowOnError> => (options?.client ?? client).get<NotificationsUnreadCountResponses, NotificationsUnreadCountErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/notifications/unread-count',
+    ...options
+});
+
+/**
+ * Mark alerts read: `{ "ids": [...] }` (up to 100) or `{ "all": true }`
+ */
+export const notificationsMarkRead = <ThrowOnError extends boolean = false>(options: Options<NotificationsMarkReadData, ThrowOnError>): RequestResult<NotificationsMarkReadResponses, NotificationsMarkReadErrors, ThrowOnError> => (options.client ?? client).post<NotificationsMarkReadResponses, NotificationsMarkReadErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/notifications/read',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });

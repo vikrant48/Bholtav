@@ -415,6 +415,7 @@ export type PublicListing = {
         displayName: string;
         avatarUrl: string | null;
         memberSince: string;
+        verified: boolean;
     };
     publishedAt: string;
 };
@@ -436,6 +437,194 @@ export type MyListingSummary = {
     expiresAt: string | null;
     createdAt: string;
     updatedAt: string;
+};
+
+export type ListingSearchResult = {
+    items: Array<ListingCard>;
+    nextCursor: string | null;
+    total: {
+        value: number;
+        exact: boolean;
+    };
+    sort: 'relevance' | 'nearest' | 'newest' | 'price_asc' | 'price_desc';
+    facets: ListingSearchFacets | null;
+};
+
+export type ListingCard = {
+    id: string;
+    categoryId: string;
+    title: string;
+    pricePaise: number;
+    openToOffers: boolean;
+    condition: ItemCondition;
+    coverPhoto: {
+        url: string;
+        width: number;
+        height: number;
+    } | null;
+    photoCount: number;
+    hasVideo: boolean;
+    locality: string | null;
+    approxLocation: Coordinates;
+    distanceKm: number | null;
+    sellerVerified: boolean;
+    publishedAt: string;
+};
+
+export type ListingSearchFacets = {
+    categories: Array<{
+        id: string;
+        count: number;
+    }>;
+    conditions: Array<{
+        value: ItemCondition;
+        count: number;
+    }>;
+    postedWithin: Array<{
+        value: '24h' | '7d' | '30d';
+        count: number;
+    }>;
+    price: {
+        min: number;
+        max: number;
+    } | null;
+    verified: {
+        count: number;
+    };
+    attributes: Array<{
+        kind: 'choice';
+        key: string;
+        values: Array<{
+            value: string;
+            count: number;
+        }>;
+    } | {
+        kind: 'range';
+        key: string;
+        min: number | null;
+        max: number | null;
+    }>;
+};
+
+export type HomeFeed = {
+    location: {
+        lat: number;
+        lng: number;
+        source: 'query' | 'profile';
+    } | null;
+    sections: Array<{
+        id: 'near_you' | 'recommended' | 'new';
+        items: Array<ListingCard>;
+    }>;
+};
+
+export type SitemapShards = {
+    shards: Array<{
+        shard: number;
+        count: number;
+        lastModified: string | null;
+    }>;
+};
+
+export type SitemapListingsPage = {
+    items: Array<{
+        id: string;
+        title: string;
+        updatedAt: string;
+        imageUrl: string | null;
+    }>;
+    nextCursor: string | null;
+};
+
+export type FavoritesPage = {
+    items: Array<Favorite>;
+    nextCursor: string | null;
+};
+
+export type Favorite = {
+    listing: SavedListing;
+    savedAt: string;
+    priceAtSavePaise: number;
+    priceDropped: boolean;
+};
+
+export type SavedListing = {
+    id: string;
+    title: string;
+    status: 'active' | 'reserved' | 'sold' | 'unavailable';
+    pricePaise: number | null;
+    openToOffers: boolean | null;
+    condition: ItemCondition | null;
+    coverPhoto: {
+        url: string;
+        width: number;
+        height: number;
+    } | null;
+    locality: string | null;
+    publishedAt: string | null;
+};
+
+export type FavoriteStatus = {
+    savedIds: Array<string>;
+};
+
+export type SavedSearchList = {
+    items: Array<SavedSearch>;
+};
+
+export type SavedSearch = {
+    id: string;
+    name: string;
+    params: {
+        [key: string]: string;
+    };
+    alertsEnabled: boolean;
+    newMatchCount: number;
+    createdAt: string;
+};
+
+export type RecentlyViewedList = {
+    items: Array<RecentlyViewedItem>;
+};
+
+export type RecentlyViewedItem = {
+    listing: SavedListing;
+    viewedAt: string;
+};
+
+export type NotificationsPage = {
+    items: Array<Notification>;
+    nextCursor: string | null;
+    unreadCount: number;
+};
+
+export type Notification = {
+    id: string;
+    readAt: string | null;
+    createdAt: string;
+    type: 'saved_search.new_matches';
+    data: {
+        savedSearchId: string;
+        savedSearchName: string;
+        count: number;
+        listingIds: Array<string>;
+        firstListingTitle: string;
+    };
+} | {
+    id: string;
+    readAt: string | null;
+    createdAt: string;
+    type: 'favorite.price_drop';
+    data: {
+        listingId: string;
+        listingTitle: string;
+        previousPricePaise: number;
+        pricePaise: number;
+    };
+};
+
+export type UnreadCount = {
+    unreadCount: number;
 };
 
 export type HealthGetHealthData = {
@@ -1306,3 +1495,652 @@ export type MyListingsGetResponses = {
 };
 
 export type MyListingsGetResponse = MyListingsGetResponses[keyof MyListingsGetResponses];
+
+export type SearchListingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        q?: string | Array<string>;
+        category?: string | string;
+        condition?: string | Array<string>;
+        priceMin?: string;
+        priceMax?: string;
+        lat?: string;
+        lng?: string;
+        radiusKm?: string;
+        postedWithin?: '24h' | '7d' | '30d';
+        verified?: 'true' | 'false';
+        sort?: 'relevance' | 'nearest' | 'newest' | 'price_asc' | 'price_desc';
+        cursor?: string;
+        limit?: string;
+    };
+    url: '/v1/search/listings';
+};
+
+export type SearchListingsErrors = {
+    /**
+     * Invalid filters, an unknown category (`category.not_found`) or a stale cursor.
+     */
+    400: ApiError;
+    /**
+     * Search rate limit.
+     */
+    429: ApiError;
+    /**
+     * Search is temporarily unavailable (`search.unavailable`); retry.
+     */
+    503: ApiError;
+};
+
+export type SearchListingsError = SearchListingsErrors[keyof SearchListingsErrors];
+
+export type SearchListingsResponses = {
+    /**
+     * One page of results.
+     */
+    200: ListingSearchResult;
+};
+
+export type SearchListingsResponse = SearchListingsResponses[keyof SearchListingsResponses];
+
+export type FeedHomeData = {
+    body?: never;
+    path?: never;
+    query?: {
+        lat?: string;
+        lng?: string;
+        limit?: string;
+    };
+    url: '/v1/feed/home';
+};
+
+export type FeedHomeErrors = {
+    /**
+     * Invalid position or size.
+     */
+    400: ApiError;
+    /**
+     * Feed rate limit.
+     */
+    429: ApiError;
+    /**
+     * Search is temporarily unavailable (`search.unavailable`); retry.
+     */
+    503: ApiError;
+};
+
+export type FeedHomeError = FeedHomeErrors[keyof FeedHomeErrors];
+
+export type FeedHomeResponses = {
+    /**
+     * The feed sections.
+     */
+    200: HomeFeed;
+};
+
+export type FeedHomeResponse = FeedHomeResponses[keyof FeedHomeResponses];
+
+export type SitemapShardsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/seo/sitemap/listings';
+};
+
+export type SitemapShardsErrors = {
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+    /**
+     * Search is unavailable; retry.
+     */
+    503: ApiError;
+};
+
+export type SitemapShardsError = SitemapShardsErrors[keyof SitemapShardsErrors];
+
+export type SitemapShardsResponses = {
+    /**
+     * The shards.
+     */
+    200: SitemapShards;
+};
+
+export type SitemapShardsResponse = SitemapShardsResponses[keyof SitemapShardsResponses];
+
+export type SitemapListingsData = {
+    body?: never;
+    path: {
+        shard: string;
+    };
+    query?: {
+        cursor?: string;
+    };
+    url: '/v1/seo/sitemap/listings/{shard}';
+};
+
+export type SitemapListingsErrors = {
+    /**
+     * Invalid shard or cursor.
+     */
+    400: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+    /**
+     * Search is unavailable; retry.
+     */
+    503: ApiError;
+};
+
+export type SitemapListingsError = SitemapListingsErrors[keyof SitemapListingsErrors];
+
+export type SitemapListingsResponses = {
+    /**
+     * One page.
+     */
+    200: SitemapListingsPage;
+};
+
+export type SitemapListingsResponse = SitemapListingsResponses[keyof SitemapListingsResponses];
+
+export type FavoritesListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+    };
+    url: '/v1/me/favorites';
+};
+
+export type FavoritesListErrors = {
+    /**
+     * Invalid cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type FavoritesListError = FavoritesListErrors[keyof FavoritesListErrors];
+
+export type FavoritesListResponses = {
+    /**
+     * One page.
+     */
+    200: FavoritesPage;
+};
+
+export type FavoritesListResponse = FavoritesListResponses[keyof FavoritesListResponses];
+
+export type FavoritesStatusData = {
+    body?: never;
+    path?: never;
+    query: {
+        ids: string | Array<string>;
+    };
+    url: '/v1/me/favorites/status';
+};
+
+export type FavoritesStatusErrors = {
+    /**
+     * Invalid or too many IDs.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type FavoritesStatusError = FavoritesStatusErrors[keyof FavoritesStatusErrors];
+
+export type FavoritesStatusResponses = {
+    /**
+     * The saved ones.
+     */
+    200: FavoriteStatus;
+};
+
+export type FavoritesStatusResponse = FavoritesStatusResponses[keyof FavoritesStatusResponses];
+
+export type FavoritesRemoveData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/me/favorites/{listingId}';
+};
+
+export type FavoritesRemoveErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type FavoritesRemoveError = FavoritesRemoveErrors[keyof FavoritesRemoveErrors];
+
+export type FavoritesRemoveResponses = {
+    /**
+     * Removed.
+     */
+    204: void;
+};
+
+export type FavoritesRemoveResponse = FavoritesRemoveResponses[keyof FavoritesRemoveResponses];
+
+export type FavoritesSaveData = {
+    body?: never;
+    path: {
+        listingId: string;
+    };
+    query?: never;
+    url: '/v1/me/favorites/{listingId}';
+};
+
+export type FavoritesSaveErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not available (`listing.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Your own listing (`favorite.own_listing`) or too many saved (`favorite.limit_reached`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type FavoritesSaveError = FavoritesSaveErrors[keyof FavoritesSaveErrors];
+
+export type FavoritesSaveResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type FavoritesSaveResponse = FavoritesSaveResponses[keyof FavoritesSaveResponses];
+
+export type SavedSearchesListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/saved-searches';
+};
+
+export type SavedSearchesListErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type SavedSearchesListError = SavedSearchesListErrors[keyof SavedSearchesListErrors];
+
+export type SavedSearchesListResponses = {
+    /**
+     * Your saved searches.
+     */
+    200: SavedSearchList;
+};
+
+export type SavedSearchesListResponse = SavedSearchesListResponses[keyof SavedSearchesListResponses];
+
+export type SavedSearchesCreateData = {
+    body: {
+        name: string;
+        params: {
+            [key: string]: string;
+        };
+        alertsEnabled?: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/saved-searches';
+};
+
+export type SavedSearchesCreateErrors = {
+    /**
+     * Invalid name or filters (issues at `params.<name>`), or an unknown category (`category.not_found`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * The same filters are saved already (`saved_search.duplicate`) or you have 20 (`saved_search.limit_reached`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type SavedSearchesCreateError = SavedSearchesCreateErrors[keyof SavedSearchesCreateErrors];
+
+export type SavedSearchesCreateResponses = {
+    /**
+     * Saved.
+     */
+    201: SavedSearch;
+};
+
+export type SavedSearchesCreateResponse = SavedSearchesCreateResponses[keyof SavedSearchesCreateResponses];
+
+export type SavedSearchesDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/me/saved-searches/{id}';
+};
+
+export type SavedSearchesDeleteErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such saved search of yours (`saved_search.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type SavedSearchesDeleteError = SavedSearchesDeleteErrors[keyof SavedSearchesDeleteErrors];
+
+export type SavedSearchesDeleteResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type SavedSearchesDeleteResponse = SavedSearchesDeleteResponses[keyof SavedSearchesDeleteResponses];
+
+export type SavedSearchesUpdateData = {
+    body: {
+        name?: string;
+        alertsEnabled?: boolean;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/me/saved-searches/{id}';
+};
+
+export type SavedSearchesUpdateErrors = {
+    /**
+     * Invalid name, or nothing to change.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such saved search of yours (`saved_search.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type SavedSearchesUpdateError = SavedSearchesUpdateErrors[keyof SavedSearchesUpdateErrors];
+
+export type SavedSearchesUpdateResponses = {
+    /**
+     * Saved.
+     */
+    200: SavedSearch;
+};
+
+export type SavedSearchesUpdateResponse = SavedSearchesUpdateResponses[keyof SavedSearchesUpdateResponses];
+
+export type SavedSearchesMarkSeenData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/me/saved-searches/{id}/seen';
+};
+
+export type SavedSearchesMarkSeenErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such saved search of yours (`saved_search.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type SavedSearchesMarkSeenError = SavedSearchesMarkSeenErrors[keyof SavedSearchesMarkSeenErrors];
+
+export type SavedSearchesMarkSeenResponses = {
+    /**
+     * Marked.
+     */
+    204: void;
+};
+
+export type SavedSearchesMarkSeenResponse = SavedSearchesMarkSeenResponses[keyof SavedSearchesMarkSeenResponses];
+
+export type RecentlyViewedClearData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/recently-viewed';
+};
+
+export type RecentlyViewedClearErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type RecentlyViewedClearError = RecentlyViewedClearErrors[keyof RecentlyViewedClearErrors];
+
+export type RecentlyViewedClearResponses = {
+    /**
+     * Cleared.
+     */
+    204: void;
+};
+
+export type RecentlyViewedClearResponse = RecentlyViewedClearResponses[keyof RecentlyViewedClearResponses];
+
+export type RecentlyViewedListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/recently-viewed';
+};
+
+export type RecentlyViewedListErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type RecentlyViewedListError = RecentlyViewedListErrors[keyof RecentlyViewedListErrors];
+
+export type RecentlyViewedListResponses = {
+    /**
+     * The list.
+     */
+    200: RecentlyViewedList;
+};
+
+export type RecentlyViewedListResponse = RecentlyViewedListResponses[keyof RecentlyViewedListResponses];
+
+export type RecentlyViewedRecordData = {
+    body: {
+        listingId: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/recently-viewed';
+};
+
+export type RecentlyViewedRecordErrors = {
+    /**
+     * Invalid listing ID.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not available (`listing.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type RecentlyViewedRecordError = RecentlyViewedRecordErrors[keyof RecentlyViewedRecordErrors];
+
+export type RecentlyViewedRecordResponses = {
+    /**
+     * Recorded.
+     */
+    204: void;
+};
+
+export type RecentlyViewedRecordResponse = RecentlyViewedRecordResponses[keyof RecentlyViewedRecordResponses];
+
+export type NotificationsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+    };
+    url: '/v1/me/notifications';
+};
+
+export type NotificationsListErrors = {
+    /**
+     * Invalid cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type NotificationsListError = NotificationsListErrors[keyof NotificationsListErrors];
+
+export type NotificationsListResponses = {
+    /**
+     * One page.
+     */
+    200: NotificationsPage;
+};
+
+export type NotificationsListResponse = NotificationsListResponses[keyof NotificationsListResponses];
+
+export type NotificationsUnreadCountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/notifications/unread-count';
+};
+
+export type NotificationsUnreadCountErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type NotificationsUnreadCountError = NotificationsUnreadCountErrors[keyof NotificationsUnreadCountErrors];
+
+export type NotificationsUnreadCountResponses = {
+    /**
+     * The count.
+     */
+    200: UnreadCount;
+};
+
+export type NotificationsUnreadCountResponse = NotificationsUnreadCountResponses[keyof NotificationsUnreadCountResponses];
+
+export type NotificationsMarkReadData = {
+    body: {
+        ids?: Array<string>;
+        all?: true;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/notifications/read';
+};
+
+export type NotificationsMarkReadErrors = {
+    /**
+     * Neither or both of `ids` and `all`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type NotificationsMarkReadError = NotificationsMarkReadErrors[keyof NotificationsMarkReadErrors];
+
+export type NotificationsMarkReadResponses = {
+    /**
+     * Marked.
+     */
+    204: void;
+};
+
+export type NotificationsMarkReadResponse = NotificationsMarkReadResponses[keyof NotificationsMarkReadResponses];

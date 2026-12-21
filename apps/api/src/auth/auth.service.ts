@@ -17,9 +17,13 @@ import {
 } from '@bholtav/validation';
 import { ENV, type Env } from '../config/env.js';
 import { DATABASE } from '../database/database.module.js';
+import { FavoritesService } from '../favorites/favorites.service.js';
 import { ListingsService } from '../listings/listings.service.js';
 import { MediaRepository } from '../media/media.repository.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.service.js';
+import { RecentlyViewedService } from '../recently-viewed/recently-viewed.service.js';
+import { SavedSearchesService } from '../saved-searches/saved-searches.service.js';
 import { AUTH_LIMITS, RECENT_AUTH_SECONDS } from './auth.constants.js';
 import type { AuthContext, RequestMeta } from './auth.types.js';
 import { IdentityVerifier, type VerifiedIdentity } from './identity/identity-verifier.js';
@@ -82,6 +86,10 @@ export class AuthService {
     private readonly limiter: RateLimiter,
     private readonly media: MediaRepository,
     private readonly listings: ListingsService,
+    private readonly favorites: FavoritesService,
+    private readonly savedSearches: SavedSearchesService,
+    private readonly recentlyViewed: RecentlyViewedService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ---- Phone OTP -------------------------------------------------------------------------------
@@ -381,6 +389,13 @@ export class AuthService {
       // linked in listing_media. Media is personal data too: the worker removes the files.
       const ended = await this.listings.endAllOfSeller(tx, auth.userId);
       await this.media.markDeleted(tx, await this.media.liveIdsOf(tx, auth.userId));
+      // Step 13 data: favourites, saved searches (each with an outbox event, so the worker drops
+      // it from the percolator index), recently viewed and alerts.
+      // TODO(DPDP export): the data export (not built yet) must include these as well.
+      await this.favorites.deleteAllOf(tx, auth.userId);
+      await this.savedSearches.deleteAllOf(tx, auth.userId);
+      await this.recentlyViewed.deleteAllOf(tx, auth.userId);
+      await this.notifications.deleteAllOf(tx, auth.userId);
       await this.audit.record(tx, { action: 'account.deleted', userId: auth.userId, meta });
       return { families, listings: ended };
     });

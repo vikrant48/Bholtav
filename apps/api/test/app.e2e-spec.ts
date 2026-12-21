@@ -40,6 +40,7 @@ describe('API (e2e)', () => {
     expect(body.service).toBe('api');
     expect(body.checks.database?.status).toBe('up');
     expect(body.checks.redis?.status).toBe('up');
+    expect(body.checks.opensearch?.status).toBe('up');
   });
 
   it('serves routes only under a version prefix', async () => {

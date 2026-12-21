@@ -165,6 +165,7 @@ export function toPublicListing(
           ? publicMediaUrl(publicBaseUrl, avatar.variants.thumb.key)
           : null,
       memberSince: record.sellerSince.toISOString(),
+      verified: record.sellerVerified,
     },
     publishedAt: listing.publishedAt.toISOString(),
   };

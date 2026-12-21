@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
+import { FavoritesModule } from '../favorites/favorites.module.js';
 import { ListingsModule } from '../listings/listings.module.js';
 import { MediaModule } from '../media/media.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
+import { RecentlyViewedModule } from '../recently-viewed/recently-viewed.module.js';
+import { SavedSearchesModule } from '../saved-searches/saved-searches.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
@@ -20,7 +24,16 @@ import { SmsModule } from './sms/sms.module.js';
 import { TokenService } from './token.service.js';
 
 @Module({
-  imports: [SmsModule, MediaModule, ListingsModule],
+  imports: [
+    SmsModule,
+    MediaModule,
+    ListingsModule,
+    // Account deletion removes the user's Step 13 data.
+    FavoritesModule,
+    SavedSearchesModule,
+    RecentlyViewedModule,
+    NotificationsModule,
+  ],
   controllers: [AuthController],
   providers: [
     AuthService,

@@ -4,8 +4,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.js';
-import { authDeleteAccount, authMe, authRefresh, authRegisterWithEmail, authRequestOtp, authSignInWithApple, authSignInWithEmail, authSignInWithGoogle, authSignOut, authSignOutEverywhere, authVerifyOtp, categoriesGet, categoriesList, healthGetHealth, listingsCreate, listingsDelete, listingsGetPublic, listingsMarkSold, listingsPublish, listingsRenew, listingsUpdate, mediaComplete, mediaCreateUpload, mediaDelete, mediaGet, myListingsGet, myListingsList, type Options, profileGet, profileUpdate } from '../sdk.gen.js';
-import type { AuthDeleteAccountData, AuthDeleteAccountError, AuthDeleteAccountResponse, AuthMeData, AuthMeError, AuthMeResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthRegisterWithEmailData, AuthRegisterWithEmailError, AuthRegisterWithEmailResponse, AuthRequestOtpData, AuthRequestOtpError, AuthRequestOtpResponse, AuthSignInWithAppleData, AuthSignInWithAppleError, AuthSignInWithAppleResponse, AuthSignInWithEmailData, AuthSignInWithEmailError, AuthSignInWithEmailResponse, AuthSignInWithGoogleData, AuthSignInWithGoogleError, AuthSignInWithGoogleResponse, AuthSignOutData, AuthSignOutError, AuthSignOutEverywhereData, AuthSignOutEverywhereError, AuthSignOutEverywhereResponse, AuthSignOutResponse, AuthVerifyOtpData, AuthVerifyOtpError, AuthVerifyOtpResponse, CategoriesGetData, CategoriesGetError, CategoriesGetResponse, CategoriesListData, CategoriesListResponse, HealthGetHealthData, HealthGetHealthError, HealthGetHealthResponse, ListingsCreateData, ListingsCreateError, ListingsCreateResponse, ListingsDeleteData, ListingsDeleteError, ListingsDeleteResponse, ListingsGetPublicData, ListingsGetPublicError, ListingsGetPublicResponse, ListingsMarkSoldData, ListingsMarkSoldError, ListingsMarkSoldResponse, ListingsPublishData, ListingsPublishError, ListingsPublishResponse, ListingsRenewData, ListingsRenewError, ListingsRenewResponse, ListingsUpdateData, ListingsUpdateError, ListingsUpdateResponse, MediaCompleteData, MediaCompleteError, MediaCompleteResponse, MediaCreateUploadData, MediaCreateUploadError, MediaCreateUploadResponse, MediaDeleteData, MediaDeleteError, MediaDeleteResponse, MediaGetData, MediaGetError, MediaGetResponse, MyListingsGetData, MyListingsGetError, MyListingsGetResponse, MyListingsListData, MyListingsListError, MyListingsListResponse, ProfileGetData, ProfileGetError, ProfileGetResponse, ProfileUpdateData, ProfileUpdateError, ProfileUpdateResponse } from '../types.gen.js';
+import { authDeleteAccount, authMe, authRefresh, authRegisterWithEmail, authRequestOtp, authSignInWithApple, authSignInWithEmail, authSignInWithGoogle, authSignOut, authSignOutEverywhere, authVerifyOtp, categoriesGet, categoriesList, favoritesList, favoritesRemove, favoritesSave, favoritesStatus, feedHome, healthGetHealth, listingsCreate, listingsDelete, listingsGetPublic, listingsMarkSold, listingsPublish, listingsRenew, listingsUpdate, mediaComplete, mediaCreateUpload, mediaDelete, mediaGet, myListingsGet, myListingsList, notificationsList, notificationsMarkRead, notificationsUnreadCount, type Options, profileGet, profileUpdate, recentlyViewedClear, recentlyViewedList, recentlyViewedRecord, savedSearchesCreate, savedSearchesDelete, savedSearchesList, savedSearchesMarkSeen, savedSearchesUpdate, searchListings, sitemapListings, sitemapShards } from '../sdk.gen.js';
+import type { AuthDeleteAccountData, AuthDeleteAccountError, AuthDeleteAccountResponse, AuthMeData, AuthMeError, AuthMeResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthRegisterWithEmailData, AuthRegisterWithEmailError, AuthRegisterWithEmailResponse, AuthRequestOtpData, AuthRequestOtpError, AuthRequestOtpResponse, AuthSignInWithAppleData, AuthSignInWithAppleError, AuthSignInWithAppleResponse, AuthSignInWithEmailData, AuthSignInWithEmailError, AuthSignInWithEmailResponse, AuthSignInWithGoogleData, AuthSignInWithGoogleError, AuthSignInWithGoogleResponse, AuthSignOutData, AuthSignOutError, AuthSignOutEverywhereData, AuthSignOutEverywhereError, AuthSignOutEverywhereResponse, AuthSignOutResponse, AuthVerifyOtpData, AuthVerifyOtpError, AuthVerifyOtpResponse, CategoriesGetData, CategoriesGetError, CategoriesGetResponse, CategoriesListData, CategoriesListResponse, FavoritesListData, FavoritesListError, FavoritesListResponse, FavoritesRemoveData, FavoritesRemoveError, FavoritesRemoveResponse, FavoritesSaveData, FavoritesSaveError, FavoritesSaveResponse, FavoritesStatusData, FavoritesStatusError, FavoritesStatusResponse, FeedHomeData, FeedHomeError, FeedHomeResponse, HealthGetHealthData, HealthGetHealthError, HealthGetHealthResponse, ListingsCreateData, ListingsCreateError, ListingsCreateResponse, ListingsDeleteData, ListingsDeleteError, ListingsDeleteResponse, ListingsGetPublicData, ListingsGetPublicError, ListingsGetPublicResponse, ListingsMarkSoldData, ListingsMarkSoldError, ListingsMarkSoldResponse, ListingsPublishData, ListingsPublishError, ListingsPublishResponse, ListingsRenewData, ListingsRenewError, ListingsRenewResponse, ListingsUpdateData, ListingsUpdateError, ListingsUpdateResponse, MediaCompleteData, MediaCompleteError, MediaCompleteResponse, MediaCreateUploadData, MediaCreateUploadError, MediaCreateUploadResponse, MediaDeleteData, MediaDeleteError, MediaDeleteResponse, MediaGetData, MediaGetError, MediaGetResponse, MyListingsGetData, MyListingsGetError, MyListingsGetResponse, MyListingsListData, MyListingsListError, MyListingsListResponse, NotificationsListData, NotificationsListError, NotificationsListResponse, NotificationsMarkReadData, NotificationsMarkReadError, NotificationsMarkReadResponse, NotificationsUnreadCountData, NotificationsUnreadCountError, NotificationsUnreadCountResponse, ProfileGetData, ProfileGetError, ProfileGetResponse, ProfileUpdateData, ProfileUpdateError, ProfileUpdateResponse, RecentlyViewedClearData, RecentlyViewedClearError, RecentlyViewedClearResponse, RecentlyViewedListData, RecentlyViewedListError, RecentlyViewedListResponse, RecentlyViewedRecordData, RecentlyViewedRecordError, RecentlyViewedRecordResponse, SavedSearchesCreateData, SavedSearchesCreateError, SavedSearchesCreateResponse, SavedSearchesDeleteData, SavedSearchesDeleteError, SavedSearchesDeleteResponse, SavedSearchesListData, SavedSearchesListError, SavedSearchesListResponse, SavedSearchesMarkSeenData, SavedSearchesMarkSeenError, SavedSearchesMarkSeenResponse, SavedSearchesUpdateData, SavedSearchesUpdateError, SavedSearchesUpdateResponse, SearchListingsData, SearchListingsError, SearchListingsResponse, SitemapListingsData, SitemapListingsError, SitemapListingsResponse, SitemapShardsData, SitemapShardsError, SitemapShardsResponse } from '../types.gen.js';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -607,3 +607,488 @@ export const myListingsGetOptions = (options: Options<MyListingsGetData>) => que
     },
     queryKey: myListingsGetQueryKey(options)
 });
+
+export const searchListingsQueryKey = (options?: Options<SearchListingsData>) => createQueryKey('searchListings', options);
+
+/**
+ * Search active listings: text, category, filters, distance; facets and paging
+ *
+ * Text in Hindi, English or Hinglish ("मोबाइल" finds "mobile"). Filters: `category` (ID or slug, includes sub-categories), `condition` (comma-separated), `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`, `postedWithin` (24h, 7d, 30d), `verified=true`, and category fields as `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`.max` (numbers, years; need `category`). Sorts: relevance (default with `q`), newest (default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the first page only; pass `nextCursor` as `cursor` with the same filters and sort for the next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact one given.
+ */
+export const searchListingsOptions = (options?: Options<SearchListingsData>) => queryOptions<SearchListingsResponse, SearchListingsError, SearchListingsResponse, ReturnType<typeof searchListingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await searchListings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: searchListingsQueryKey(options)
+});
+
+export const searchListingsInfiniteQueryKey = (options?: Options<SearchListingsData>): QueryKey<Options<SearchListingsData>> => createQueryKey('searchListings', options, true);
+
+/**
+ * Search active listings: text, category, filters, distance; facets and paging
+ *
+ * Text in Hindi, English or Hinglish ("मोबाइल" finds "mobile"). Filters: `category` (ID or slug, includes sub-categories), `condition` (comma-separated), `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`, `postedWithin` (24h, 7d, 30d), `verified=true`, and category fields as `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`.max` (numbers, years; need `category`). Sorts: relevance (default with `q`), newest (default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the first page only; pass `nextCursor` as `cursor` with the same filters and sort for the next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact one given.
+ */
+export const searchListingsInfiniteOptions = (options?: Options<SearchListingsData>) => {
+    const opts = infiniteQueryOptions<SearchListingsResponse, SearchListingsError, InfiniteData<SearchListingsResponse>, QueryKey<Options<SearchListingsData>>, string | Pick<QueryKey<Options<SearchListingsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<SearchListingsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await searchListings({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: searchListingsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const feedHomeQueryKey = (options?: Options<FeedHomeData>) => createQueryKey('feedHome', options);
+
+/**
+ * Home feed: near you, recommended and new listings
+ *
+ * Uses `lat`+`lng` when given, else the signed-in user's default location. Without a position "near you" is left out. A signed-in user never sees their own listings here.
+ */
+export const feedHomeOptions = (options?: Options<FeedHomeData>) => queryOptions<FeedHomeResponse, FeedHomeError, FeedHomeResponse, ReturnType<typeof feedHomeQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await feedHome({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: feedHomeQueryKey(options)
+});
+
+export const sitemapShardsQueryKey = (options?: Options<SitemapShardsData>) => createQueryKey('sitemapShards', options);
+
+/**
+ * Sitemap shards that have public listings
+ *
+ * Public listings are split into 256 shards by the last byte of their ID. Used by the website's sitemap index.
+ */
+export const sitemapShardsOptions = (options?: Options<SitemapShardsData>) => queryOptions<SitemapShardsResponse, SitemapShardsError, SitemapShardsResponse, ReturnType<typeof sitemapShardsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await sitemapShards({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: sitemapShardsQueryKey(options)
+});
+
+export const sitemapListingsQueryKey = (options: Options<SitemapListingsData>) => createQueryKey('sitemapListings', options);
+
+/**
+ * One page of a sitemap shard's public listings
+ *
+ * Up to 5000 listings in ID order; pass `nextCursor` as `cursor` for the next page.
+ */
+export const sitemapListingsOptions = (options: Options<SitemapListingsData>) => queryOptions<SitemapListingsResponse, SitemapListingsError, SitemapListingsResponse, ReturnType<typeof sitemapListingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await sitemapListings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: sitemapListingsQueryKey(options)
+});
+
+export const sitemapListingsInfiniteQueryKey = (options: Options<SitemapListingsData>): QueryKey<Options<SitemapListingsData>> => createQueryKey('sitemapListings', options, true);
+
+/**
+ * One page of a sitemap shard's public listings
+ *
+ * Up to 5000 listings in ID order; pass `nextCursor` as `cursor` for the next page.
+ */
+export const sitemapListingsInfiniteOptions = (options: Options<SitemapListingsData>) => {
+    const opts = infiniteQueryOptions<SitemapListingsResponse, SitemapListingsError, InfiniteData<SitemapListingsResponse>, QueryKey<Options<SitemapListingsData>>, string | Pick<QueryKey<Options<SitemapListingsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<SitemapListingsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await sitemapListings({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: sitemapListingsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const favoritesListQueryKey = (options?: Options<FavoritesListData>) => createQueryKey('favoritesList', options);
+
+/**
+ * Your saved listings, newest first
+ *
+ * Listings buyers can no longer open (deleted, expired, taken down) stay in the list as `unavailable`, with only their ID and title, so they can be removed. `priceDropped` is true when the current price is below the price when saved.
+ */
+export const favoritesListOptions = (options?: Options<FavoritesListData>) => queryOptions<FavoritesListResponse, FavoritesListError, FavoritesListResponse, ReturnType<typeof favoritesListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await favoritesList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: favoritesListQueryKey(options)
+});
+
+export const favoritesListInfiniteQueryKey = (options?: Options<FavoritesListData>): QueryKey<Options<FavoritesListData>> => createQueryKey('favoritesList', options, true);
+
+/**
+ * Your saved listings, newest first
+ *
+ * Listings buyers can no longer open (deleted, expired, taken down) stay in the list as `unavailable`, with only their ID and title, so they can be removed. `priceDropped` is true when the current price is below the price when saved.
+ */
+export const favoritesListInfiniteOptions = (options?: Options<FavoritesListData>) => {
+    const opts = infiniteQueryOptions<FavoritesListResponse, FavoritesListError, InfiniteData<FavoritesListResponse>, QueryKey<Options<FavoritesListData>>, string | Pick<QueryKey<Options<FavoritesListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<FavoritesListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await favoritesList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: favoritesListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const favoritesStatusQueryKey = (options: Options<FavoritesStatusData>) => createQueryKey('favoritesStatus', options);
+
+/**
+ * Which of these listings you saved (one call per page of results)
+ *
+ * `ids`: up to 50 listing IDs, comma-separated.
+ */
+export const favoritesStatusOptions = (options: Options<FavoritesStatusData>) => queryOptions<FavoritesStatusResponse, FavoritesStatusError, FavoritesStatusResponse, ReturnType<typeof favoritesStatusQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await favoritesStatus({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: favoritesStatusQueryKey(options)
+});
+
+/**
+ * Remove a saved listing (nothing happens if it is not saved)
+ */
+export const favoritesRemoveMutation = (options?: Partial<Options<FavoritesRemoveData>>): UseMutationOptions<FavoritesRemoveResponse, FavoritesRemoveError, Options<FavoritesRemoveData>> => {
+    const mutationOptions: UseMutationOptions<FavoritesRemoveResponse, FavoritesRemoveError, Options<FavoritesRemoveData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await favoritesRemove({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Save a listing (saving it again changes nothing)
+ *
+ * Live listings only (active or reserved); not your own. At most 500.
+ */
+export const favoritesSaveMutation = (options?: Partial<Options<FavoritesSaveData>>): UseMutationOptions<FavoritesSaveResponse, FavoritesSaveError, Options<FavoritesSaveData>> => {
+    const mutationOptions: UseMutationOptions<FavoritesSaveResponse, FavoritesSaveError, Options<FavoritesSaveData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await favoritesSave({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const savedSearchesListQueryKey = (options?: Options<SavedSearchesListData>) => createQueryKey('savedSearchesList', options);
+
+/**
+ * Your saved searches, newest first (at most 20)
+ *
+ * `newMatchCount`: live listings that matched since you last opened the search (up to 99).
+ */
+export const savedSearchesListOptions = (options?: Options<SavedSearchesListData>) => queryOptions<SavedSearchesListResponse, SavedSearchesListError, SavedSearchesListResponse, ReturnType<typeof savedSearchesListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await savedSearchesList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: savedSearchesListQueryKey(options)
+});
+
+/**
+ * Save a search; new matching listings then create alerts
+ *
+ * `params` are the search query parameters (as for `GET /v1/search/listings`), validated the same way; `cursor` and `limit` are dropped. At most one alert per saved search per alert window (one hour by default), listing the new matches together.
+ */
+export const savedSearchesCreateMutation = (options?: Partial<Options<SavedSearchesCreateData>>): UseMutationOptions<SavedSearchesCreateResponse, SavedSearchesCreateError, Options<SavedSearchesCreateData>> => {
+    const mutationOptions: UseMutationOptions<SavedSearchesCreateResponse, SavedSearchesCreateError, Options<SavedSearchesCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await savedSearchesCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a saved search (its alerts stop)
+ */
+export const savedSearchesDeleteMutation = (options?: Partial<Options<SavedSearchesDeleteData>>): UseMutationOptions<SavedSearchesDeleteResponse, SavedSearchesDeleteError, Options<SavedSearchesDeleteData>> => {
+    const mutationOptions: UseMutationOptions<SavedSearchesDeleteResponse, SavedSearchesDeleteError, Options<SavedSearchesDeleteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await savedSearchesDelete({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Rename a saved search or turn its alerts on or off
+ */
+export const savedSearchesUpdateMutation = (options?: Partial<Options<SavedSearchesUpdateData>>): UseMutationOptions<SavedSearchesUpdateResponse, SavedSearchesUpdateError, Options<SavedSearchesUpdateData>> => {
+    const mutationOptions: UseMutationOptions<SavedSearchesUpdateResponse, SavedSearchesUpdateError, Options<SavedSearchesUpdateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await savedSearchesUpdate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Mark a saved search as opened (its "N new" count starts again from zero)
+ */
+export const savedSearchesMarkSeenMutation = (options?: Partial<Options<SavedSearchesMarkSeenData>>): UseMutationOptions<SavedSearchesMarkSeenResponse, SavedSearchesMarkSeenError, Options<SavedSearchesMarkSeenData>> => {
+    const mutationOptions: UseMutationOptions<SavedSearchesMarkSeenResponse, SavedSearchesMarkSeenError, Options<SavedSearchesMarkSeenData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await savedSearchesMarkSeen({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Clear your recently viewed listings
+ */
+export const recentlyViewedClearMutation = (options?: Partial<Options<RecentlyViewedClearData>>): UseMutationOptions<RecentlyViewedClearResponse, RecentlyViewedClearError, Options<RecentlyViewedClearData>> => {
+    const mutationOptions: UseMutationOptions<RecentlyViewedClearResponse, RecentlyViewedClearError, Options<RecentlyViewedClearData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await recentlyViewedClear({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const recentlyViewedListQueryKey = (options?: Options<RecentlyViewedListData>) => createQueryKey('recentlyViewedList', options);
+
+/**
+ * Listings you opened recently, newest first
+ *
+ * At most 50, from the last 90 days, and only listings buyers can still open (active, reserved or sold).
+ */
+export const recentlyViewedListOptions = (options?: Options<RecentlyViewedListData>) => queryOptions<RecentlyViewedListResponse, RecentlyViewedListError, RecentlyViewedListResponse, ReturnType<typeof recentlyViewedListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await recentlyViewedList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: recentlyViewedListQueryKey(options)
+});
+
+/**
+ * Record that you opened a listing (once per opened product page)
+ *
+ * Views of your own listings are ignored.
+ */
+export const recentlyViewedRecordMutation = (options?: Partial<Options<RecentlyViewedRecordData>>): UseMutationOptions<RecentlyViewedRecordResponse, RecentlyViewedRecordError, Options<RecentlyViewedRecordData>> => {
+    const mutationOptions: UseMutationOptions<RecentlyViewedRecordResponse, RecentlyViewedRecordError, Options<RecentlyViewedRecordData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await recentlyViewedRecord({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const notificationsListQueryKey = (options?: Options<NotificationsListData>) => createQueryKey('notificationsList', options);
+
+/**
+ * Your alerts, newest first (last 90 days), with the unread count
+ *
+ * Render each alert from its `type` and `data` (no texts are sent). `unreadCount` stops at 1000.
+ */
+export const notificationsListOptions = (options?: Options<NotificationsListData>) => queryOptions<NotificationsListResponse, NotificationsListError, NotificationsListResponse, ReturnType<typeof notificationsListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await notificationsList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: notificationsListQueryKey(options)
+});
+
+export const notificationsListInfiniteQueryKey = (options?: Options<NotificationsListData>): QueryKey<Options<NotificationsListData>> => createQueryKey('notificationsList', options, true);
+
+/**
+ * Your alerts, newest first (last 90 days), with the unread count
+ *
+ * Render each alert from its `type` and `data` (no texts are sent). `unreadCount` stops at 1000.
+ */
+export const notificationsListInfiniteOptions = (options?: Options<NotificationsListData>) => {
+    const opts = infiniteQueryOptions<NotificationsListResponse, NotificationsListError, InfiniteData<NotificationsListResponse>, QueryKey<Options<NotificationsListData>>, string | Pick<QueryKey<Options<NotificationsListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<NotificationsListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await notificationsList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: notificationsListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const notificationsUnreadCountQueryKey = (options?: Options<NotificationsUnreadCountData>) => createQueryKey('notificationsUnreadCount', options);
+
+/**
+ * How many of your alerts are unread (for the badge; stops at 1000)
+ */
+export const notificationsUnreadCountOptions = (options?: Options<NotificationsUnreadCountData>) => queryOptions<NotificationsUnreadCountResponse, NotificationsUnreadCountError, NotificationsUnreadCountResponse, ReturnType<typeof notificationsUnreadCountQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await notificationsUnreadCount({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: notificationsUnreadCountQueryKey(options)
+});
+
+/**
+ * Mark alerts read: `{ "ids": [...] }` (up to 100) or `{ "all": true }`
+ */
+export const notificationsMarkReadMutation = (options?: Partial<Options<NotificationsMarkReadData>>): UseMutationOptions<NotificationsMarkReadResponse, NotificationsMarkReadError, Options<NotificationsMarkReadData>> => {
+    const mutationOptions: UseMutationOptions<NotificationsMarkReadResponse, NotificationsMarkReadError, Options<NotificationsMarkReadData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await notificationsMarkRead({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};

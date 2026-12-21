@@ -17,6 +17,7 @@
     "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/s3-presigned-post": "3.1194.0",
     "@bholtav/db": "workspace:*",
+    "@bholtav/search": "workspace:*",
     "@bholtav/shared-types": "workspace:*",
     "@bholtav/validation": "workspace:*",
     "@fastify/cookie": "11.1.6",

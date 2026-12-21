@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  type AttributeDefinition,
   type CategoryDetail,
   CategoryErrorCode,
   type CategoryList,
@@ -10,6 +11,14 @@ import { createValidationException } from '../common/validation-exception.js';
 import { CategoriesCache } from './categories.cache.js';
 import { CategoriesRepository } from './categories.repository.js';
 import { CategoryCatalog, type CategoryRecord } from './category-catalog.js';
+
+/** What search needs to know about the category filter (Step 11). */
+export interface SearchCategoryScope {
+  /** The chosen category and the fields its listings have, or undefined when none is chosen. */
+  readonly category: { readonly id: string; readonly fields: AttributeDefinition[] } | undefined;
+  /** The categories the category facet lists: the chosen one's children, or the top level. */
+  readonly facetCategoryIds: readonly string[];
+}
 
 export interface ValidatedListingDetails {
   readonly category: CategoryRecord;
@@ -36,6 +45,21 @@ export class CategoriesService {
     const record = catalog.find(ref);
     if (record === undefined) throw new NotFoundException(CategoryErrorCode.NotFound);
     return catalog.detail(record);
+  }
+
+  /**
+   * The category a search filters by (ID or slug). An unknown or inactive category is a 400
+   * (`category.not_found`), so a stale link does not silently show everything.
+   */
+  async searchScope(ref: string | undefined): Promise<SearchCategoryScope> {
+    const catalog = await this.catalog();
+    if (ref === undefined) return { category: undefined, facetCategoryIds: catalog.topLevelIds() };
+    const record = catalog.find(ref);
+    if (record === undefined) throw new BadRequestException(CategoryErrorCode.NotFound);
+    return {
+      category: { id: record.id, fields: catalog.fieldsOf(record) },
+      facetCategoryIds: catalog.children(record).map((child) => child.id),
+    };
   }
 
   /**

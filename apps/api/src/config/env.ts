@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { databaseEnvShape, storageEnvShape } from '@bholtav/db';
+import { searchEnvShape } from '@bholtav/search';
 import { DEFAULT_LISTING_ACTIVE_DAYS } from '@bholtav/validation';
 import { z } from 'zod';
 
@@ -80,6 +81,15 @@ export const envSchema = z
       .min(1)
       .max(365)
       .default(DEFAULT_LISTING_ACTIVE_DAYS),
+
+    /** OpenSearch (listing search and the home feed, Step 11). */
+    ...searchEnvShape,
+    /** Longest wait for OpenSearch before a search answers 503 `search.unavailable`. */
+    SEARCH_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(2_000),
+    /** How long popular search results and home feeds stay cached in Redis (0 = no cache). */
+    SEARCH_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).max(3_600).default(60),
+    /** A search is cached once asked this many times within 5 minutes (1 = always). */
+    SEARCH_CACHE_MIN_HITS: z.coerce.number().int().min(1).max(100).default(2),
   })
   .superRefine((env, ctx) => {
     if (env.SMS_PROVIDER === 'msg91' && (!env.MSG91_AUTH_KEY || !env.MSG91_OTP_TEMPLATE_ID)) {
@@ -102,6 +112,13 @@ export const envSchema = z
         code: 'custom',
         path: ['MUX_TOKEN_ID'],
         message: 'Set MUX_TOKEN_ID, MUX_TOKEN_SECRET and MUX_WEBHOOK_SECRET together, or none',
+      });
+    }
+    if ((env.OPENSEARCH_USERNAME === undefined) !== (env.OPENSEARCH_PASSWORD === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['OPENSEARCH_USERNAME'],
+        message: 'Set both OPENSEARCH_USERNAME and OPENSEARCH_PASSWORD, or neither',
       });
     }
     if (env.NODE_ENV !== 'production') return;

@@ -16,6 +16,11 @@ import { ProfileModule } from './profile/profile.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { MediaModule } from './media/media.module.js';
 import { ListingsModule } from './listings/listings.module.js';
+import { SearchModule } from './search/search.module.js';
+import { FavoritesModule } from './favorites/favorites.module.js';
+import { SavedSearchesModule } from './saved-searches/saved-searches.module.js';
+import { RecentlyViewedModule } from './recently-viewed/recently-viewed.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { RateLimitedExceptionFilter } from './rate-limit/rate-limited-exception.filter.js';
@@ -37,6 +42,11 @@ export class AppModule {
         CategoriesModule,
         MediaModule,
         ListingsModule,
+        SearchModule,
+        FavoritesModule,
+        SavedSearchesModule,
+        RecentlyViewedModule,
+        NotificationsModule,
       ],
       providers: [
         { provide: ENV, useValue: env },
