@@ -5,7 +5,6 @@
 export const webEn = {
   'nav.label': 'Main',
   'nav.skip_to_content': 'Skip to main content',
-  'common.close': 'Close',
   'account.title': 'Your account',
   'account.signing_out': 'Signing out…',
   'account.deleting': 'Deleting…',
@@ -23,6 +22,38 @@ export const webEn = {
   'sell.video.reading': 'Reading the video…',
   'sell.preview.edit_step': 'Edit {{step}}',
   'myListings.tabs_label': 'Show listings by status',
+  'myListings.action.view': 'View listing',
+  // Buy: home, browse, search (Step 12)
+  'browse.breadcrumb': 'You are here',
+  'browse.subcategories': 'Types of {{category}}',
+  'browse.city.categories': 'Categories in {{city}}',
+  'browse.category.description':
+    'Buy and sell used {{category}} near you on Bholtav. Compare prices, check photos and videos, and bargain the fair way.',
+  'browse.city.description':
+    'Used items for sale in {{city}}, {{state}}: mobiles, bikes, furniture and more on Bholtav. Bargain the fair way.',
+  'browse.city_category.description':
+    'Buy and sell used {{category}} in {{city}}, {{state}} on Bholtav. Compare prices and bargain the fair way.',
+  'browse.location.change': 'Change location',
+  'browse.location.locating': 'Finding your location…',
+  'browse.location.unavailable': 'Your location could not be found. Choose a city instead.',
+  'search.input.label': 'Search for items',
+  'search.results.load_more': 'Show more results',
+  'search.results.loading_more': 'Loading more results…',
+  'search.view.label': 'Show results as',
+  'search.map.label': 'Map of the search results',
+  'search.filters.any': 'Any',
+  'search.filters.category_all_in': 'All in {{category}}',
+  'search.filters.with_count': '{{label}} ({{count}})',
+  // Product page (Step 12)
+  'product.gallery.label': 'Photos of {{title}}',
+  'product.gallery.previous': 'Previous photo',
+  'product.gallery.next': 'Next photo',
+  'product.gallery.show_photo': 'Show photo {{index}}',
+  'product.gallery.no_photos': 'No photos',
+  'product.video.unsupported': 'This video cannot be played in your browser.',
+  'product.map_label': 'Map of the approximate area of the item',
+  'product.actions_label': 'What you can do',
+  'product.share.failed': 'Could not share. Copy the link from the address bar instead.',
 } as const;
 
 export type WebMessageKey = keyof typeof webEn;

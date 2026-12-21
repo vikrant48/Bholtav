@@ -132,6 +132,18 @@ export function AccountScreen() {
         <LinkButton href="/my-listings" variant="secondary">
           {t('myListings.title')}
         </LinkButton>
+        <LinkButton href="/favorites" variant="secondary">
+          {t('nav.favorites')}
+        </LinkButton>
+        <LinkButton href="/saved-searches" variant="secondary">
+          {t('nav.saved_searches')}
+        </LinkButton>
+        <LinkButton href="/alerts" variant="secondary">
+          {t('nav.alerts')}
+        </LinkButton>
+        <LinkButton href="/recently-viewed" variant="secondary">
+          {t('nav.recently_viewed')}
+        </LinkButton>
         <LanguageSelect
           label={t('account.language')}
           value={language}

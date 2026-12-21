@@ -23,7 +23,16 @@ export type RouteArea = 'public' | 'auth' | 'setup' | 'protected';
 
 export const LOGIN_PATH = '/login';
 export const PROFILE_SETUP_PATH = '/profile/setup';
-const PROTECTED_PREFIXES = ['/sell', '/my-listings', '/chats', '/profile'];
+const PROTECTED_PREFIXES = [
+  '/sell',
+  '/my-listings',
+  '/chats',
+  '/profile',
+  '/favorites',
+  '/saved-searches',
+  '/alerts',
+  '/recently-viewed',
+];
 
 function hasPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);

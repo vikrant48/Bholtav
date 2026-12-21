@@ -9,6 +9,7 @@ import {
   type ListingStatus,
   type MyListingSummary,
 } from '@bholtav/api-client';
+import { listingPath, PUBLIC_LISTING_STATUSES } from '@bholtav/validation';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Button, LinkButton } from '@/components/Button';
@@ -31,6 +32,11 @@ import {
 
 /** Listings per page. */
 const PAGE_SIZE = 20;
+
+/** Listings buyers can open (active, reserved, sold) have a product page. */
+function isPublicStatus(status: ListingStatus): boolean {
+  return (PUBLIC_LISTING_STATUSES as readonly string[]).includes(status);
+}
 
 type PageResult =
   | { ok: true; items: readonly MyListingSummary[]; nextCursor: string | null }
@@ -358,8 +364,16 @@ export function MyListingsScreen({ initialTab, now = () => new Date() }: MyListi
                         })}
                       </p>
                     ) : null}
-                    {/* TODO(Step 12): link to the public listing page once it exists. */}
                     <div className={styles.cardActions}>
+                      {isPublicStatus(listing.status) && listing.title !== null ? (
+                        <LinkButton
+                          href={listingPath({ id: listing.id, title: listing.title })}
+                          inline
+                          variant="secondary"
+                        >
+                          {t('myListings.action.view')}
+                        </LinkButton>
+                      ) : null}
                       {actions.map((action) => {
                         switch (action) {
                           case 'continue':
