@@ -3,7 +3,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { useI18n } from '@/lib/i18n/i18n-context';
 import { canRenew, formatDate, formatPrice } from '@/lib/sell/format';
 
-export type ListingAction = 'open' | 'mark_sold' | 'renew' | 'delete';
+export type ListingAction = 'view' | 'open' | 'mark_sold' | 'renew' | 'delete';
 
 /** The actions "My listings" offers for a listing in this status. */
 export function listingActions(
@@ -12,6 +12,8 @@ export function listingActions(
 ): ListingAction[] {
   const actions: ListingAction[] = [];
   const { status } = listing;
+  // Buyers can see these on the product page.
+  if (status === 'active' || status === 'reserved' || status === 'sold') actions.push('view');
   if (['draft', 'rejected', 'pending_review', 'active', 'expired'].includes(status)) {
     actions.push('open');
   }
@@ -60,10 +62,13 @@ export function ListingCard({
   listing,
   onAction,
   busy,
+  canView = false,
 }: {
   listing: MyListingSummary;
   onAction: (action: ListingAction) => void;
   busy: boolean;
+  /** Offer "View" (the public product page) for live, reserved and sold listings. */
+  canView?: boolean;
 }) {
   const { t, translateCode, language } = useI18n();
   const title = listing.title ?? t('myListings.card.untitled');
@@ -131,10 +136,20 @@ export function ListingCard({
           })}
         </Text>
       ) : null}
-      {/* TODO(Step 12): link to the public listing page once it exists. */}
       <View className="flex-row flex-wrap gap-2">
         {listingActions(listing).map((action) => {
           switch (action) {
+            case 'view':
+              return canView ? (
+                <ActionButton
+                  key={action}
+                  label={t('myListings.action.view')}
+                  disabled={busy}
+                  onPress={() => {
+                    onAction(action);
+                  }}
+                />
+              ) : null;
             case 'open':
               return (
                 <ActionButton

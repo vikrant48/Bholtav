@@ -46,6 +46,7 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "react-native-worklets": "0.13.3",
+    "supercluster": "9.1.0",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -69,6 +70,11 @@
       "/node_modules/",
       "/.expo/"
     ],
-    "testTimeout": 30000
+    "testTimeout": 30000,
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|supercluster|kdbush))",
+      "/node_modules/react-native-reanimated/plugin/",
+      "/node_modules/@react-native/babel-preset/"
+    ]
   }
 }

@@ -6,7 +6,9 @@ import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Text } from 'react-native';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
+import { BuyerLocationProvider, type LocationChoice } from '@/lib/buy/buyer-location';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
+import type { CurrentLocationResult } from '@/lib/location';
 import { OnboardingProvider } from '@/lib/onboarding';
 import { createRefreshTokenStore } from '@/lib/refresh-token-store';
 import type { KeyValueStore } from '@/lib/secure-storage';
@@ -60,7 +62,13 @@ export interface RenderAppOptions {
   onSaveChoice?: (language: SupportedLanguage) => Promise<void>;
   onboardingDone?: boolean;
   queryClient?: QueryClient;
+  /** The buyer's saved location choice (default: none saved). */
+  buyerLocation?: LocationChoice | null;
+  /** Reads the device position (default: permission denied). */
+  locate?: () => Promise<CurrentLocationResult>;
 }
+
+const locationDenied = (): Promise<CurrentLocationResult> => Promise.resolve({ status: 'denied' });
 
 /** Renders `ui` inside the same providers as the app (minus the navigator). */
 export async function renderApp(ui: ReactElement, options: RenderAppOptions) {
@@ -78,8 +86,14 @@ export async function renderApp(ui: ReactElement, options: RenderAppOptions) {
             storage={options.services.storage}
           >
             <AuthProvider>
-              {ui}
-              <AuthStatusProbe />
+              <BuyerLocationProvider
+                initialChoice={options.buyerLocation ?? null}
+                storage={options.services.storage}
+                locate={options.locate ?? locationDenied}
+              >
+                {ui}
+                <AuthStatusProbe />
+              </BuyerLocationProvider>
             </AuthProvider>
           </OnboardingProvider>
         </I18nProvider>

@@ -29,7 +29,7 @@ import {
 } from '@/lib/sell/queries';
 import { useServices } from '@/lib/services';
 
-type ServerAction = Exclude<ListingAction, 'open'>;
+type ServerAction = Exclude<ListingAction, 'open' | 'view'>;
 
 const SUCCESS: Record<ServerAction, AppMessageKey> = {
   mark_sold: 'myListings.success.marked_sold',
@@ -89,12 +89,15 @@ function StatusTabs({
 export function MyListingsScreen({
   initialTab = 'all',
   onOpen,
+  onView,
   onSell,
   onBack,
 }: {
   initialTab?: MyListingsTab;
   /** Opens the wizard for a listing (continue a draft or edit). */
   onOpen: (listingId: string) => void;
+  /** Opens the public product page of a live, reserved or sold listing. */
+  onView?: (listing: MyListingSummary) => void;
   onSell: () => void;
   onBack?: () => void;
 }) {
@@ -140,6 +143,9 @@ export function MyListingsScreen({
     switch (kind) {
       case 'open':
         onOpen(listing.id);
+        return;
+      case 'view':
+        onView?.(listing);
         return;
       case 'renew':
         action.mutate({ kind, id: listing.id, draft });
@@ -202,6 +208,7 @@ export function MyListingsScreen({
           <ListingCard
             listing={item}
             busy={busyId === item.id}
+            canView={onView !== undefined}
             onAction={(kind) => {
               onAction(item, kind);
             }}

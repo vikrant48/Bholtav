@@ -10,20 +10,30 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { useI18n } from '@/lib/i18n/i18n-context';
 import { formatIndianMobile } from '@/lib/phone-format';
 import { useSaveLanguagePreference } from '@/lib/profile';
+import { useUnreadCount } from '@/lib/saved/queries';
 
 type Busy = 'sign-out' | 'sign-out-everywhere' | 'delete' | null;
 
 /**
- * Profile tab: who is signed in, profile edit, My listings, language, sign-out and account
- * deletion.
+ * Profile tab: who is signed in, profile edit, My listings, favourites, saved searches, alerts,
+ * recently viewed, language, sign-out and account deletion.
  */
 export function AccountScreen({
   onEditProfile,
   onMyListings,
+  onFavorites,
+  onSavedSearches,
+  onAlerts,
+  onRecentlyViewed,
 }: {
   onEditProfile: () => void;
   onMyListings?: () => void;
+  onFavorites?: () => void;
+  onSavedSearches?: () => void;
+  onAlerts?: () => void;
+  onRecentlyViewed?: () => void;
 }) {
+  const unread = useUnreadCount();
   const { t, language, setLanguage } = useI18n();
   const { user, signOut, signOutEverywhere, deleteAccount } = useAuth();
   const readError = useApiErrorReader();
@@ -86,6 +96,26 @@ export function AccountScreen({
       <Button label={t('account.edit_profile')} variant="secondary" onPress={onEditProfile} />
       {onMyListings === undefined ? null : (
         <Button label={t('myListings.title')} variant="secondary" onPress={onMyListings} />
+      )}
+      {onFavorites === undefined ? null : (
+        <Button label={t('nav.favorites')} variant="secondary" onPress={onFavorites} />
+      )}
+      {onSavedSearches === undefined ? null : (
+        <Button label={t('nav.saved_searches')} variant="secondary" onPress={onSavedSearches} />
+      )}
+      {onAlerts === undefined ? null : (
+        <Button
+          label={
+            unread > 0
+              ? `${t('nav.alerts')} (${t('alerts.unread_count', { count: unread })})`
+              : t('nav.alerts')
+          }
+          variant="secondary"
+          onPress={onAlerts}
+        />
+      )}
+      {onRecentlyViewed === undefined ? null : (
+        <Button label={t('nav.recently_viewed')} variant="secondary" onPress={onRecentlyViewed} />
       )}
 
       <LanguageSelector

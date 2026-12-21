@@ -58,6 +58,14 @@ function RootNavigator() {
         <Stack.Screen name="sell/[id]" />
         <Stack.Screen name="sell/published" options={{ gestureEnabled: false }} />
         <Stack.Screen name="my-listings" />
+        <Stack.Screen name="item/[slug]" />
+        <Stack.Screen name="c/[slug]" />
+        <Stack.Screen name="city/[slug]/index" />
+        <Stack.Screen name="city/[slug]/[category]" />
+        <Stack.Screen name="favorites" />
+        <Stack.Screen name="saved-searches" />
+        <Stack.Screen name="alerts" />
+        <Stack.Screen name="recently-viewed" />
       </Stack.Protected>
     </Stack>
   );

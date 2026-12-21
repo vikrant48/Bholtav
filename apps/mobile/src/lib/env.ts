@@ -12,6 +12,11 @@ const optionalPublicId = z
 const envSchema = z.object({
   EXPO_PUBLIC_API_URL: z.url(),
   /**
+   * Public website address (no trailing path), used for links the app shares (e.g. a listing's
+   * product page). Required: a wrong default would send people to the wrong site.
+   */
+  EXPO_PUBLIC_SITE_URL: z.url(),
+  /**
    * Google OAuth client IDs (public identifiers, not secrets). The Google button is hidden on a
    * platform whose client ID is missing. The API's GOOGLE_CLIENT_IDS must list the same IDs.
    */
@@ -26,6 +31,7 @@ const envSchema = z.object({
  */
 export const env = envSchema.parse({
   EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
+  EXPO_PUBLIC_SITE_URL: process.env.EXPO_PUBLIC_SITE_URL,
   EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,

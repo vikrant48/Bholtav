@@ -20,7 +20,7 @@ function regionOf(point: Coordinates, delta: number): Region {
 }
 
 /** Shows `fallback` instead of the map when it fails to render (e.g. no map service). */
-class MapErrorBoundary extends Component<
+export class MapErrorBoundary extends Component<
   { fallback: ReactNode; children: ReactNode },
   { failed: boolean }
 > {

@@ -10,6 +10,18 @@ export default function ProfileRoute() {
       onMyListings={() => {
         router.push('/my-listings');
       }}
+      onFavorites={() => {
+        router.push('/favorites');
+      }}
+      onSavedSearches={() => {
+        router.push('/saved-searches');
+      }}
+      onAlerts={() => {
+        router.push('/alerts');
+      }}
+      onRecentlyViewed={() => {
+        router.push('/recently-viewed');
+      }}
     />
   );
 }

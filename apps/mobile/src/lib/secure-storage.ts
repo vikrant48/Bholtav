@@ -13,6 +13,8 @@ export const StorageKey = {
   InstallationId: 'bholtav.installation_id',
   OnboardingDone: 'bholtav.onboarding_done',
   Language: 'bholtav.language',
+  /** Where the buyer browses from: a chosen city or the current location rounded to ~1 km. */
+  BuyerLocation: 'bholtav.buyer_location',
 } as const;
 
 /**

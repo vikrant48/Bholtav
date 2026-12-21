@@ -67,7 +67,7 @@ export async function unwrap<T>(pending: Promise<SdkResult<T>>): Promise<T> {
 }
 
 /** For calls without a response body (204). */
-async function unwrapEmpty(pending: Promise<SdkResult<unknown>>): Promise<void> {
+export async function unwrapEmpty(pending: Promise<SdkResult<unknown>>): Promise<void> {
   const { error, response } = await pending;
   if (response?.ok === true) return;
   throw new ApiRequestError(error, response?.status);

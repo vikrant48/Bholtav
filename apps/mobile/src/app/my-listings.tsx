@@ -1,3 +1,4 @@
+import { listingSlug } from '@bholtav/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { isMyListingsTab } from '@/lib/sell/queries';
 import { MyListingsScreen } from '@/screens/my-listings-screen';
@@ -10,6 +11,12 @@ export default function MyListingsRoute() {
       initialTab={isMyListingsTab(status) ? status : 'all'}
       onOpen={(id) => {
         router.push({ pathname: '/sell/[id]', params: { id } });
+      }}
+      onView={(listing) => {
+        router.push({
+          pathname: '/item/[slug]',
+          params: { slug: `${listingSlug(listing.title ?? '')}-${listing.id}` },
+        });
       }}
       onSell={() => {
         router.push('/sell/new');

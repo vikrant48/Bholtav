@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { type ColorValue, View } from 'react-native';
 import { useI18n } from '@/lib/i18n/i18n-context';
+import { useUnreadCount } from '@/lib/saved/queries';
 import { useThemeColors } from '@/lib/theme';
 import { useProfileLanguage } from '@/lib/use-profile-language';
 
@@ -18,6 +19,8 @@ export default function TabsLayout() {
   const { t } = useI18n();
   const colors = useThemeColors();
   useProfileLanguage();
+  // Unread alerts show on the Profile tab (Alerts is reached from Profile and the Home header).
+  const unread = useUnreadCount();
 
   const tabIcon = ({ color, focused }: { color: ColorValue; focused: boolean }) => (
     <TabDot color={color} focused={focused} />
@@ -37,7 +40,13 @@ export default function TabsLayout() {
       <Tabs.Screen name="search" options={{ title: t('tabs.search') }} />
       <Tabs.Screen name="sell" options={{ title: t('tabs.sell') }} />
       <Tabs.Screen name="chats" options={{ title: t('tabs.chats') }} />
-      <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: t('tabs.profile'),
+          ...(unread > 0 ? { tabBarBadge: unread > 99 ? '99+' : unread } : {}),
+        }}
+      />
     </Tabs>
   );
 }
