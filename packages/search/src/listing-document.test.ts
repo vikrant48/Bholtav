@@ -52,6 +52,7 @@ function source(values: Partial<ListingIndexSource> = {}): ListingIndexSource {
     sellerStatus: 'active',
     sellerMemberSince: now,
     sellerTrustScore: null,
+    sellerVerified: true,
     categoryId: '01900000-0000-7000-8000-0000000000c2',
     categoryParentId: '01900000-0000-7000-8000-0000000000c1',
     categoryFields: fields,
@@ -91,6 +92,7 @@ describe('toListingSearchDocument', () => {
       pricePaise: 2_500_000,
       publishedAt: now.toISOString(),
       sellerTrustScore: null,
+      sitemapShard: 1,
     });
     // Nothing private: the source type has no exact location or minimum price, and the document
     // has exactly the mapped fields.
@@ -117,6 +119,8 @@ describe('toListingSearchDocument', () => {
         'sellerId',
         'sellerMemberSince',
         'sellerTrustScore',
+        'sellerVerified',
+        'sitemapShard',
         'status',
         'title',
         'updatedAt',

@@ -1,8 +1,11 @@
 import type {
   AuthErrorCode,
   CategoryErrorCode,
+  FavoriteErrorCode,
   ListingErrorCode,
   MediaErrorCode,
+  SavedSearchErrorCode,
+  SearchErrorCode,
   SupportedLanguage,
   ValidationMessageKey,
 } from '@bholtav/validation';
@@ -24,6 +27,9 @@ type ServerCode =
   | CategoryErrorCode
   | MediaErrorCode
   | ListingErrorCode
+  | SearchErrorCode
+  | FavoriteErrorCode
+  | SavedSearchErrorCode
   | 'profile.not_found';
 type MissingServerCodes = Exclude<ServerCode, MessageKey>;
 type MustBeEmpty<T extends never> = T;

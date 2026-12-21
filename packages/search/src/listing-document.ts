@@ -1,4 +1,4 @@
-import type { AttributeDefinition } from '@bholtav/validation';
+import { type AttributeDefinition, sitemapShardOf } from '@bholtav/validation';
 
 /** Statuses whose listings are in the index (user decision, Step 10: active only). */
 export const INDEXED_LISTING_STATUSES: readonly string[] = ['active'];
@@ -17,6 +17,8 @@ export interface ListingIndexSource {
   readonly sellerMemberSince: Date;
   /** Null until Step 18 (Reviews + Trust Score). */
   readonly sellerTrustScore: number | null;
+  /** Whether the seller counts as verified (Step 11: their phone number is verified). */
+  readonly sellerVerified: boolean;
   readonly categoryId: string | null;
   readonly categoryParentId: string | null;
   /** The category's fields (merged with its parent's). */
@@ -76,7 +78,10 @@ export interface ListingSearchDocument {
   readonly photoCount: number;
   readonly hasVideo: boolean;
   readonly sellerTrustScore: number | null;
+  readonly sellerVerified: boolean;
   readonly sellerMemberSince: string;
+  /** Sitemap shard of the listing (0–255, Step 12), so each shard's sitemap is one query. */
+  readonly sitemapShard: number;
   readonly createdAt: string;
   readonly publishedAt: string;
   readonly expiresAt: string | null;
@@ -126,7 +131,9 @@ export function toListingSearchDocument(source: ListingIndexSource): ListingSear
     photoCount: source.photoCount,
     hasVideo: source.hasVideo,
     sellerTrustScore: source.sellerTrustScore,
+    sellerVerified: source.sellerVerified,
     sellerMemberSince: source.sellerMemberSince.toISOString(),
+    sitemapShard: sitemapShardOf(source.id),
     createdAt: source.createdAt.toISOString(),
     publishedAt: publishedAt.toISOString(),
     expiresAt: source.expiresAt?.toISOString() ?? null,

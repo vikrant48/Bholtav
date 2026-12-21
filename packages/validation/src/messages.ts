@@ -158,6 +158,24 @@ export const ValidationMessage = {
   ListingMediaNotReady: 'validation.listing.media_not_ready',
   /** Too many category details. */
   ListingDetailsInvalid: 'validation.listing.details_invalid',
+
+  /** The search text is longer than MAX_SEARCH_TEXT_LENGTH. */
+  SearchTextTooLong: 'validation.search.text_too_long',
+  /** A distance radius or "nearest" sort without a position (lat/lng). */
+  SearchLocationRequired: 'validation.search.location_required',
+  /** The distance radius is not a number from MIN_SEARCH_RADIUS_KM to MAX_SEARCH_RADIUS_KM. */
+  SearchRadiusInvalid: 'validation.search.radius_invalid',
+  /** The lowest price is above the highest price. */
+  SearchPriceRangeInvalid: 'validation.search.price_range_invalid',
+  /** Category field filters (`attr.*`) need a category. */
+  SearchCategoryRequired: 'validation.search.category_required',
+  /** A category field filter that is malformed or not a filterable field of the category. */
+  SearchAttributeFilterInvalid: 'validation.search.attribute_filter_invalid',
+
+  /** A saved search without a name (missing, or only spaces). */
+  SavedSearchNameRequired: 'validation.saved_search.name_required',
+  /** A saved search name longer than SAVED_SEARCH_NAME_MAX characters. */
+  SavedSearchNameTooLong: 'validation.saved_search.name_too_long',
 } as const;
 
 /** Any message key a schema in this package can produce. */

@@ -17,7 +17,7 @@ interface Body {
 describe('listings index', () => {
   it('names indices under the prefix, matching the alias pattern', () => {
     const name = newListingsIndexName('bholtav', new Date('2026-12-20T10:11:12.345Z'));
-    expect(name).toBe('bholtav-listings-v1-20261220101112');
+    expect(name).toBe('bholtav-listings-v3-20261220101112');
     expect(listingsAlias('bholtav')).toBe('bholtav-listings');
     expect(name.startsWith(listingsIndexPattern('bholtav').replace('*', ''))).toBe(true);
   });

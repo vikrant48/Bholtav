@@ -1,10 +1,14 @@
 import {
   AuthErrorCode,
   CategoryErrorCode,
+  FavoriteErrorCode,
   itemConditionSchema,
   ListingErrorCode,
   listingStatusSchema,
   MediaErrorCode,
+  NOTIFICATION_TYPES,
+  SavedSearchErrorCode,
+  SearchErrorCode,
   SELL_STEPS,
   SUPPORTED_LANGUAGES,
   ValidationMessage,
@@ -43,6 +47,9 @@ describe('shared catalogs', () => {
       ...Object.values(CategoryErrorCode),
       ...Object.values(MediaErrorCode),
       ...Object.values(ListingErrorCode),
+      ...Object.values(SearchErrorCode),
+      ...Object.values(FavoriteErrorCode),
+      ...Object.values(SavedSearchErrorCode),
       'profile.not_found',
     ];
     for (const code of codes) expect(Object.hasOwn(en, code), code).toBe(true);
@@ -68,6 +75,20 @@ describe('shared catalogs', () => {
       ].flatMap((tab) => [`myListings.tab.${tab}`, `myListings.empty.${tab}`]),
     ];
     for (const key of keys) expect(Object.hasOwn(en, key), key).toBe(true);
+  });
+
+  it('has text for every alert type', () => {
+    const ALERT_KEYS: Record<(typeof NOTIFICATION_TYPES)[number], readonly string[]> = {
+      'saved_search.new_matches': [
+        'alerts.saved_search_new_matches',
+        'alerts.saved_search_new_match_one',
+      ],
+      'favorite.price_drop': ['alerts.price_drop'],
+    };
+    for (const type of NOTIFICATION_TYPES) {
+      for (const key of ALERT_KEYS[type]) expect(Object.hasOwn(en, key), key).toBe(true);
+    }
+    expect(en['alerts.price_drop']).toContain('{{previous}}');
   });
 
   it('really is Hindi (Devanagari) in the Hindi catalog', () => {

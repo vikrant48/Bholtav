@@ -8,6 +8,8 @@ export interface SearchClientOptions {
   readonly password?: string | undefined;
   /** Per-request timeout. Default 10 s. */
   readonly requestTimeoutMs?: number;
+  /** Retries on connection errors and timeouts. Default 2 (the API uses fewer: latency). */
+  readonly maxRetries?: number;
 }
 
 /**
@@ -21,7 +23,7 @@ export function createSearchClient(options: SearchClientOptions): SearchClient {
       ? { auth: { username: options.username, password: options.password } }
       : {}),
     requestTimeout: options.requestTimeoutMs ?? 10_000,
-    maxRetries: 2,
+    maxRetries: options.maxRetries ?? 2,
   });
 }
 

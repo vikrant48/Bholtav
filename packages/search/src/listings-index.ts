@@ -8,7 +8,7 @@ import { SEARCH_SYNONYMS } from './synonyms.js';
  *
  * Bump LISTINGS_INDEX_VERSION when the settings or mappings change, and run a full reindex.
  */
-export const LISTINGS_INDEX_VERSION = 1;
+export const LISTINGS_INDEX_VERSION = 3;
 
 export function listingsAlias(prefix: string): string {
   return `${prefix}-listings`;
@@ -95,68 +95,82 @@ function multilingualText(): Record<string, unknown> {
  * Facets (Step 11) use: `pricePaise` (ranges/histogram), `condition` (terms), `attributes` (nested
  * terms per key, numeric ranges), `publishedAt`/`createdAt` (date ranges), `sellerTrustScore`.
  */
-const mappings = {
-  dynamic: 'strict',
-  properties: {
-    id: { type: 'keyword' },
-    sellerId: { type: 'keyword' },
-    status: { type: 'keyword' },
-    /** The listing's own (leaf) category. */
-    categoryId: { type: 'keyword' },
-    /** The leaf and its parent, so browsing a top-level category finds its sub-categories. */
-    categoryIds: { type: 'keyword' },
-    title: multilingualText(),
-    description: multilingualText(),
-    condition: { type: 'keyword' },
-    purchaseYear: { type: 'short' },
-    pricePaise: { type: 'long' },
-    openToOffers: { type: 'boolean' },
-    /** The public ~1 km point (never the exact location). */
-    approxLocation: { type: 'geo_point' },
-    locality: {
-      ...multilingualText(),
-      fields: {
-        ...(multilingualText().fields as Record<string, unknown>),
-        keyword: { type: 'keyword', ignore_above: 120 },
-      },
+const listingProperties = {
+  id: { type: 'keyword' },
+  sellerId: { type: 'keyword' },
+  status: { type: 'keyword' },
+  /** The listing's own (leaf) category. */
+  categoryId: { type: 'keyword' },
+  /** The leaf and its parent, so browsing a top-level category finds its sub-categories. */
+  categoryIds: { type: 'keyword' },
+  title: multilingualText(),
+  description: multilingualText(),
+  condition: { type: 'keyword' },
+  purchaseYear: { type: 'short' },
+  pricePaise: { type: 'long' },
+  openToOffers: { type: 'boolean' },
+  /** The public ~1 km point (never the exact location). */
+  approxLocation: { type: 'geo_point' },
+  locality: {
+    ...multilingualText(),
+    fields: {
+      ...(multilingualText().fields as Record<string, unknown>),
+      keyword: { type: 'keyword', ignore_above: 120 },
     },
-    /** Filterable category fields: one entry per value (`value` for choices, `number` for numbers). */
-    attributes: {
-      type: 'nested',
-      properties: {
-        key: { type: 'keyword' },
-        value: { type: 'keyword' },
-        number: { type: 'double' },
-      },
-    },
-    /** Words from category fields that buyers may type (option labels, free text such as model). */
-    attributeText: multilingualText(),
-    coverPhoto: { type: 'object', enabled: false },
-    photoCount: { type: 'short' },
-    hasVideo: { type: 'boolean' },
-    /** Trust Score of the seller (null until Step 18). */
-    sellerTrustScore: { type: 'float' },
-    sellerMemberSince: { type: 'date' },
-    createdAt: { type: 'date' },
-    publishedAt: { type: 'date' },
-    expiresAt: { type: 'date' },
-    updatedAt: { type: 'date' },
   },
+  /** Filterable category fields: one entry per value (`value` for choices, `number` for numbers). */
+  attributes: {
+    type: 'nested',
+    properties: {
+      key: { type: 'keyword' },
+      value: { type: 'keyword' },
+      number: { type: 'double' },
+    },
+  },
+  /** Words from category fields that buyers may type (option labels, free text such as model). */
+  attributeText: multilingualText(),
+  coverPhoto: { type: 'object', enabled: false },
+  photoCount: { type: 'short' },
+  hasVideo: { type: 'boolean' },
+  /** Trust Score of the seller (null until Step 18). */
+  sellerTrustScore: { type: 'float' },
+  /** "Verified seller" (Step 11: a verified phone number; Step 17/18 may tighten it). */
+  sellerVerified: { type: 'boolean' },
+  sellerMemberSince: { type: 'date' },
+  /** Sitemap shard (Step 12): the last byte of the ID, 0–255. */
+  sitemapShard: { type: 'short' },
+  createdAt: { type: 'date' },
+  publishedAt: { type: 'date' },
+  expiresAt: { type: 'date' },
+  updatedAt: { type: 'date' },
 } as const;
+
+/**
+ * The listing fields' mappings. The saved-searches percolator index (saved-searches-index.ts) has
+ * the same fields, so saved-search queries are parsed exactly like searches.
+ */
+export function listingFieldMappings(): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(listingProperties)) as Record<string, unknown>;
+}
+
+/** Index settings: shards, replicas, refresh and the text analysis the listing fields use. */
+export function listingsIndexSettings(options: ListingsIndexOptions = {}): Record<string, unknown> {
+  return {
+    index: {
+      number_of_shards: options.shards ?? 1,
+      number_of_replicas: options.replicas ?? 0,
+      // Bulk reindexing sets this to -1 and back; live updates are visible within a second.
+      refresh_interval: '1s',
+      max_result_window: 10_000,
+    },
+    analysis: JSON.parse(JSON.stringify(analysis)) as Record<string, unknown>,
+  };
+}
 
 /** Body for `indices.create`. */
 export function listingsIndexBody(options: ListingsIndexOptions = {}): Record<string, unknown> {
   return {
-    settings: {
-      index: {
-        number_of_shards: options.shards ?? 1,
-        number_of_replicas: options.replicas ?? 0,
-        // Bulk reindexing sets this to -1 and back; live updates are visible within a second.
-        refresh_interval: '1s',
-        max_result_window: 10_000,
-      },
-      analysis,
-    },
-    mappings,
+    settings: listingsIndexSettings(options),
+    mappings: { dynamic: 'strict', properties: listingFieldMappings() },
   };
 }

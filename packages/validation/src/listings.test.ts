@@ -153,6 +153,7 @@ describe('publicListingSchema', () => {
       'displayName',
       'avatarUrl',
       'memberSince',
+      'verified',
     ]);
   });
 });

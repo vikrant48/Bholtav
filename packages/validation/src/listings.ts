@@ -384,6 +384,8 @@ export const publicListingSchema = z
       displayName: z.string(),
       avatarUrl: z.url().nullable(),
       memberSince: timestampSchema,
+      /** A verified phone number (the number itself is never shared). */
+      verified: z.boolean(),
     }),
     publishedAt: timestampSchema,
   })
