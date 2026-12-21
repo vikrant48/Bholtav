@@ -237,6 +237,48 @@ details → photos → video → price → location → preview → publish**, w
 - **My listings** (`/my-listings`, or from the Profile tab in the app): tabs per status, with
   Continue/Edit, Mark as sold, Renew and Delete.
 
+## Buying and browsing (web and mobile)
+
+- **Home:** search box, categories, and the feed rows "Near you", "Recommended for you" and "Just
+  listed" (from `GET /v1/feed/home`).
+- **Buyer location:** a city from the fixed list (`CITIES` in `@bholtav/validation`, about 60
+  cities) or the current position, rounded to ~1 km. The website keeps it in the `bholtav_loc`
+  cookie so server-rendered pages can use it. The app keeps it on the device, falling back to the
+  profile's default location.
+- **Search** (`/search` on the web, the Search tab in the app):
+  - Everything is in the URL, so a search can be shared.
+  - Filter sheet: category, price, distance, condition, posted within, verified sellers, and the
+    chosen category's own fields, with counts.
+  - Sort, grid/list view and a map with clustered pins (the map shows the results loaded so far,
+    with "Load more").
+  - Infinite scroll and skeleton loaders.
+- **Product page** (`/item/<title>-<id>`):
+  - Photo gallery, video, price, condition, the category's details, description.
+  - Approximate area map (a ~1 km circle, never a pin) and the distance from the buyer.
+  - Seller card: name, photo, member since, verified phone.
+  - Buttons Make offer, Buy now, Chat, Save, Share and Report are shown with their final rules
+    (hidden on your own listing; Buy now off while reserved; off when sold). For now only
+    **Share** works; the others say "coming soon" (signed-out users go to sign-in first). They
+    are wired in Steps 13 (Save), 14 (Chat), 15 (Make offer), 17 (Buy now) and 19 (Report).
+- **Mobile:** the whole app still needs sign-in, as before. Share links use
+  `EXPO_PUBLIC_SITE_URL` (required in `apps/mobile/.env`, e.g. `http://localhost:3000`; add it to
+  an existing `.env` by hand).
+
+### Website SEO
+
+- Server-rendered pages: product (`/item/…`), category (`/c/<category>`), city
+  (`/city/<city>`) and city + category (`/city/<city>/<category>`).
+- Each page has a title, description, canonical URL (from `NEXT_PUBLIC_SITE_URL`), Open Graph and
+  Twitter tags. Product pages also have JSON-LD `Product` (offer price in INR, condition,
+  availability) and `BreadcrumbList`. Sold listings are `noindex`; `/search` is not indexed.
+- `robots.txt` allows the public pages and blocks search, selling, account and API paths.
+- **Split sitemaps:** `/sitemap.xml` is an index of:
+  - `/sitemaps/static.xml` (home, city and top-level category pages);
+  - `/sitemaps/categories.xml` (sub-category and city × category pages);
+  - `/sitemaps/listings/<shard>.xml`, one per shard (0–255, by the last byte of the listing ID;
+    each stays far below 50,000 URLs), with photos.
+    Listing sitemaps read the search index through `GET /v1/seo/sitemap/listings[/{shard}]`.
+
 ## Search indexing
 
 Buyers browse and search listings in OpenSearch; PostgreSQL stays the source of truth (brief §4).
@@ -249,7 +291,7 @@ Buyers browse and search listings in OpenSearch; PostgreSQL stays the source of 
   job reads the listing's current row and writes or deletes its document (versioned with the
   row's `updated_at`, so a late job never overwrites newer data). Drafts are skipped.
 - **Index and alias:** the worker writes to the alias `bholtav-listings`, which points at a
-  concrete index `bholtav-listings-v1-<time>`. On first start (no alias) the worker creates one
+  concrete index `bholtav-listings-v<n>-<time>`. On first start (no alias) the worker creates one
   and queues a full reindex.
 - **Full reindex:** `pnpm search:reindex` builds a new index from every active listing, switches
   the alias in one step, replays changes made meanwhile and deletes the old index. Searches keep
@@ -262,6 +304,45 @@ Buyers browse and search listings in OpenSearch; PostgreSQL stays the source of 
 - Settings (`apps/worker/.env`): `OPENSEARCH_URL`, `OPENSEARCH_USERNAME`/`OPENSEARCH_PASSWORD`
   (secured clusters only), `OPENSEARCH_INDEX_PREFIX`, `OPENSEARCH_REPLICAS`,
   `SEARCH_REINDEX_BATCH_SIZE`.
+- **Mapping changes:** Step 11 (index v2, `sellerVerified`) and Step 12 (index v3,
+  `sitemapShard`). After pulling either, run `pnpm search:reindex` once.
+
+## Search API
+
+| Endpoint                               | What it does                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `GET /v1/search/listings`              | Search with filters, sorts, facet counts and cursor paging (no sign-in). |
+| `GET /v1/feed/home`                    | Home feed: near you, recommended, new (sign-in optional).                |
+| `GET /v1/seo/sitemap/listings`         | Sitemap shards with listings (count, last change); for the website.      |
+| `GET /v1/seo/sitemap/listings/{shard}` | One page (≤ 5,000) of a shard's public listings, in ID order.            |
+
+- **Filters** (query string, shareable): `q`, `category` (ID or slug; includes sub-categories),
+  `condition=new,good`, `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`,
+  `postedWithin` (`24h`, `7d`, `30d`), `verified=true`, and category fields as
+  `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`attr.<key>.max` (numbers, years; they
+  need `category` and must be filterable fields of it). Build the query string with
+  `toListingSearchParams` from `@bholtav/validation` (the generated client type cannot describe
+  `attr.*`).
+- **Sorts:** `relevance` (default with `q`; gently favours fresh and nearby listings), `newest`
+  (default without `q`), `nearest` (needs `lat`+`lng`), `price_asc`, `price_desc`.
+- **Results:** listing cards with `distanceKm` (from the exact `lat`/`lng` given), `total`
+  (exact up to 1,000) and, on the first page, **facets**: sub-category, condition, posted-within
+  and verified counts, the price range, and per category field the value counts or number range.
+  Each facet is counted without its own filter, so the other choices stay visible.
+- **Paging:** pass `nextCursor` as `cursor` with the same filters and sort.
+- **Verified seller** (for now): the seller's phone number is verified. Steps 17/18 may tighten
+  this (KYC, Trust Score); a reindex applies a new rule.
+- **Home feed:** position from `lat`/`lng`, else the signed-in user's default location, else
+  none. "Near you" = closest within 25 km; "recommended" = proximity, freshness and listing
+  quality (video, photos, verified seller; Trust Score from Step 18; personal picks from
+  favourites come in Step 13); "new" = newest within 100 km (all of India without a position).
+  A signed-in user never sees their own listings in the feed.
+- **Speed (target < 200 ms):** positions are rounded to ~1 km, so nearby requests share work;
+  popular searches (asked twice within 5 minutes) and feeds are cached in Redis for
+  `SEARCH_CACHE_TTL_SECONDS` (default 60); later pages and feeds skip facets; results read only
+  card fields. If OpenSearch fails or is slower than `SEARCH_REQUEST_TIMEOUT_MS` the API answers
+  503 `search.unavailable`. OpenSearch being down does not mark the API or worker unhealthy
+  (`/health` still reports it).
 
 ## Local services
 
@@ -289,7 +370,9 @@ the shared packages it uses (the trailing `...` also starts their watchers, so c
 pnpm dev --filter "@bholtav/mobile..."
 ```
 
-Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` so the app can reach the API:
+Set `EXPO_PUBLIC_SITE_URL` (the website's address, used in Share links; e.g.
+`http://localhost:3000`) and `EXPO_PUBLIC_API_URL` in `apps/mobile/.env`. The API URL depends on
+where the app runs:
 
 - iOS simulator: `http://localhost:4000`
 - Android emulator: `http://10.0.2.2:4000`

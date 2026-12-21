@@ -345,3 +345,53 @@ the decision applies.
   replay changes made meanwhile → delete the old index. One run at a time.
 - Open items: Trust Score in the index (Step 18); re-sync a seller's listings when their account is
   suspended (Step 19); AWS request signing and at least 1 replica in production (Step 21).
+
+### 8.16 Search API (Step 11, 2026-12-21)
+
+- `GET /v1/search/listings`: text, category (with sub-categories), category-field filters
+  (`attr.<key>`), price, distance, condition, posted within, verified sellers only. Sorts:
+  relevance, newest, nearest, price low/high. Facet counts (each without its own filter), cursor
+  paging (`search_after`), distance in results. Public, no sign-in.
+- `GET /v1/feed/home`: "near you" (25 km), "recommended", "new" (100 km). A signed-in user never
+  sees their own listings.
+- "Verified seller" = verified phone number for now (user decision); Steps 17/18 may tighten it.
+- "Recommended" = quality + nearby score: freshness, distance, video, photos, verified seller
+  (Trust Score from Step 18) (user decision).
+- Speed: positions rounded to ~1 km; popular searches and feeds cached in Redis (60 s). If
+  OpenSearch fails, the API answers 503 `search.unavailable`; OpenSearch being down does not make
+  the API or worker unhealthy.
+
+### 8.17 Buy screens + SEO (Step 12, 2026-12-21)
+
+- Web and mobile: home feed, category browse, search with a filter sheet generated from the
+  category, sort, grid/list and a map with clustered pins, infinite scroll, skeleton loaders,
+  product page (gallery, video, specs, approximate-area map, distance, seller card).
+- Product buttons (Make offer, Buy now, Chat, Save, Share, Report) are shown with their final
+  rules (hidden on the own listing, Buy now off while reserved, off when sold). Only Share works
+  in Step 12; each later step wires its button (user decision).
+- City pages use a fixed list of ~60 cities in code (`CITIES` in packages/validation) (user
+  decision).
+- Public URLs: `/item/<title>-<id>`, `/c/<category>`, `/city/<city>[/<category>]`; `/search` is not
+  indexed.
+- Web SEO: server-rendered product/category/city pages, meta tags, canonical URLs, Open Graph,
+  JSON-LD Product + BreadcrumbList, robots.txt, and split sitemaps: listings in 256 shards by the
+  last byte of their ID (`GET /v1/seo/sitemap/listings[/{shard}]`, read from the search index).
+- The mobile app still requires sign-in for everything (unchanged). Share links use
+  `EXPO_PUBLIC_SITE_URL`.
+- Open items: universal links / Android App Links (Step 24); mobile tab icons.
+
+### 8.18 Favorites + alerts (Step 13, 2026-12-21)
+
+- Alerts are in-app for now: rows in a `notifications` table (partitioned by month), shown in an
+  Alerts list with unread counts. Push and notification settings come in Step 16 on top of the
+  same rows (user decision).
+- Saved searches (max 20 per user) are matched against new listings as soon as they are published
+  (OpenSearch percolator). At most one alert per saved search per hour, batched (user decision;
+  `SAVED_SEARCH_ALERT_WINDOW_MINUTES`).
+- Price-drop alerts on saved items (max 500 favourites per user): at most one per item per 24 h
+  (`PRICE_DROP_ALERT_MIN_INTERVAL_HOURS`).
+- Recently viewed is stored on the account: the last 50 listings, kept 90 days, can be cleared,
+  deleted with the account (user decision).
+- Open items: push (Step 16); dropping notification partitions older than 90 days (Step 16);
+  alert timings editable in the admin panel (Step 20); include the new data in the DPDP data
+  export when it is built.
