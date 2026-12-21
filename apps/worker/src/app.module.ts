@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { AlertsModule } from './alerts/alerts.module.js';
 import { ENV, type Env } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -30,6 +31,7 @@ export class AppModule {
         MediaModule,
         ListingsModule,
         SearchModule,
+        AlertsModule,
       ],
       providers: [{ provide: ENV, useValue: env }],
       exports: [ENV],

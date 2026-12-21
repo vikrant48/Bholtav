@@ -88,6 +88,7 @@ export class SearchRepository {
         status: listings.status,
         sellerStatus: users.status,
         sellerMemberSince: users.createdAt,
+        sellerVerified: sql<boolean>`${users.phoneVerifiedAt} IS NOT NULL`,
         categoryId: listings.categoryId,
         categoryParentId: categories.parentId,
         categoryAttributes: categories.attributeSchema,
@@ -166,6 +167,7 @@ export class SearchRepository {
         status: row.status,
         sellerStatus: row.sellerStatus,
         sellerMemberSince: row.sellerMemberSince,
+        sellerVerified: row.sellerVerified,
         // TODO(Step 18): the seller's Trust Score (Reviews + Trust Score).
         sellerTrustScore: null,
         categoryId: row.categoryId,

@@ -11,6 +11,7 @@ function source(overrides: Partial<ListingIndexSource> = {}): ListingIndexSource
     sellerStatus: 'active',
     sellerMemberSince: new Date('2026-01-01T00:00:00Z'),
     sellerTrustScore: null,
+    sellerVerified: false,
     categoryId: 'c1',
     categoryParentId: null,
     categoryFields: [],

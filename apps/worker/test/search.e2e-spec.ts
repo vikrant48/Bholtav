@@ -203,6 +203,7 @@ describe('ListingIndexer', () => {
       photoCount: 1,
       hasVideo: false,
       sellerTrustScore: null,
+      sellerVerified: false,
       attributes: expect.arrayContaining([
         { key: 'brand', value: 'samsung' },
         { key: 'ram_gb', number: 8 },

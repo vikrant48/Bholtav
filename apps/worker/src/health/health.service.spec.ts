@@ -53,9 +53,9 @@ describe('HealthService', () => {
     expect(health.checks.database).toEqual({ status: 'down' });
   });
 
-  it('is degraded when OpenSearch is unreachable or red', async () => {
+  it('reports OpenSearch unreachable or red without making the worker degraded', async () => {
     const unreachable = await new HealthService(up.redis, up.database, down.search).getHealth();
-    expect(unreachable.status).toBe('degraded');
+    expect(unreachable.status).toBe('ok');
     expect(unreachable.checks.opensearch).toEqual({ status: 'down' });
 
     const red = fakeSearch(() => Promise.resolve('red'));

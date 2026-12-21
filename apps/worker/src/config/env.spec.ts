@@ -25,6 +25,27 @@ describe('loadEnv', () => {
     expect(env.OPENSEARCH_INDEX_PREFIX).toBe('bholtav');
     expect(env.OPENSEARCH_REPLICAS).toBe(0);
     expect(env.SEARCH_REINDEX_BATCH_SIZE).toBe(500);
+    expect(env.SAVED_SEARCH_ALERT_WINDOW_MINUTES).toBe(60);
+    expect(env.PRICE_DROP_ALERT_MIN_INTERVAL_HOURS).toBe(24);
+    expect(env.PRICE_DROP_ALERT_BATCH_SIZE).toBe(1_000);
+    expect(env.SAVED_SEARCH_MATCH_RETENTION_DAYS).toBe(30);
+    expect(env.CLEANUP_BATCH_SIZE).toBe(5_000);
+  });
+
+  it('validates the alert settings', () => {
+    expect(
+      loadEnv({ ...required, SAVED_SEARCH_ALERT_WINDOW_MINUTES: '15' })
+        .SAVED_SEARCH_ALERT_WINDOW_MINUTES,
+    ).toBe(15);
+    expect(() => loadEnv({ ...required, SAVED_SEARCH_ALERT_WINDOW_MINUTES: '0' })).toThrow(
+      /SAVED_SEARCH_ALERT_WINDOW_MINUTES/,
+    );
+    expect(() => loadEnv({ ...required, PRICE_DROP_ALERT_MIN_INTERVAL_HOURS: '-1' })).toThrow(
+      /PRICE_DROP_ALERT_MIN_INTERVAL_HOURS/,
+    );
+    expect(() => loadEnv({ ...required, PRICE_DROP_ALERT_BATCH_SIZE: '1' })).toThrow(
+      /PRICE_DROP_ALERT_BATCH_SIZE/,
+    );
   });
 
   it('validates the search settings', () => {

@@ -48,6 +48,30 @@ export const envSchema = z
     SEARCH_REINDEX_BATCH_SIZE: z.coerce.number().int().min(10).max(5_000).default(500),
     /** Replicas of a new listings index (0 on a single local node; at least 1 in production). */
     OPENSEARCH_REPLICAS: z.coerce.number().int().min(0).max(5).default(0),
+    /**
+     * Saved-search alerts: new matches are collected as soon as a listing is published, and each
+     * saved search alerts its owner at most once per this many minutes (user decision, Step 13:
+     * batched hourly). TODO(Step 20): move to the admin-editable settings.
+     */
+    SAVED_SEARCH_ALERT_WINDOW_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 60)
+      .default(60),
+    /** Price-drop alerts: at most one per saved listing in this many hours. */
+    PRICE_DROP_ALERT_MIN_INTERVAL_HOURS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(30 * 24)
+      .default(24),
+    /** Favourites handled per price-drop transaction. */
+    PRICE_DROP_ALERT_BATCH_SIZE: z.coerce.number().int().min(10).max(5_000).default(1_000),
+    /** Days saved-search matches are kept after they were alerted about (daily clean-up). */
+    SAVED_SEARCH_MATCH_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+    /** Rows deleted per statement by the daily clean-up (short transactions, no long locks). */
+    CLEANUP_BATCH_SIZE: z.coerce.number().int().min(100).max(50_000).default(5_000),
     ...databaseEnvShape,
     ...storageEnvShape,
     ...searchEnvShape,

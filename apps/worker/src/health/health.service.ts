@@ -16,7 +16,10 @@ export class HealthService {
     @Inject(SEARCH_CLIENT) private readonly search: SearchClient,
   ) {}
 
-  /** `degraded` when any dependency is down. */
+  /**
+   * `degraded` when Redis or PostgreSQL is down. OpenSearch is reported but does not count: only
+   * search indexing needs it (its jobs retry), and the other jobs must keep running.
+   */
   async getHealth(): Promise<HealthResponse> {
     const [redis, database, opensearch] = await Promise.all([
       this.check(async () => {
@@ -32,9 +35,10 @@ export class HealthService {
         return Math.round(performance.now() - started);
       }),
     ]);
+    const critical: DependencyCheck[] = [redis, database];
     const checks: Record<string, DependencyCheck> = { redis, database, opensearch };
     return {
-      status: Object.values(checks).every((check) => check.status === 'up') ? 'ok' : 'degraded',
+      status: critical.every((check) => check.status === 'up') ? 'ok' : 'degraded',
       service: 'worker',
       version: SERVICE_VERSION,
       uptimeSeconds: Math.round(process.uptime()),
