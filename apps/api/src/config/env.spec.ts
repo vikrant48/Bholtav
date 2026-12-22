@@ -6,6 +6,7 @@ const required = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_ACCESS_SECRET: 'a-real-looking-secret-0123456789abcdef',
   OTP_PEPPER: 'another-real-looking-secret-0123456789ab',
+  MEDIA_PUBLIC_BASE_URL: 'https://media.example.com/',
 };
 
 describe('loadEnv', () => {
@@ -27,6 +28,13 @@ describe('loadEnv', () => {
       GOOGLE_CLIENT_IDS: [],
       APPLE_CLIENT_IDS: [],
       LISTING_ACTIVE_DAYS: 30,
+      S3_BUCKET: 'bholtav-media',
+      MEDIA_PUBLIC_BASE_URL: 'https://media.example.com',
+      OPENSEARCH_URL: 'http://localhost:9200',
+      OPENSEARCH_INDEX_PREFIX: 'bholtav',
+      SEARCH_REQUEST_TIMEOUT_MS: 2_000,
+      SEARCH_CACHE_TTL_SECONDS: 60,
+      SEARCH_CACHE_MIN_HITS: 2,
     });
   });
 
@@ -60,6 +68,9 @@ describe('loadEnv', () => {
     );
     expect(() => loadEnv({ ...required, DATABASE_POOL_MAX: '0' })).toThrow(/DATABASE_POOL_MAX/);
     expect(() => loadEnv({ ...required, REDIS_URL: undefined })).toThrow(/REDIS_URL/);
+    expect(() => loadEnv({ ...required, MEDIA_PUBLIC_BASE_URL: undefined })).toThrow(
+      /MEDIA_PUBLIC_BASE_URL/,
+    );
     expect(() => loadEnv({ ...required, JWT_ACCESS_SECRET: 'too-short' })).toThrow(
       /JWT_ACCESS_SECRET/,
     );
@@ -69,6 +80,16 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...required, ACCESS_TOKEN_TTL_SECONDS: '901' })).toThrow(
       /ACCESS_TOKEN_TTL_SECONDS/,
     );
+  });
+
+  it('needs both OpenSearch credentials or neither', () => {
+    expect(() => loadEnv({ ...required, OPENSEARCH_USERNAME: 'admin' })).toThrow(
+      /OPENSEARCH_USERNAME/,
+    );
+    expect(
+      loadEnv({ ...required, OPENSEARCH_USERNAME: 'admin', OPENSEARCH_PASSWORD: 'secret' })
+        .OPENSEARCH_USERNAME,
+    ).toBe('admin');
   });
 
   it('needs the MSG91 settings when MSG91 sends the SMS', () => {

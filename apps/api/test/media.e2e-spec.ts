@@ -83,11 +83,17 @@ function createUpload(session: AuthSession, payload: Record<string, unknown>) {
   return app.inject({ method: 'POST', url: '/v1/media/uploads', headers: auth(session), payload });
 }
 
-/** Sends the file the way a client does: multipart POST of the presigned fields + file. */
+/**
+ * Sends the file the way a client does: multipart POST of the presigned fields + file. `type` is
+ * sent as the form's Content-Type field (what S3 stores and checks against the policy), so a type
+ * other than the declared one stands for a client that tampers with the signed fields.
+ */
 async function postToStorage(upload: MediaUpload['upload'], file: Buffer, type: string) {
   if (upload.method !== 'POST') throw new Error('expected a presigned POST');
   const form = new FormData();
-  for (const [name, value] of Object.entries(upload.fields)) form.append(name, value);
+  for (const [name, value] of Object.entries({ ...upload.fields, 'Content-Type': type })) {
+    form.append(name, value);
+  }
   form.append('file', new Blob([new Uint8Array(file)], { type }));
   return fetch(upload.url, { method: 'POST', body: form });
 }

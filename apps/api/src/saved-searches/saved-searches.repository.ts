@@ -24,13 +24,16 @@ export interface SavedSearchRecord {
 /**
  * Matching listings published since the user last opened the search and still live, counted up to
  * MAX_SAVED_SEARCH_NEW_MATCH_COUNT (the clients show "99+"), so the count stays cheap.
+ *
+ * The outer columns are written with their table name on purpose: in a single-table select Drizzle
+ * renders `${savedSearches.id}` as a bare `"id"`, which inside this subquery means `l.id`.
  */
 const newMatchCount = sql<number>`(
   SELECT count(*)::int FROM (
     SELECT 1 FROM saved_search_matches m
     JOIN listings l ON l.id = m.listing_id
-    WHERE m.saved_search_id = ${savedSearches.id}
-      AND m.matched_at > ${savedSearches.lastSeenAt}
+    WHERE m.saved_search_id = saved_searches.id
+      AND m.matched_at > saved_searches.last_seen_at
       AND l.status = 'active'
     LIMIT ${MAX_SAVED_SEARCH_NEW_MATCH_COUNT}
   ) recent

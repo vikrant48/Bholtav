@@ -22,6 +22,8 @@ export class MeHarness {
   categoryId!: string;
   private readonly sms = new RecordingSmsProvider();
   private counter = 0;
+  /** What `start()` has opened so far, closed in reverse order by `stop()`. */
+  private readonly cleanups: (() => Promise<void>)[] = [];
 
   /** `name` keeps phone numbers, device IDs and slugs apart between test files. */
   constructor(
@@ -31,10 +33,12 @@ export class MeHarness {
 
   async start(overrides: Record<string, string> = {}): Promise<void> {
     this.database = await createTestDatabase({ migrate: true });
+    this.cleanups.push(() => this.database.drop());
     this.db = createDatabase({
       url: this.database.url,
       applicationName: `bholtav-api-${this.name}`,
     });
+    this.cleanups.push(() => this.db.close());
     this.env = testEnv({ DATABASE_URL: this.database.url, ...overrides });
     const [category] = await this.db.primary
       .insert(categories)
@@ -51,15 +55,15 @@ export class MeHarness {
     this.app = moduleRef.createNestApplication<NestFastifyApplication>(createFastifyAdapter(), {
       rawBody: true,
     });
+    this.cleanups.push(() => this.app.close());
     await configureApp(this.app, this.env);
     await this.app.init();
     await this.app.getHttpAdapter().getInstance().ready();
   }
 
+  /** Also after a failed `start()`: closes what was opened, so only the real error is reported. */
   async stop(): Promise<void> {
-    await this.app.close();
-    await this.db.close();
-    await this.database.drop();
+    for (const cleanup of this.cleanups.splice(0).reverse()) await cleanup();
   }
 
   async signIn(): Promise<AuthSession> {
@@ -116,8 +120,23 @@ export class MeHarness {
     return current;
   }
 
+  /**
+   * Updates the listing directly. A status change has to follow the lifecycle the database enforces
+   * (see migration 0009): `sold` and `archived` get the time stamp their CHECK needs, as the
+   * services set it, unless the caller gives one.
+   */
   async setStatus(id: string, values: Partial<typeof listings.$inferInsert>): Promise<void> {
-    await this.db.primary.update(listings).set(values).where(eq(listings.id, id));
+    const now = new Date();
+    const stamps: Partial<typeof listings.$inferInsert> =
+      values.status === 'sold'
+        ? { soldAt: now }
+        : values.status === 'archived'
+          ? { archivedAt: now }
+          : {};
+    await this.db.primary
+      .update(listings)
+      .set({ ...stamps, ...values })
+      .where(eq(listings.id, id));
   }
 }
 

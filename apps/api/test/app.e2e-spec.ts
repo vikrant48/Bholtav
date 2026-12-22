@@ -10,11 +10,32 @@ import {
   paginationQuerySchema,
   validationErrorResponseSchema,
 } from '@bholtav/validation';
+import type { Database } from '@bholtav/db';
 import { z } from 'zod';
 import { AppModule } from '../src/app.module.js';
 import { Public } from '../src/auth/decorators.js';
 import { createApp } from '../src/app.factory.js';
+import { DATABASE } from '../src/database/database.module.js';
 import { testEnv } from './support/test-env.js';
+
+/**
+ * Opens the first PostgreSQL connection of the app's pool, retrying until `deadlineMs`. When every
+ * workspace's tests run at once, connecting can take longer than the pool's 5 s connect timeout,
+ * which the health check rightly reports as "down"; this set-up step waits for the shared server
+ * so that the health test checks the API, not the load on the test machine.
+ */
+async function connectDatabase(app: NestFastifyApplication, deadlineMs = 45_000): Promise<void> {
+  const database = app.get<symbol, Database>(DATABASE, { strict: false });
+  const giveUpAt = Date.now() + deadlineMs;
+  for (;;) {
+    try {
+      await database.ping();
+      return;
+    } catch (error) {
+      if (Date.now() >= giveUpAt) throw error;
+    }
+  }
+}
 
 describe('API (e2e)', () => {
   let app: NestFastifyApplication;
@@ -23,6 +44,7 @@ describe('API (e2e)', () => {
   beforeAll(async () => {
     app = await createApp(testEnv({ SWAGGER_ENABLED: 'true' }));
     await app.listen(0, '127.0.0.1');
+    await connectDatabase(app);
     const { port } = app.getHttpServer().address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${String(port)}`;
   });

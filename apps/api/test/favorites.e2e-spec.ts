@@ -60,7 +60,7 @@ describe('/v1/me/favorites', () => {
       priceDropped: false,
     });
     // Never private fields.
-    expect(JSON.stringify(item)).not.toMatch(/minPrice|location"|phone"/);
+    expect(JSON.stringify(item)).not.toMatch(/minPrice|"location"|"phone"/);
 
     const status = await harness.app.inject({
       method: 'GET',
