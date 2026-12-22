@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** Whole seconds from `now` until `until` (epoch ms), never negative. */
 export function secondsUntil(until: number, now: number): number {
@@ -9,14 +9,21 @@ export function secondsUntil(until: number, now: number): number {
 
 /**
  * Live countdown to `until` (epoch ms): re-renders while seconds remain, stops at 0.
- * Changing `until` (e.g. after a resend) restarts it.
+ * Changing `until` (e.g. after a resend) restarts it. `now` may be a new function on every
+ * render: only the latest one is used, and it never restarts the timers (otherwise each tick's
+ * re-render would schedule new timers, and a finished countdown would leave timers behind).
  */
 export function useCountdown(until: number, now: () => number = Date.now): number {
   const [remaining, setRemaining] = useState(() => secondsUntil(until, now()));
+  const nowRef = useRef(now);
+
+  useEffect(() => {
+    nowRef.current = now;
+  });
 
   useEffect(() => {
     const tick = () => {
-      const left = secondsUntil(until, now());
+      const left = secondsUntil(until, nowRef.current());
       setRemaining(left);
       return left;
     };
@@ -29,7 +36,7 @@ export function useCountdown(until: number, now: () => number = Date.now): numbe
       clearTimeout(first);
       clearInterval(interval);
     };
-  }, [until, now]);
+  }, [until]);
 
   return remaining;
 }

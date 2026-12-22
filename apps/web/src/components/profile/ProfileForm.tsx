@@ -29,6 +29,14 @@ export interface ProfileFormProps {
   geolocation?: Geolocation;
 }
 
+/** Error paths shown next to their field; any other server error is shown above the form. */
+const FIELD_ERROR_PATHS: readonly string[] = [
+  'displayName',
+  'defaultLocation',
+  'defaultLocation.lat',
+  'defaultLocality',
+];
+
 /** Profile setup and edit: name, photo, default location, area, language. */
 export function ProfileForm({ initial, submitLabel, onSaved, geolocation }: ProfileFormProps) {
   const { t, translateCode, language: uiLanguage, setLanguage } = useI18n();
@@ -71,7 +79,9 @@ export function ProfileForm({ initial, submitLabel, onSaved, geolocation }: Prof
       if (data === undefined) {
         const info = apiError(error);
         setErrors(info.fields);
-        setFormError(info.key);
+        // A field error is shown once, at its field; the notice is for errors no field shows.
+        const atField = Object.keys(info.fields).some((path) => FIELD_ERROR_PATHS.includes(path));
+        setFormError(atField ? null : info.key);
         return;
       }
       setProfile(data);

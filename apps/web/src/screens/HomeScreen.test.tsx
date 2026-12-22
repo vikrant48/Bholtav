@@ -73,11 +73,9 @@ describe('HomeScreen', () => {
 
     const [call] = api.callsTo('GET', '/v1/feed/home');
     expect(call?.headers.get('authorization')).toBe('Bearer access-1');
-    const sent = api.fetch.mock.calls
-      .map(([input]) => new Request(input).url)
-      .find((url) => url.includes('/v1/feed/home'));
-    expect(sent).toBeDefined();
-    const params = new URL(sent ?? '').searchParams;
+    // The recorded URL: the fetch input itself may be a Request whose body was already used.
+    expect(call).toBeDefined();
+    const params = call?.url.searchParams ?? new URLSearchParams();
     expect(params.get('lat')).toBe('19.08');
     expect(params.get('lng')).toBe('72.88');
   });

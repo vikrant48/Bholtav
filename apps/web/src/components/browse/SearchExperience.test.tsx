@@ -49,6 +49,15 @@ function renderSearch(fetch: typeof globalThis.fetch, props: Partial<SearchExper
   );
 }
 
+/**
+ * A phone-sized screen (filters in a sheet). jsdom answers media queries for a 1024 px wide
+ * window, which is the desktop layout (filters in a side panel).
+ */
+function emulatePhoneScreen() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation(() => matchMedia('not all'));
+}
+
 beforeEach(() => {
   window.history.replaceState(null, '', '/search');
 });
@@ -56,6 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe('SearchExperience', () => {
@@ -113,6 +123,7 @@ describe('SearchExperience', () => {
   });
 
   it('applies filters from the sheet and writes them to the URL', async () => {
+    emulatePhoneScreen();
     const queries: URLSearchParams[] = [];
     const api = setup((request) => {
       queries.push(queryOf(request));

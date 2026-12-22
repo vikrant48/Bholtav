@@ -26,9 +26,16 @@ describe('savedSearchParams', () => {
 
   it('adds the buyer location only when the search depends on it', () => {
     expect(savedSearchParams(parseSearchState({ q: 'sofa' }), BUYER)).not.toHaveProperty('lat');
-    const near = savedSearchParams(parseSearchState({ q: 'sofa', radiusKm: '10' }), BUYER);
+    // A URL never carries a radius without a location (the schema drops it), so the state is
+    // built the way the filter sheet builds it before the buyer's location is filled in.
+    const sofa = parseSearchState({ q: 'sofa' });
+    const near = savedSearchParams({ ...sofa, radiusKm: 10 }, BUYER);
     expect(near.lat).toBe(String(BUYER.lat));
     expect(near.lng).toBe(String(BUYER.lng));
+    expect(near.radiusKm).toBe('10');
+    const nearest = savedSearchParams({ ...sofa, sort: 'nearest' }, BUYER);
+    expect(nearest.lat).toBe(String(BUYER.lat));
+    expect(nearest.sort).toBe('nearest');
   });
 });
 

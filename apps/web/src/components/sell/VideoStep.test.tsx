@@ -117,7 +117,7 @@ describe('VideoStep', () => {
     pick(VIDEO);
     fireEvent.click(await screen.findByRole('button', { name: 'Use this clip' }));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Your video is ready.')).toBeTruthy();
     expect(upload).toHaveBeenCalledTimes(2);
   });

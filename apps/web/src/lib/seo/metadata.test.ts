@@ -90,7 +90,19 @@ describe('site URLs and robots', () => {
     expect(result.rules).toEqual({
       userAgent: '*',
       allow: '/',
-      disallow: ['/search', '/sell', '/my-listings', '/profile', '/login', '/chats', '/v1/'],
+      disallow: [
+        '/search',
+        '/sell',
+        '/my-listings',
+        '/profile',
+        '/login',
+        '/chats',
+        '/favorites',
+        '/saved-searches',
+        '/alerts',
+        '/recently-viewed',
+        '/v1/',
+      ],
     });
     expect(result.sitemap).toBe(absoluteUrl('/sitemap.xml'));
   });

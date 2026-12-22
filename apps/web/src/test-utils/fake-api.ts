@@ -44,6 +44,8 @@ export function makeProfile(overrides: Partial<MyProfile> = {}): MyProfile {
 export interface RecordedCall {
   method: string;
   path: string;
+  /** The full URL, with its query string. */
+  url: URL;
   body: unknown;
   headers: Headers;
   credentials: RequestCredentials | undefined;
@@ -71,6 +73,7 @@ export function fakeApi(routes: Record<string, Handler>) {
     calls.push({
       method: request.method,
       path: url.pathname,
+      url,
       body: text === '' ? undefined : (JSON.parse(text) as unknown),
       headers: request.headers,
       credentials: init?.credentials,
