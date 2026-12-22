@@ -280,9 +280,14 @@ export function listingDetailsSchema(
     const schema = fieldSchema(field, currentYear);
     shape[field.key] = field.required && options.partial !== true ? schema : schema.optional();
   }
+  // Not `catchall(z.never())`: Zod reports a never-catchall like a strict object, as one
+  // `unrecognized_keys` issue at the object itself. A check that always fails is run per key, so
+  // each unknown field gets its own issue at its own path.
   return z
     .object(shape, { error: ValidationMessage.Invalid })
-    .catchall(z.never({ error: ValidationMessage.AttributeUnknown })) as z.ZodType<ListingDetails>;
+    .catchall(
+      z.custom<never>(() => false, { error: ValidationMessage.AttributeUnknown }),
+    ) as z.ZodType<ListingDetails>;
 }
 
 // ── Category API shapes ─────────────────────────────────────────────────────

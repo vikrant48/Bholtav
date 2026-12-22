@@ -50,9 +50,10 @@ export const categories = pgTable(
       sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(${t.slug}) <= 64`,
     ),
     check('categories_parent_check', sql`${t.parentId} <> ${t.id}`),
+    // coalesce: without an "en" key jsonb_typeof(...) is NULL, which a CHECK lets through.
     check(
       'categories_name_check',
-      sql`jsonb_typeof(${t.name}) = 'object' AND jsonb_typeof(${t.name} -> 'en') = 'string'`,
+      sql`jsonb_typeof(${t.name}) = 'object' AND coalesce(jsonb_typeof(${t.name} -> 'en'), '') = 'string'`,
     ),
     check('categories_icon_check', sql`char_length(${t.icon}) BETWEEN 1 AND 64`),
     check('categories_attribute_schema_check', sql`jsonb_typeof(${t.attributeSchema}) = 'array'`),

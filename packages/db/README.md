@@ -30,7 +30,8 @@ stored as E.164 Indian mobiles (`+91…`), money as integer paise.
 a trigger refuses a third level). Each row has an `attribute_schema`: the extra listing fields of
 that category (type, options, required, min/max, filterable), validated with
 `attributeSchemaSchema` from `@bholtav/validation`. A sub-category inherits its parent's fields.
-Names and labels are `{ "en": …, "hi": … }`.
+Names and labels are `{ "en": …, "hi": … }`; a check requires a name's `en` text (migration 0012
+fixed the check of 0003, which let a name without `en` through).
 
 The tree itself is in [`src/category-data.ts`](src/category-data.ts). Edit it there and run
 `pnpm db:seed-categories`: it validates every schema first, then upserts by slug (IDs stay stable;

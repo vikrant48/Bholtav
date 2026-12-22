@@ -13,6 +13,12 @@ import { queryOnce, snapshotCatalog, type CatalogSnapshot } from './support/cata
 
 const ALL_TAGS = loadMigrations().map((migration) => migration.tag);
 
+/**
+ * Tests that create a database and run whole migration cycles (see `hookTimeout` in
+ * vitest.config.ts): far over the default 30 s when every workspace tests at once.
+ */
+const MIGRATION_CYCLE_TIMEOUT_MS = 180_000;
+
 describe('migration files', () => {
   it('pairs every migration in the journal with a non-empty down migration', () => {
     const migrations = loadMigrations();
@@ -46,7 +52,7 @@ describe('migration files', () => {
   });
 });
 
-describe('migrations on a fresh database', () => {
+describe('migrations on a fresh database', { timeout: MIGRATION_CYCLE_TIMEOUT_MS }, () => {
   let database: TestDatabase;
   let migrator: Migrator;
   let empty: CatalogSnapshot;
@@ -126,23 +132,27 @@ describe('migrations on a fresh database', () => {
 });
 
 describe('extensions that existed before the migrations', () => {
-  it('are left installed by a full rollback', async () => {
-    const database = await createTestDatabase();
-    try {
-      await queryOnce(database.url, 'CREATE EXTENSION citext');
-      const migrator = new Migrator(database.url);
-      await migrator.migrate();
-      await migrator.rollbackAll();
-      const extensions = (await snapshotCatalog(database.url)).extensions;
-      expect(extensions).toContain('citext');
-      expect(extensions).not.toContain('postgis');
-    } finally {
-      await database.drop();
-    }
-  });
+  it(
+    'are left installed by a full rollback',
+    async () => {
+      const database = await createTestDatabase();
+      try {
+        await queryOnce(database.url, 'CREATE EXTENSION citext');
+        const migrator = new Migrator(database.url);
+        await migrator.migrate();
+        await migrator.rollbackAll();
+        const extensions = (await snapshotCatalog(database.url)).extensions;
+        expect(extensions).toContain('citext');
+        expect(extensions).not.toContain('postgis');
+      } finally {
+        await database.drop();
+      }
+    },
+    MIGRATION_CYCLE_TIMEOUT_MS,
+  );
 });
 
-describe('migrator safety', () => {
+describe('migrator safety', { timeout: MIGRATION_CYCLE_TIMEOUT_MS }, () => {
   it('refuses to run when an applied migration was edited', async () => {
     const database = await createTestDatabase();
     const dir = copyMigrations();

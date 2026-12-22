@@ -1,0 +1,2 @@
+ALTER TABLE "categories" DROP CONSTRAINT "categories_name_check";--> statement-breakpoint
+ALTER TABLE "categories" ADD CONSTRAINT "categories_name_check" CHECK (jsonb_typeof("categories"."name") = 'object' AND coalesce(jsonb_typeof("categories"."name" -> 'en'), '') = 'string');
