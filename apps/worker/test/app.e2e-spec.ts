@@ -7,6 +7,7 @@ import {
   type Database,
   enqueueOutboxEvent,
   eq,
+  MONTHLY_PARTITIONED_TABLES,
   outboxEvents,
   sql,
 } from '@bholtav/db';
@@ -14,7 +15,11 @@ import { createTestDatabase, type TestDatabase } from '@bholtav/db/testing';
 import type { HealthResponse } from '@bholtav/shared-types';
 import { AppModule } from '../src/app.module.js';
 import type { Env } from '../src/config/env.js';
-import { MAINTENANCE_QUEUE } from '../src/maintenance/maintenance.processor.js';
+import {
+  CLEANUP_ALERT_DATA_JOB,
+  ENSURE_PARTITIONS_JOB,
+  MAINTENANCE_QUEUE,
+} from '../src/maintenance/maintenance.processor.js';
 import { OUTBOX_RELAY_QUEUE } from '../src/outbox/outbox-relay.processor.js';
 import { OUTBOX_ROUTES_TOKEN } from '../src/outbox/outbox.routes.js';
 import { QueueService } from '../src/queue/queue.service.js';
@@ -41,12 +46,14 @@ describe('Worker (e2e)', () => {
   beforeAll(async () => {
     database = await createTestDatabase({ migrate: true });
     db = createDatabase({ url: database.url, applicationName: 'bholtav-worker-e2e' });
-    // Drop next month's partition, so the start-up maintenance run has something to create.
+    // Drop next month's partitions, so the start-up maintenance run has something to create.
     const next = new Date();
     next.setUTCDate(1);
     next.setUTCMonth(next.getUTCMonth() + 1);
-    const partition = `audit_logs_p${next.toISOString().slice(0, 7).replace('-', '')}`;
-    await db.primary.execute(sql`DROP TABLE ${sql.identifier(partition)}`);
+    const month = next.toISOString().slice(0, 7).replace('-', '');
+    for (const table of MONTHLY_PARTITIONED_TABLES) {
+      await db.primary.execute(sql`DROP TABLE ${sql.identifier(`${table}_p${month}`)}`);
+    }
 
     env = testEnv({ DATABASE_URL: database.url, OUTBOX_POLL_INTERVAL_MS: '200' });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule.register(env)] })
@@ -102,18 +109,26 @@ describe('Worker (e2e)', () => {
   });
 
   it('creates missing monthly partitions at start-up and schedules the daily run', async () => {
-    await waitFor(async () => {
-      const { rows } = await db.primary.execute<{ count: number }>(
-        sql`SELECT count(*)::int AS count FROM pg_inherits WHERE inhparent = 'audit_logs'::regclass`,
-      );
-      // default + current month + 3 ahead
-      return rows[0]?.count === 5 ? true : undefined;
-    });
+    for (const table of MONTHLY_PARTITIONED_TABLES) {
+      await waitFor(async () => {
+        const { rows } = await db.primary.execute<{ count: number }>(
+          sql`SELECT count(*)::int AS count FROM pg_inherits WHERE inhparent = ${table}::regclass`,
+        );
+        // default + current month + 3 ahead
+        return rows[0]?.count === 5 ? true : undefined;
+      });
+    }
 
+    // Daily housekeeping on the same queue: partitions, and the alert data cleanup (Step 13).
     const schedulers = await app.get(QueueService).queue(MAINTENANCE_QUEUE).getJobSchedulers();
-    expect(schedulers.map((scheduler) => [scheduler.key, scheduler.pattern, scheduler.tz])).toEqual(
-      [['ensure-partitions', '30 0 * * *', 'UTC']],
-    );
+    expect(
+      schedulers
+        .map((scheduler) => [scheduler.key, scheduler.pattern, scheduler.tz])
+        .sort(([a], [b]) => String(a).localeCompare(String(b))),
+    ).toEqual([
+      [CLEANUP_ALERT_DATA_JOB, '15 1 * * *', 'UTC'],
+      [ENSURE_PARTITIONS_JOB, '30 0 * * *', 'UTC'],
+    ]);
     // Rows of the recreated month land in a monthly partition, not the default one.
     await db.primary.insert(auditLogs).values({ actorType: 'system', action: 'system.e2e_check' });
     expect(await db.primary.$count(sql`audit_logs_default`)).toBe(0);

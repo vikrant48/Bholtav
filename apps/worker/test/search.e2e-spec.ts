@@ -134,7 +134,7 @@ async function activeListing(values: Partial<NewListing> = {}): Promise<Listing>
   const [photo] = await db.primary
     .insert(media)
     .values({
-      ownerId: sellerId,
+      ownerId: draft.sellerId,
       purpose: 'listing_photo',
       status: 'ready',
       contentType: 'image/jpeg',

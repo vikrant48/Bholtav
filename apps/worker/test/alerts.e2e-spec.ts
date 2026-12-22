@@ -295,7 +295,10 @@ describe('SavedSearchMatchingService + SavedSearchAlertsService', () => {
     expect(await notificationsOf(owner)).toHaveLength(1);
 
     // A listing that was sold meanwhile is dropped from the alert.
-    await db.primary.update(listings).set({ status: 'sold' }).where(eq(listings.id, third.id));
+    await db.primary
+      .update(listings)
+      .set({ status: 'sold', soldAt: new Date() })
+      .where(eq(listings.id, third.id));
     await db.primary
       .update(savedSearches)
       .set({ lastAlertedAt: sql`now() - interval '2 hours'` })
@@ -387,7 +390,10 @@ describe('PriceDropAlertsService', () => {
     expect(
       await priceDrops.handle(listing.id, { previousPricePaise: 1_000_000, pricePaise: 1_500_000 }),
     ).toMatchObject({ skipped: true });
-    await db.primary.update(listings).set({ status: 'sold' }).where(eq(listings.id, listing.id));
+    await db.primary
+      .update(listings)
+      .set({ status: 'sold', soldAt: new Date() })
+      .where(eq(listings.id, listing.id));
     expect(
       await priceDrops.handle(listing.id, { previousPricePaise: 1_600_000, pricePaise: 1_500_000 }),
     ).toMatchObject({ skipped: true });
