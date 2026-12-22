@@ -150,8 +150,12 @@ export class ListingClusters {
           ),
         });
       } else {
+        // supercluster 9 rebuilds a single point's position from Mercator coordinates, which
+        // drifts in the last decimals: pin the marker to the listing's own location instead.
         const listing = this.listings[props.index];
-        if (listing !== undefined) markers.push({ kind: 'listing', listing, coordinate });
+        if (listing !== undefined) {
+          markers.push({ kind: 'listing', listing, coordinate: { ...listing.approxLocation } });
+        }
       }
     }
     return markers;

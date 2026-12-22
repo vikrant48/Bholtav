@@ -293,7 +293,8 @@ describe('SellWizardScreen', () => {
     expect(await screen.findByText('iPhone 13, 128 GB')).toBeTruthy();
     expect(screen.getByText('₹35,000')).toBeTruthy();
     expect(screen.getByText('Approximate area: Koramangala, Bengaluru')).toBeTruthy();
-    expect(screen.getByText('Apple')).toBeTruthy();
+    // The category's fields are loaded after the listing, so its details can come a moment later.
+    expect(await screen.findByText('Apple')).toBeTruthy();
     expect(screen.getByText('4 GB')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));

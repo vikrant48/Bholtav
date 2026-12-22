@@ -57,7 +57,10 @@ describe('HomeScreen', () => {
     await renderHome({ feed: async () => Response.json(await pending) });
 
     expect(screen.getByTestId('feed-loading')).toBeTruthy();
-    expect(screen.getAllByTestId('listing-skeleton').length).toBeGreaterThan(0);
+    // The placeholders are decorative, so they are hidden from screen readers.
+    expect(
+      screen.getAllByTestId('listing-skeleton', { includeHiddenElements: true }).length,
+    ).toBeGreaterThan(0);
 
     answer(homeFeed());
     expect(await screen.findByText('Near you')).toBeTruthy();

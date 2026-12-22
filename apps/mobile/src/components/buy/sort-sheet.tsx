@@ -37,10 +37,13 @@ export function SortSheet({
           {SEARCH_SORTS.map((sort) => {
             const checked = sort === value;
             const disabled = sort === 'nearest' && !hasLocation;
+            const label = t(`search.sort.${sort}` as const);
             return (
               <Pressable
                 key={sort}
                 accessibilityRole="radio"
+                // The option's name only: the reason it is disabled is read as the hint.
+                accessibilityLabel={label}
                 accessibilityState={{ checked, disabled }}
                 accessibilityHint={disabled ? t('search.sort.nearest_needs_location') : undefined}
                 disabled={disabled}
@@ -59,7 +62,7 @@ export function SortSheet({
                       : 'text-text dark:text-text-dark'
                   }`}
                 >
-                  {t(`search.sort.${sort}` as const)}
+                  {label}
                 </Text>
                 {disabled ? (
                   <Text className="text-sm text-text-muted dark:text-text-muted-dark">

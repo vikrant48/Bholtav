@@ -54,6 +54,6 @@ describe('SellEntryScreen', () => {
       ),
     );
     expect(await screen.findByText('Could not load your listings.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });

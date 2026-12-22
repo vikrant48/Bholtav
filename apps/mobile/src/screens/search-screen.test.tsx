@@ -90,7 +90,10 @@ describe('SearchScreen', () => {
   it('shows skeletons while the first page loads', async () => {
     await renderSearch({ search: () => new Promise<Response>(() => undefined) });
     expect(screen.getByTestId('results-loading')).toBeTruthy();
-    expect(screen.getAllByTestId('listing-skeleton').length).toBeGreaterThan(0);
+    // The placeholders are decorative, so they are hidden from screen readers.
+    expect(
+      screen.getAllByTestId('listing-skeleton', { includeHiddenElements: true }).length,
+    ).toBeGreaterThan(0);
   });
 
   it('shows results page by page until the end', async () => {
@@ -277,11 +280,16 @@ describe('SearchScreen', () => {
 
     it('shows hearts from one status call per page and saves an item', async () => {
       const card = listingCard(1);
+      // The server remembers saves: the status refetched after a save must agree with it.
+      const savedIds = new Set([card.id]);
       const { api } = await renderSearch({
         search: () => Response.json(searchResult([card, listingCard(2)])),
         routes: {
-          'GET /v1/me/favorites/status': () => Response.json({ savedIds: [card.id] }),
-          [`PUT /v1/me/favorites/${listingCard(2).id}`]: () => new Response(null, { status: 204 }),
+          'GET /v1/me/favorites/status': () => Response.json({ savedIds: [...savedIds] }),
+          [`PUT /v1/me/favorites/${listingCard(2).id}`]: () => {
+            savedIds.add(listingCard(2).id);
+            return new Response(null, { status: 204 });
+          },
         },
       });
       expect(
@@ -316,7 +324,7 @@ describe('SearchScreen', () => {
         },
       });
       await fireEvent.press(await screen.findByRole('button', { name: 'Save search' }));
-      expect(screen.getByDisplayValue('iphone')).toBeTruthy();
+      expect(screen.getByLabelText('Name')).toHaveDisplayValue('iphone');
       await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
       await waitFor(() => {
         expect(alert).toHaveBeenCalledWith('Search saved. We will alert you about new items.');

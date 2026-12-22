@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type { MyListing, MyListingSummary } from '@bholtav/api-client';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 import { fakeApi, type FakeRoute, testSession } from '@/test-utils/fake-api';
 import { createTestServices, renderApp } from '@/test-utils/render-app';
@@ -85,10 +85,9 @@ describe('MyListingsScreen', () => {
     });
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Drafts' }));
-    await waitFor(() => {
-      expect(screen.queryByText('iPhone 13, 128 GB')).toBeNull();
-    });
-    expect(screen.getByText('Untitled draft')).toBeTruthy();
+    // The tab shows a loading state between the two lists: wait for the drafts themselves.
+    expect(await screen.findByText('Untitled draft')).toBeTruthy();
+    expect(screen.queryByText('iPhone 13, 128 GB')).toBeNull();
     const urls = api.fetch.mock.calls.map(([input]) => new Request(input).url);
     expect(urls.some((url) => new URL(url).searchParams.get('status') === 'draft')).toBe(true);
     expect(screen.getByRole('tab', { name: 'Drafts' })).toHaveProp('accessibilityState', {
@@ -180,6 +179,6 @@ describe('MyListingsScreen', () => {
         ),
     });
     expect(await screen.findByText('Could not load your listings.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });
