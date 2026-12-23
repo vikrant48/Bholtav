@@ -2,7 +2,7 @@ import type { Notification } from '@bholtav/api-client';
 import { createTranslator } from '@bholtav/i18n';
 import { describe, expect, it } from 'vitest';
 import { webCatalogs } from '@/lib/i18n/catalogs';
-import { alertText, badgeText, priceDropHref } from './alerts';
+import { alertHref, alertText, badgeText } from './alerts';
 
 const t = createTranslator('en', webCatalogs);
 const LISTING_ID = '0193b3a0-7c1e-7d2a-9f00-00000000d001';
@@ -47,9 +47,34 @@ describe('alertText', () => {
   });
 });
 
-describe('priceDropHref', () => {
-  it('opens the product page', () => {
-    expect(priceDropHref(priceDrop)).toBe(`/item/iphone-13-${LISTING_ID}`);
+const CONVERSATION_ID = '0193b3a0-7c1e-7d2a-9f00-00000000c001';
+
+const offerReceived: Notification = {
+  id: '0193b3a0-7c1e-7d2a-9f00-00000000f003',
+  readAt: null,
+  createdAt: '2026-12-21T10:00:00.000Z',
+  type: 'offer.received',
+  data: {
+    negotiationId: '0193b3a0-7c1e-7d2a-9f00-00000000f301',
+    conversationId: CONVERSATION_ID,
+    listingId: LISTING_ID,
+    listingTitle: 'iPhone 13',
+    role: 'seller',
+    minPaise: 2_800_000,
+    maxPaise: 3_000_000,
+  },
+};
+
+describe('offer alerts', () => {
+  it('shows the buyer range to the seller and opens the chat', () => {
+    expect(alertText(offerReceived, t, 'en')).toBe('New offer on iPhone 13: ₹28,000 – ₹30,000');
+    expect(alertHref(offerReceived)).toBe(`/chats/${CONVERSATION_ID}`);
+  });
+});
+
+describe('alertHref', () => {
+  it('opens the product page of a price drop', () => {
+    expect(alertHref(priceDrop)).toBe(`/item/iphone-13-${LISTING_ID}`);
   });
 });
 

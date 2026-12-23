@@ -14,10 +14,11 @@ import browseStyles from '@/components/browse/Browse.module.css';
 import { Button, LinkButton } from '@/components/Button';
 import styles from '@/components/favorites/Favorites.module.css';
 import { Notice } from '@/components/Notice';
-import { alertText, announceAlertsChanged, priceDropHref } from '@/lib/alerts/alerts';
+import { alertHref, alertText, announceAlertsChanged } from '@/lib/alerts/alerts';
 import { apiError } from '@/lib/api-error';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { relativeTime } from '@/lib/browse/format';
+import { useChatEvent } from '@/lib/chat/ChatRealtimeProvider';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { openSavedSearch } from '@/lib/saved-searches/saved-search';
 
@@ -71,9 +72,11 @@ type ListState =
     };
 
 /**
- * "Alerts": new items for saved searches and price drops on favourites, newest first. Opening an
- * alert marks it read; a saved-search alert opens that search, a price drop the product page.
- * TODO(Step 16): push notifications and alert settings build on these same alerts.
+ * "Alerts", the notification center: new items for saved searches, price drops on favourites,
+ * offer updates and order updates (Step 17), newest first. Chat messages are push only and
+ * never listed here (user decision). Opening an alert marks it read and opens its chat, order,
+ * product page or saved search. New alerts appear live (`notification:created` on the realtime
+ * connection). Push and its settings (Step 16) work on these same rows.
  */
 export function AlertsScreen() {
   const { t, translateCode, language } = useI18n();
@@ -129,6 +132,19 @@ export function AlertsScreen() {
     });
   }, [client, cursor]);
 
+  // A new alert was created: add the newest ones on top (the list may be scrolled further).
+  useChatEvent('notification', () => {
+    void fetchPage(client, null).then((result) => {
+      if (!result.ok) return;
+      setList((current) => {
+        if (current.status !== 'ready') return current;
+        const shown = new Set(current.items.map((item) => item.id));
+        const added = result.items.filter((item) => !shown.has(item.id));
+        return { ...current, items: [...added, ...current.items], unreadCount: result.unreadCount };
+      });
+    });
+  });
+
   const canLoadMore = cursor !== null && list.status === 'ready' && list.moreError === null;
 
   useEffect(() => {
@@ -180,11 +196,12 @@ export function AlertsScreen() {
       markReadLocally(new Set([alert.id]));
       void markRead(client, [alert.id]);
     }
-    if (alert.type === 'favorite.price_drop') {
-      router.push(priceDropHref(alert));
+    if (alert.type !== 'saved_search.new_matches' || alert.data.count === 1) {
+      const href = alertHref(alert);
+      if (href !== '/alerts') router.push(href);
       return;
     }
-    // The alert only names its saved search: look up its parameters (at most 20 searches).
+    // Several new matches: the alert only names its saved search: look up its parameters (at most 20 searches).
     try {
       const { data, error } = await savedSearchesList({ client });
       if (data === undefined) {

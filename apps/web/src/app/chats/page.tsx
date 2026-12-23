@@ -1,8 +1,9 @@
 import { pageMetadata } from '@/lib/i18n/metadata';
-import { PlaceholderScreen } from '@/screens/PlaceholderScreen';
+import { ChatsScreen } from '@/screens/ChatsScreen';
 
-export const generateMetadata = pageMetadata('tabs.chats', { noindex: true });
+/** Signed-in only (RouteGuard), client-rendered and never indexed. */
+export const generateMetadata = pageMetadata('chat.list.title', { noindex: true });
 
 export default function ChatsPage() {
-  return <PlaceholderScreen title="tabs.chats" body="chats.placeholder" />;
+  return <ChatsScreen />;
 }

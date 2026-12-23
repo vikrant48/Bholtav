@@ -33,13 +33,16 @@ export interface ProductActionsView {
  * Which buttons a viewer gets (brief §2 buy flow, §8.4):
  * - own listing: no buyer actions, only Share (and the "This is your listing" notice);
  * - sold: Make offer, Buy now and Chat are disabled;
- * - reserved: Buy now is disabled (offers become backup offers in Step 15).
+ * - reserved: Buy now is disabled (other buyers' offers are backup offers, Step 15), except for
+ *   the buyer it is reserved for, who completes the purchase with it (Step 17).
  */
 export function productActionsView(input: {
   readonly status: PublicListing['status'];
   readonly sellerId: string;
   /** The signed-in user (null when signed out or still loading). */
   readonly viewerId: string | null;
+  /** The listing is reserved for the viewer (from their offer state). */
+  readonly reservedForViewer?: boolean;
 }): ProductActionsView {
   if (input.viewerId !== null && input.viewerId === input.sellerId) {
     return {
@@ -52,8 +55,8 @@ export function productActionsView(input: {
     if (input.status === 'sold') {
       return action === 'make_offer' || action === 'buy_now' || action === 'chat';
     }
-    // TODO(Step 17): enable "Buy now" for the buyer the listing is reserved for.
-    if (input.status === 'reserved') return action === 'buy_now';
+    if (input.status === 'reserved')
+      return action === 'buy_now' && input.reservedForViewer !== true;
     return false;
   };
   return {

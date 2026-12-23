@@ -11,6 +11,9 @@ function optional<T extends z.ZodType<string>>(schema: T) {
 /** OpenStreetMap-based free style (OpenFreeMap) used when no map style is configured. */
 export const DEFAULT_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
+/** apps/realtime's local port (PORT=4001 in its .env.example). */
+export const DEFAULT_REALTIME_URL = 'http://localhost:4001';
+
 const envSchema = z.object({
   NEXT_PUBLIC_SITE_URL: z.url().default('http://localhost:3000'),
   /** Google Identity Services web client ID. Unset: the Google button is hidden. */
@@ -21,6 +24,8 @@ const envSchema = z.object({
   NEXT_PUBLIC_APPLE_REDIRECT_URI: optional(z.url()),
   /** MapLibre style JSON for the sell wizard's location map. Unset: DEFAULT_MAP_STYLE_URL. */
   NEXT_PUBLIC_MAP_STYLE_URL: optional(z.url()).transform((value) => value ?? DEFAULT_MAP_STYLE_URL),
+  /** Realtime service (Socket.IO) for live chat. Unset: the local service, DEFAULT_REALTIME_URL. */
+  NEXT_PUBLIC_REALTIME_URL: optional(z.url()).transform((value) => value ?? DEFAULT_REALTIME_URL),
 });
 
 /**
@@ -34,4 +39,5 @@ export const env = envSchema.parse({
   NEXT_PUBLIC_APPLE_SERVICE_ID: process.env.NEXT_PUBLIC_APPLE_SERVICE_ID,
   NEXT_PUBLIC_APPLE_REDIRECT_URI: process.env.NEXT_PUBLIC_APPLE_REDIRECT_URI,
   NEXT_PUBLIC_MAP_STYLE_URL: process.env.NEXT_PUBLIC_MAP_STYLE_URL,
+  NEXT_PUBLIC_REALTIME_URL: process.env.NEXT_PUBLIC_REALTIME_URL,
 });

@@ -54,6 +54,39 @@ export const webEn = {
   'product.map_label': 'Map of the approximate area of the item',
   'product.actions_label': 'What you can do',
   'product.share.failed': 'Could not share. Copy the link from the address bar instead.',
+  // Chat (Step 14)
+  'chat.messages_label': 'Messages',
+  'chat.composer.counter': '{{count}}/{{max}}',
+  'chat.photo.choose_label': 'Choose a photo to send',
+  // Offers (Step 15)
+  'offer.duration.hours_minutes': '{{hours}} h {{minutes}} min',
+  'offer.duration.minutes': '{{minutes}} min',
+  'offer.duration.less_than_minute': 'less than a minute',
+  'offer.reserved.time_left': '{{time}} left',
+  'offer.loading_state': 'Checking your offer…',
+  'offer.card.your_note': 'Note: {{message}}',
+  'offer.card.actions_label': 'Reply to this offer',
+  'offer.card.sending': 'Sending…',
+  'offer.make.rupees_placeholder': 'Amount in ₹',
+  'myListings.card.offers_link': 'See chats',
+  // Orders + payments (Step 17)
+  'buy.secure_pay.how_short':
+    'Your money is held safely and paid to the seller only after you get the item.',
+  'order.duration.days_hours': '{{days}} d {{hours}} h',
+  'orders.tabs_label': 'Show orders',
+  'orders.load_more': 'Show more orders',
+  'orders.all': 'All orders',
+  'order.amounts_title': 'Amount',
+  'order.actions_label': 'What you can do',
+  'order.refund_title': 'Refund',
+  'order.ticket_title': 'Support',
+  'pay.open_order': 'Open the order',
+  'payout.section.about': 'About you',
+  'payout.section.address': 'Address',
+  'payout.section.bank': 'Bank account',
+  'payout.requirement': '{{field}}: {{reason}}',
+  'order.confirm.mark_handed_over_body_short':
+    'Only do this after the buyer has the item. The money is released to you later unless the buyer reports a problem.',
 } as const;
 
 export type WebMessageKey = keyof typeof webEn;

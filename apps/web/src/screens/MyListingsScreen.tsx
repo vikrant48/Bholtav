@@ -10,6 +10,7 @@ import {
   type MyListingSummary,
 } from '@bholtav/api-client';
 import { listingPath, PUBLIC_LISTING_STATUSES } from '@bholtav/validation';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Button, LinkButton } from '@/components/Button';
@@ -20,6 +21,9 @@ import { apiError } from '@/lib/api-error';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import type { AppMessageKey } from '@/lib/i18n/catalogs';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { fetchOpenSellerNegotiations } from '@/lib/offers/offer-api';
+import { countOpenOffersByListing } from '@/lib/offers/offers';
+import { fetchRefundedListingIds, relistListing } from '@/lib/orders/order-api';
 import { formatDate, formatPrice } from '@/lib/sell/format';
 import {
   MY_LISTING_TABS,
@@ -74,9 +78,9 @@ type ListState =
       moreError: string | null;
     };
 
-/** An action waiting for the seller's confirmation. */
+/** An action waiting for the seller's confirmation (`relist`: sold, but the buyer was refunded). */
 interface Pending {
-  action: Extract<MyListingAction, 'mark_sold' | 'delete_draft' | 'remove'>;
+  action: Extract<MyListingAction, 'mark_sold' | 'delete_draft' | 'remove'> | 'relist';
   listing: MyListingSummary;
 }
 
@@ -101,6 +105,12 @@ const CONFIRM_TEXT: Record<
     body: 'myListings.confirm.remove_body',
     confirm: 'myListings.action.remove',
     done: 'myListings.success.removed',
+  },
+  relist: {
+    title: 'listing.relist.confirm',
+    body: 'listing.relist.hint',
+    confirm: 'listing.relist',
+    done: 'listing.relisted',
   },
 };
 
@@ -131,6 +141,32 @@ export function MyListingsScreen({ initialTab, now = () => new Date() }: MyListi
   const [actionError, setActionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<AppMessageKey | null>(null);
   const tabRefs = useRef(new Map<MyListingTab, HTMLButtonElement>());
+  /** Open offers per listing (Step 15); empty until loaded or when loading fails. */
+  const [offerCounts, setOfferCounts] = useState<ReadonlyMap<string, number>>(new Map());
+  /** Sold listings whose order ended refunded: they can be relisted (Step 17). */
+  const [refunded, setRefunded] = useState<ReadonlySet<string>>(new Set());
+  const hasSold = list.status === 'ready' && list.items.some((item) => item.status === 'sold');
+
+  useEffect(() => {
+    if (!hasSold) return;
+    let active = true;
+    void fetchRefundedListingIds(client).then((ids) => {
+      if (active) setRefunded(ids);
+    });
+    return () => {
+      active = false;
+    };
+  }, [client, hasSold, reload]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchOpenSellerNegotiations(client).then((result) => {
+      if (active && result.ok) setOfferCounts(countOpenOffersByListing(result.data));
+    });
+    return () => {
+      active = false;
+    };
+  }, [client, reload]);
 
   useEffect(() => {
     let active = true;
@@ -203,11 +239,23 @@ export function MyListingsScreen({ initialTab, now = () => new Date() }: MyListi
 
   const run = async (
     listing: MyListingSummary,
-    action: 'mark_sold' | 'renew' | 'delete_draft' | 'remove',
+    action: 'mark_sold' | 'renew' | 'delete_draft' | 'remove' | 'relist',
   ) => {
     setBusy(listing.id);
     setActionError(null);
     setSuccess(null);
+    if (action === 'relist') {
+      const result = await relistListing(client, listing.id);
+      setBusy(null);
+      if (!result.ok) {
+        setActionError(result.key);
+        return;
+      }
+      setPending(null);
+      setSuccess(CONFIRM_TEXT.relist.done);
+      refresh();
+      return;
+    }
     try {
       const path = { id: listing.id };
       const { error, response } =
@@ -356,6 +404,16 @@ export function MyListingsScreen({ initialTab, now = () => new Date() }: MyListi
                           : t('myListings.card.views', { count: listing.viewCount })}
                       </span>
                     </div>
+                    {(offerCounts.get(listing.id) ?? 0) > 0 ? (
+                      <p className={styles.small}>
+                        {offerCounts.get(listing.id) === 1
+                          ? t('myListings.card.offers_one')
+                          : t('myListings.card.offers', {
+                              count: offerCounts.get(listing.id) ?? 0,
+                            })}{' '}
+                        · <Link href="/chats">{t('myListings.card.offers_link')}</Link>
+                      </p>
+                    ) : null}
                     {line === null || line === '' ? null : <p className={styles.small}>{line}</p>}
                     {listing.status === 'rejected' && listing.rejectionReason !== null ? (
                       <p className={styles.error}>
@@ -364,7 +422,23 @@ export function MyListingsScreen({ initialTab, now = () => new Date() }: MyListi
                         })}
                       </p>
                     ) : null}
+                    {listing.status === 'sold' && refunded.has(listing.id) ? (
+                      <p className={styles.small}>{t('listing.relist.hint')}</p>
+                    ) : null}
                     <div className={styles.cardActions}>
+                      {listing.status === 'sold' && refunded.has(listing.id) ? (
+                        <Button
+                          inline
+                          variant="secondary"
+                          disabled={busy !== null}
+                          onClick={() => {
+                            setActionError(null);
+                            setPending({ action: 'relist', listing });
+                          }}
+                        >
+                          {t('listing.relist')}
+                        </Button>
+                      ) : null}
                       {isPublicStatus(listing.status) && listing.title !== null ? (
                         <LinkButton
                           href={listingPath({ id: listing.id, title: listing.title })}

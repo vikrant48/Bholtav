@@ -1,0 +1,368 @@
+/* Chat list and chat screen (Step 14). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0 auto;
+  max-width: 48rem;
+  padding: 1rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.connection {
+  margin: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  padding: 0.375rem 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* ── List ─────────────────────────────────────────────────────────────── */
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.itemLink {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.itemLink:hover {
+  border-color: var(--color-primary);
+}
+
+.itemLink:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.thumb {
+  display: flex;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.itemBody {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.itemTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.itemName {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemTitle,
+.itemPreview {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemUnread .itemPreview {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.itemTime {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.badge {
+  display: inline-block;
+  min-width: 1.25rem;
+  flex: 0 0 auto;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  padding: 0 0.375rem;
+  color: var(--color-on-primary);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.skeletonItem {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+}
+
+.skeletonThumb {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: 0 0 auto;
+}
+
+.skeletonLines {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* ── Conversation ─────────────────────────────────────────────────────── */
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0 auto;
+  max-width: 48rem;
+  min-height: calc(100dvh - 8rem);
+  padding: 1rem;
+}
+
+.header {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.75rem;
+}
+
+.headerBody {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.headerName {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerListing {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerListing a {
+  color: inherit;
+}
+
+.log {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daySeparator {
+  align-self: center;
+  margin: 0.5rem 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted);
+  padding: 0.125rem 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.row {
+  display: flex;
+}
+
+.rowMine {
+  justify-content: flex-end;
+}
+
+.bubble {
+  display: flex;
+  max-width: min(80%, 32rem);
+  flex-direction: column;
+  gap: 0.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  padding: 0.5rem 0.75rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.rowMine .bubble {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.bubbleFailed {
+  outline: 2px solid var(--color-danger);
+}
+
+.bubbleMeta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.bubbleImage {
+  all: unset;
+  display: block;
+  cursor: zoom-in;
+}
+
+.bubbleImage img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 20rem;
+  border-radius: var(--radius-sm);
+}
+
+.bubbleImage:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.retry {
+  all: unset;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.retry:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+}
+
+.system {
+  align-self: center;
+  max-width: 90%;
+  margin: 0.25rem 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.typing {
+  min-height: 1.25rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.composer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background);
+  padding: 0.75rem 0;
+}
+
+.composerRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.composerInput {
+  min-height: 2.75rem;
+  max-height: 10rem;
+  flex: 1 1 auto;
+  resize: vertical;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 0.625rem 0.75rem;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.composerInput:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.composerInput[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.composerMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.composerError {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.875rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

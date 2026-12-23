@@ -1,0 +1,67 @@
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.switch {
+  display: flex;
+  min-height: 44px;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+
+.switch input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin-top: 0.125rem;
+  accent-color: var(--color-primary);
+}
+
+.switchText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.switchTitle {
+  font-weight: 600;
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.times > * {
+  flex: 1 1 8rem;
+}
+
+.select {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 0 0.75rem;
+  color: inherit;
+  font: inherit;
+}

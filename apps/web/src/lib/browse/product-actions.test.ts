@@ -22,6 +22,16 @@ describe('productActionsView', () => {
     expect(disabledOf(view)).toEqual(['buy_now']);
   });
 
+  it('keeps Buy now on for the buyer the listing is reserved for', () => {
+    const view = productActionsView({
+      status: 'reserved',
+      sellerId: SELLER,
+      viewerId: 'buyer',
+      reservedForViewer: true,
+    });
+    expect(disabledOf(view)).toEqual([]);
+  });
+
   it('disables Make offer, Buy now and Chat when sold', () => {
     const view = productActionsView({ status: 'sold', sellerId: SELLER, viewerId: 'buyer' });
     expect(view.notice).toBe('product.sold');

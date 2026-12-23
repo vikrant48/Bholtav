@@ -101,6 +101,9 @@ describe('site URLs and robots', () => {
         '/saved-searches',
         '/alerts',
         '/recently-viewed',
+        '/settings',
+        '/orders',
+        '/pay',
         '/v1/',
       ],
     });

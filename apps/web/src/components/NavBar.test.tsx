@@ -2,6 +2,8 @@
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ALERTS_CHANGED_EVENT } from '@/lib/alerts/alerts';
+import { CHATS_CHANGED_EVENT } from '@/lib/chat/chat';
+import { CONVERSATION_ID, fakeRealtime, makeChatMessage } from '@/test-utils/chat';
 import { apiError, fakeApi, makeProfile, makeSession } from '@/test-utils/fake-api';
 import { renderWithProviders } from '@/test-utils/render';
 import { NavBar } from './NavBar';
@@ -38,5 +40,29 @@ describe('NavBar', () => {
     unread = 0;
     window.dispatchEvent(new Event(ALERTS_CHANGED_EVENT));
     expect(await screen.findByRole('link', { name: 'Alerts' })).toBeTruthy();
+  });
+
+  it('shows unread chat messages on the Chats tab and follows live messages', async () => {
+    let unread = 2;
+    const realtime = fakeRealtime();
+    const api = fakeApi({
+      'POST /v1/auth/refresh': () => Response.json(makeSession()),
+      'GET /v1/me/profile': () => Response.json(makeProfile()),
+      'GET /v1/conversations/unread-count': () => Response.json({ unreadCount: unread }),
+    });
+    renderWithProviders(<NavBar pathname="/" />, { fetch: api.fetch, realtime: realtime.factory });
+    const link = await screen.findByRole('link', { name: 'Chats, 2 unread' });
+    expect(link.getAttribute('href')).toBe('/chats');
+    await waitFor(() => {
+      expect(realtime.sockets).toHaveLength(1);
+    });
+
+    unread = 3;
+    realtime.message({ conversationId: CONVERSATION_ID, message: makeChatMessage() });
+    expect(await screen.findByRole('link', { name: 'Chats, 3 unread' })).toBeTruthy();
+
+    unread = 0;
+    window.dispatchEvent(new Event(CHATS_CHANGED_EVENT));
+    expect(await screen.findByRole('link', { name: 'Chats' })).toBeTruthy();
   });
 });

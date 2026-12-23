@@ -35,6 +35,9 @@ describe('areaForPath', () => {
     ['/saved-searches', 'protected'],
     ['/alerts', 'protected'],
     ['/recently-viewed', 'protected'],
+    ['/settings/notifications', 'protected'],
+    ['/orders/0193b3a0-7c1e-7d2a-9f00-123456789abc', 'protected'],
+    ['/pay/0193b3a0-7c1e-7d2a-9f00-123456789abc', 'open'],
     ['/selling-tips', 'public'],
     ['/loginx', 'public'],
   ])('%s is %s', (path, area) => {

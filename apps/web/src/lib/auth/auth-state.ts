@@ -17,9 +17,11 @@ export function statusFromSession(session: AuthSession | null): AuthStatus {
  * - public: everyone (signed-in users who still need a profile are sent to set it up);
  * - auth: sign-in pages, signed-out users only;
  * - setup: profile setup, users without a profile only;
- * - protected: signed-in users with a profile only.
+ * - protected: signed-in users with a profile only;
+ * - open: everyone, whatever their state, never redirected (the checkout page, which the mobile app
+ *   opens with a checkout token and no website session).
  */
-export type RouteArea = 'public' | 'auth' | 'setup' | 'protected';
+export type RouteArea = 'public' | 'auth' | 'setup' | 'protected' | 'open';
 
 export const LOGIN_PATH = '/login';
 export const PROFILE_SETUP_PATH = '/profile/setup';
@@ -32,13 +34,17 @@ const PROTECTED_PREFIXES = [
   '/saved-searches',
   '/alerts',
   '/recently-viewed',
+  '/settings',
+  '/orders',
 ];
+const OPEN_PREFIXES = ['/pay'];
 
 function hasPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
 export function areaForPath(pathname: string): RouteArea {
+  if (OPEN_PREFIXES.some((prefix) => hasPrefix(pathname, prefix))) return 'open';
   if (hasPrefix(pathname, LOGIN_PATH)) return 'auth';
   if (hasPrefix(pathname, PROFILE_SETUP_PATH)) return 'setup';
   if (PROTECTED_PREFIXES.some((prefix) => hasPrefix(pathname, prefix))) return 'protected';
@@ -97,6 +103,7 @@ export function redirectFor({
   sessionEnded = false,
 }: RouteInput): string | null {
   const area = areaForPath(pathname);
+  if (area === 'open') return null;
   switch (status) {
     case 'loading':
     case 'offline':
@@ -119,6 +126,8 @@ export function redirectFor({
 /** Whether the page's content may be shown now (otherwise a loading state is shown). */
 export function canRender(status: AuthStatus, pathname: string): boolean {
   switch (areaForPath(pathname)) {
+    case 'open':
+      return true;
     case 'public':
       return status !== 'needs-profile';
     case 'auth':

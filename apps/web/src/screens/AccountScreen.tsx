@@ -132,6 +132,12 @@ export function AccountScreen() {
         <LinkButton href="/my-listings" variant="secondary">
           {t('myListings.title')}
         </LinkButton>
+        <LinkButton href="/orders" variant="secondary">
+          {t('orders.link')}
+        </LinkButton>
+        <LinkButton href="/settings/secure-pay" variant="secondary">
+          {t('payout.link')}
+        </LinkButton>
         <LinkButton href="/favorites" variant="secondary">
           {t('nav.favorites')}
         </LinkButton>
@@ -143,6 +149,9 @@ export function AccountScreen() {
         </LinkButton>
         <LinkButton href="/recently-viewed" variant="secondary">
           {t('nav.recently_viewed')}
+        </LinkButton>
+        <LinkButton href="/settings/notifications" variant="secondary">
+          {t('settings.notifications.link')}
         </LinkButton>
         <LanguageSelect
           label={t('account.language')}

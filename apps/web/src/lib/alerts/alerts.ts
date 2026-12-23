@@ -1,9 +1,9 @@
 import type { Notification } from '@bholtav/api-client';
-import { listingPath, type SupportedLanguage } from '@bholtav/validation';
+import { notificationMessage } from '@bholtav/i18n';
+import { notificationPath, type SupportedLanguage } from '@bholtav/validation';
 import type { I18nContextValue } from '@/lib/i18n/I18nProvider';
-import { formatPrice } from '@/lib/sell/format';
 
-/** How often the unread badge asks the API while the page is visible. */
+/** How often the unread badge asks the API while the page is visible (also live, see below). */
 export const UNREAD_POLL_MS = 60_000;
 
 /** Window event fired after alerts were read, so every badge refreshes at once. */
@@ -13,38 +13,27 @@ export function announceAlertsChanged(): void {
   window.dispatchEvent(new Event(ALERTS_CHANGED_EVENT));
 }
 
-/** The alert's text, built from its type and data (the API never sends sentences). */
+/**
+ * The alert's text, built from its type and data (the API never sends sentences). The same texts
+ * as the mobile app and the push bodies (`notificationMessage` in @bholtav/i18n).
+ */
 export function alertText(
   alert: Notification,
   t: I18nContextValue['t'],
   language: SupportedLanguage,
 ): string {
-  switch (alert.type) {
-    case 'saved_search.new_matches':
-      return alert.data.count === 1
-        ? t('alerts.saved_search_new_match_one', {
-            name: alert.data.savedSearchName,
-            title: alert.data.firstListingTitle,
-          })
-        : t('alerts.saved_search_new_matches', {
-            count: alert.data.count,
-            name: alert.data.savedSearchName,
-          });
-    case 'favorite.price_drop':
-      return t('alerts.price_drop', {
-        title: alert.data.listingTitle,
-        price: formatPrice(alert.data.pricePaise, language),
-        previous: formatPrice(alert.data.previousPricePaise, language),
-      });
-  }
+  const { key, params } = notificationMessage(alert, language);
+  return t(key, params);
 }
 
 /**
- * Where a price-drop alert leads (the product page). Saved-search alerts open their saved search,
- * which needs its parameters: see AlertsScreen.
+ * Where an alert leads: the chat for offers, the product page for a price drop or a single new
+ * match, otherwise saved searches (`notificationPath`, shared with the mobile app). A saved-search
+ * alert with several matches opens its saved search instead, which needs its parameters: see
+ * AlertsScreen.
  */
-export function priceDropHref(alert: Extract<Notification, { type: 'favorite.price_drop' }>) {
-  return listingPath({ id: alert.data.listingId, title: alert.data.listingTitle });
+export function alertHref(alert: Notification): string {
+  return notificationPath(alert);
 }
 
 /** Badge text (`99+` above 99) (the API counts up to 1000). */

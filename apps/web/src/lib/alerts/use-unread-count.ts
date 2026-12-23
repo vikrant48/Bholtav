@@ -3,15 +3,18 @@
 import { notificationsUnreadCount } from '@bholtav/api-client';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { useChatRealtime } from '@/lib/chat/ChatRealtimeProvider';
 import { ALERTS_CHANGED_EVENT, UNREAD_POLL_MS } from './alerts';
 
 /**
- * The signed-in user's unread alert count (0 when signed out). Asked when the page opens, when the
- * tab becomes visible or focused again, after alerts were read, and every minute while visible.
- * No websockets: push arrives with Step 16.
+ * The signed-in user's unread alert count (0 when signed out). Live: a `notification:created`
+ * event on the realtime connection carries the new count (Step 16). Also asked when the page
+ * opens, after a reconnect, when the tab becomes visible or focused again, after alerts were read,
+ * and every minute while visible (in case the realtime connection is down).
  */
 export function useUnreadCount(pollMs: number = UNREAD_POLL_MS): number {
   const { status, session, client } = useAuth();
+  const realtime = useChatRealtime();
   const userId = status === 'signed-in' ? (session?.user.id ?? null) : null;
   const [state, setState] = useState<{ userId: string; count: number } | null>(null);
 
@@ -39,14 +42,21 @@ export function useUnreadCount(pollMs: number = UNREAD_POLL_MS): number {
     window.addEventListener('focus', refresh);
     window.addEventListener(ALERTS_CHANGED_EVENT, refresh);
     document.addEventListener('visibilitychange', refresh);
+    const unsubscribe = [
+      realtime?.on('notification', ({ unreadCount }) => {
+        if (active) setState({ userId, count: unreadCount });
+      }),
+      realtime?.on('resync', refresh),
+    ];
     return () => {
       active = false;
       clearInterval(timer);
       window.removeEventListener('focus', refresh);
       window.removeEventListener(ALERTS_CHANGED_EVENT, refresh);
       document.removeEventListener('visibilitychange', refresh);
+      for (const off of unsubscribe) off?.();
     };
-  }, [client, pollMs, userId]);
+  }, [client, pollMs, realtime, userId]);
 
   return userId !== null && state?.userId === userId ? state.count : 0;
 }

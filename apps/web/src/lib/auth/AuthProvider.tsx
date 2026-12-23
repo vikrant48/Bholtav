@@ -50,7 +50,16 @@ export interface AuthContextValue {
   endSession: (notice?: AppMessageKey) => Promise<void>;
   /** Checks the session again after `offline`. */
   retry: () => void;
+  /**
+   * A valid access token for connections the API client does not make (the realtime chat
+   * socket): refreshed first when it expires within a minute, or always with `forceRefresh`
+   * (after the server refused it). Null when signed out or when the refresh failed.
+   */
+  getAccessToken: (forceRefresh?: boolean) => Promise<string | null>;
 }
+
+/** Refresh the access token this long before it expires (same margin as the session manager). */
+const TOKEN_REFRESH_MARGIN_MS = 60_000;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -177,6 +186,22 @@ export function AuthProvider({ manager, broadcast, children }: AuthProviderProps
     setAttempt((value) => value + 1);
   }, []);
 
+  const getAccessToken = useCallback(
+    async (forceRefresh = false): Promise<string | null> => {
+      const current = manager.session;
+      if (current === null) return null;
+      const expiresSoon =
+        Date.parse(current.accessTokenExpiresAt) - Date.now() <= TOKEN_REFRESH_MARGIN_MS;
+      if (!forceRefresh && !expiresSoon) return current.accessToken;
+      try {
+        return (await manager.refresh()).accessToken;
+      } catch {
+        return null;
+      }
+    },
+    [manager],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -190,6 +215,7 @@ export function AuthProvider({ manager, broadcast, children }: AuthProviderProps
       signOut,
       endSession,
       retry,
+      getAccessToken,
     }),
     [
       status,
@@ -203,6 +229,7 @@ export function AuthProvider({ manager, broadcast, children }: AuthProviderProps
       signOut,
       endSession,
       retry,
+      getAccessToken,
     ],
   );
 

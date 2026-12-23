@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiError, fakeApi, makeProfile, makeSession } from '@/test-utils/fake-api';
 import { mediaId, makeSummary } from '@/test-utils/listings';
+import { makeNegotiation } from '@/test-utils/offers';
 import { renderWithProviders } from '@/test-utils/render';
 import { MyListingsScreen } from './MyListingsScreen';
 
@@ -207,5 +208,43 @@ describe('MyListingsScreen', () => {
     fail = false;
     fireEvent.click(retry);
     expect(await screen.findByText('Back again')).toBeTruthy();
+  });
+  it('shows the open offers of each listing with a link to the chats (Step 15)', async () => {
+    const api = setup(
+      () =>
+        Response.json({
+          items: [
+            makeSummary({ id: ACTIVE_ID, status: 'active', title: 'Wooden study table' }),
+            makeSummary({ id: DRAFT_ID, status: 'reserved', title: 'Office chair' }),
+          ],
+          nextCursor: null,
+        }),
+      {
+        'GET /v1/me/negotiations': (request) => {
+          expect(queryOf(request).get('role')).toBe('seller');
+          expect(queryOf(request).get('open')).toBe('true');
+          return Response.json({
+            items: [
+              makeNegotiation({ id: mediaId(0xe01), listingId: ACTIVE_ID, role: 'seller' }),
+              makeNegotiation({ id: mediaId(0xe02), listingId: ACTIVE_ID, role: 'seller' }),
+              makeNegotiation({ id: mediaId(0xe03), listingId: DRAFT_ID, role: 'seller' }),
+            ],
+            nextCursor: null,
+          });
+        },
+      },
+    );
+    renderWithProviders(<MyListingsScreen initialTab="all" now={() => NOW} />, {
+      fetch: api.fetch,
+    });
+    const table = (await screen.findByText('Wooden study table')).closest('li');
+    const chair = screen.getByText('Office chair').closest('li');
+    if (table === null || chair === null) throw new Error('card');
+    expect(await within(table).findByText(/2 open offers/)).toBeTruthy();
+    expect(within(chair).getByText(/1 open offer/)).toBeTruthy();
+    expect(within(chair).getByText('Reserved')).toBeTruthy();
+    expect(within(table).getByRole('link', { name: 'See chats' }).getAttribute('href')).toBe(
+      '/chats',
+    );
   });
 });

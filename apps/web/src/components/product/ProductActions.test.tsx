@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiError, fakeApi, makeProfile, makeSession, makeUser } from '@/test-utils/fake-api';
+import { CONVERSATION_ID, makeConversation } from '@/test-utils/chat';
 import { renderWithProviders } from '@/test-utils/render';
+import { makeNegotiation, makeOfferState, makeSettings } from '@/test-utils/offers';
 import { PUBLIC_LISTING_ID, SELLER_ID } from '@/test-utils/search';
 import { ProductActions, type ProductActionsProps } from './ProductActions';
 
@@ -83,11 +85,43 @@ describe('ProductActions', () => {
     await waitFor(() => {
       expect(auth().status).toBe('signed-in');
     });
-    fireEvent.click(button('Chat'));
+    fireEvent.click(button('Report'));
     expect(
       screen.getByText('Coming soon. This will be available in an upcoming update.'),
     ).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('opens the chat with the seller', async () => {
+    const api = signedIn({
+      'POST /v1/conversations': () =>
+        Response.json(makeConversation({ id: CONVERSATION_ID }), { status: 201 }),
+    });
+    const { auth } = renderActions(api.fetch);
+    await waitFor(() => {
+      expect(auth().status).toBe('signed-in');
+    });
+    fireEvent.click(button('Chat'));
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith(`/chats/${CONVERSATION_ID}`);
+    });
+    expect(api.callsTo('POST', '/v1/conversations')[0]?.body).toEqual({
+      listingId: PUBLIC_LISTING_ID,
+    });
+  });
+
+  it('explains why a chat cannot be started', async () => {
+    const api = signedIn({
+      'POST /v1/conversations': () => apiError(409, 'chat.listing_unavailable'),
+    });
+    const { auth } = renderActions(api.fetch);
+    await waitFor(() => {
+      expect(auth().status).toBe('signed-in');
+    });
+    fireEvent.click(button('Chat'));
+    expect(await screen.findByText('This item is no longer available for chat.')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(button('Chat').disabled).toBe(false);
   });
 
   it("replaces the buyer buttons on the seller's own listing", async () => {
@@ -200,5 +234,146 @@ describe('ProductActions', () => {
     expect(await screen.findByText('This is your listing.')).toBeTruthy();
     expect(seller.callsTo('POST', '/v1/me/recently-viewed')).toHaveLength(0);
     expect(seller.callsTo('GET', '/v1/me/favorites/status')).toHaveLength(0);
+  });
+});
+
+describe('ProductActions offers (Step 15)', () => {
+  const OFFER_STATE = `/v1/listings/${PUBLIC_LISTING_ID}/offer-state`;
+  const NEGOTIATIONS = `/v1/listings/${PUBLIC_LISTING_ID}/negotiations`;
+
+  function offerRoutes(state = makeOfferState(), routes: Parameters<typeof fakeApi>[0] = {}) {
+    return signedIn({
+      [`GET ${OFFER_STATE}`]: () => Response.json(state),
+      'GET /v1/settings/marketplace': () => Response.json(makeSettings()),
+      ...routes,
+    });
+  }
+
+  it('makes an offer: a range checked live, sent with an Idempotency-Key, then the chat', async () => {
+    const api = offerRoutes(makeOfferState(), {
+      [`POST ${NEGOTIATIONS}`]: () =>
+        Response.json(makeNegotiation({ conversationId: CONVERSATION_ID }), { status: 201 }),
+    });
+    const { auth } = renderActions(api.fetch);
+    await waitFor(() => {
+      expect(auth().status).toBe('signed-in');
+    });
+    fireEvent.click(button('Make an offer'));
+    const dialog = await screen.findByRole('dialog', { name: 'Make an offer' });
+    expect(within(dialog).getByText('At least ₹14,000 (40% of the price)')).toBeTruthy();
+    expect(within(dialog).getByText('At most the asking price, ₹35,000')).toBeTruthy();
+    const min = within(dialog).getByLabelText('Lowest price');
+    const max = within(dialog).getByLabelText('Highest price');
+    fireEvent.change(min, { target: { value: '13999' } });
+    fireEvent.change(max, { target: { value: '30000' } });
+    expect(within(dialog).getByText('Your lowest price is too low for this item.')).toBeTruthy();
+    fireEvent.change(min, { target: { value: '31000' } });
+    expect(within(dialog).getByText('Please enter a valid price range.')).toBeTruthy();
+    fireEvent.change(min, { target: { value: '28000' } });
+    fireEvent.change(within(dialog).getByLabelText('Message (optional)'), {
+      target: { value: 'Call me on 98765 43210' },
+    });
+    expect(
+      within(dialog).getByText(
+        'For your safety, phone numbers and UPI IDs can be shared after a deal is accepted.',
+      ),
+    ).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText('Message (optional)'), {
+      target: { value: 'Can pick up today' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send offer' }));
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith(`/chats/${CONVERSATION_ID}`);
+    });
+    const call = api.callsTo('POST', NEGOTIATIONS)[0];
+    expect(call?.body).toEqual({
+      minPaise: 2_800_000,
+      maxPaise: 3_000_000,
+      message: 'Can pick up today',
+    });
+    expect(call?.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('keeps the form open with the translated error when the server refuses', async () => {
+    const api = offerRoutes(makeOfferState(), {
+      [`POST ${NEGOTIATIONS}`]: () => apiError(409, 'offer.listing_unavailable'),
+    });
+    const { auth } = renderActions(api.fetch);
+    await waitFor(() => {
+      expect(auth().status).toBe('signed-in');
+    });
+    fireEvent.click(button('Make an offer'));
+    const dialog = await screen.findByRole('dialog', { name: 'Make an offer' });
+    fireEvent.change(within(dialog).getByLabelText('Lowest price'), { target: { value: '20000' } });
+    fireEvent.change(within(dialog).getByLabelText('Highest price'), {
+      target: { value: '25000' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send offer' }));
+    expect(await within(dialog).findByText('This item is no longer available.')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('opens the chat of an open negotiation ("View offer")', async () => {
+    const api = offerRoutes(
+      makeOfferState({
+        canStart: false,
+        reason: 'offer.already_negotiating',
+        openNegotiation: makeNegotiation({ conversationId: CONVERSATION_ID }),
+      }),
+    );
+    renderActions(api.fetch);
+    fireEvent.click(await screen.findByRole('button', { name: 'View offer' }));
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith(`/chats/${CONVERSATION_ID}`);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('explains a cooldown with the time to try again', async () => {
+    const api = offerRoutes(
+      makeOfferState({
+        canStart: false,
+        reason: 'offer.cooldown',
+        retryAt: '2099-12-22T16:00:00.000Z',
+      }),
+    );
+    const { auth } = renderActions(api.fetch);
+    await waitFor(() => {
+      expect(auth().status).toBe('signed-in');
+    });
+    fireEvent.click(button('Make an offer'));
+    expect(
+      await screen.findByText(
+        /You made an offer on this item recently\..*You can make a new offer after/,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows the reserved buyer their reservation with "Complete purchase"', async () => {
+    const api = offerRoutes(
+      makeOfferState({
+        canStart: false,
+        reason: 'offer.not_allowed',
+        reservedForYou: true,
+        isReserved: true,
+        reservationExpiresAt: '2099-12-23T10:00:00.000Z',
+      }),
+    );
+    renderActions(api.fetch, { status: 'reserved' });
+    expect(await screen.findByText(/Reserved for you until/)).toBeTruthy();
+    expect(button('Make an offer').disabled).toBe(true);
+    expect(button('Complete purchase').disabled).toBe(false);
+  });
+
+  it('tells other buyers they can still make a backup offer', async () => {
+    const api = offerRoutes(makeOfferState({ isReserved: true }));
+    renderActions(api.fetch, { status: 'reserved' });
+    expect(await screen.findByText('Reserved – you can still make a backup offer.')).toBeTruthy();
+    fireEvent.click(button('Make an offer'));
+    const dialog = await screen.findByRole('dialog', { name: 'Make an offer' });
+    expect(
+      within(dialog).getByText('This item is reserved. Your offer will be a backup offer.'),
+    ).toBeTruthy();
   });
 });

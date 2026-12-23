@@ -4,6 +4,8 @@ import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
 import { AuthProvider, useAuth, type AuthContextValue } from '@/lib/auth/AuthProvider';
+import { ChatRealtimeProvider } from '@/lib/chat/ChatRealtimeProvider';
+import type { ChatSocketFactory } from '@/lib/chat/realtime';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { createWebSessionManager } from '@/lib/session/manager';
 import { silentBroadcast } from './broadcast';
@@ -13,6 +15,8 @@ export interface RenderOptions {
   fetch: typeof globalThis.fetch;
   language?: SupportedLanguage;
   onLanguageChange?: (language: SupportedLanguage) => void;
+  /** Adds the realtime chat connection with these fake sockets (see test-utils/chat.ts). */
+  realtime?: ChatSocketFactory;
 }
 
 export interface RenderWithProvidersResult extends RenderResult {
@@ -38,7 +42,13 @@ export function renderWithProviders(
     >
       <AuthProvider manager={manager} broadcast={silentBroadcast}>
         <Probe />
-        {ui}
+        {options.realtime === undefined ? (
+          ui
+        ) : (
+          <ChatRealtimeProvider url="http://realtime.test" createSocket={options.realtime}>
+            {ui}
+          </ChatRealtimeProvider>
+        )}
       </AuthProvider>
     </I18nProvider>,
   );

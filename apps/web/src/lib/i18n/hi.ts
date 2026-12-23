@@ -51,4 +51,37 @@ export const webHi: Readonly<Record<WebMessageKey, string>> = {
   'product.map_label': 'सामान की अनुमानित जगह का मैप',
   'product.actions_label': 'आप क्या कर सकते हैं',
   'product.share.failed': 'शेयर नहीं हो सका। इसके बजाय पता बार से लिंक कॉपी करें।',
+  // Chat (Step 14)
+  'chat.messages_label': 'संदेश',
+  'chat.composer.counter': '{{count}}/{{max}}',
+  'chat.photo.choose_label': 'भेजने के लिए फ़ोटो चुनें',
+  // Offers (Step 15)
+  'offer.duration.hours_minutes': '{{hours}} घंटे {{minutes}} मिनट',
+  'offer.duration.minutes': '{{minutes}} मिनट',
+  'offer.duration.less_than_minute': 'एक मिनट से कम',
+  'offer.reserved.time_left': '{{time}} बाकी',
+  'offer.loading_state': 'आपका ऑफ़र जाँचा जा रहा है…',
+  'offer.card.your_note': 'नोट: {{message}}',
+  'offer.card.actions_label': 'इस ऑफ़र का जवाब दें',
+  'offer.card.sending': 'भेजा जा रहा है…',
+  'offer.make.rupees_placeholder': '₹ में रकम',
+  'myListings.card.offers_link': 'चैट देखें',
+  // Orders + payments (Step 17)
+  'buy.secure_pay.how_short':
+    'आपका पैसा सुरक्षित रखा जाता है और सामान मिलने के बाद ही विक्रेता को दिया जाता है।',
+  'order.duration.days_hours': '{{days}} दिन {{hours}} घंटे',
+  'orders.tabs_label': 'ऑर्डर दिखाएँ',
+  'orders.load_more': 'और ऑर्डर दिखाएँ',
+  'orders.all': 'सभी ऑर्डर',
+  'order.amounts_title': 'रकम',
+  'order.actions_label': 'आप क्या कर सकते हैं',
+  'order.refund_title': 'रिफ़ंड',
+  'order.ticket_title': 'सहायता',
+  'pay.open_order': 'ऑर्डर खोलें',
+  'payout.section.about': 'आपकी जानकारी',
+  'payout.section.address': 'पता',
+  'payout.section.bank': 'बैंक खाता',
+  'payout.requirement': '{{field}}: {{reason}}',
+  'order.confirm.mark_handed_over_body_short':
+    'यह तभी करें जब खरीदार को सामान मिल गया हो। अगर खरीदार कोई समस्या नहीं बताता, तो पैसा बाद में आपको भेज दिया जाता है।',
 };

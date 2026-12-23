@@ -13,6 +13,9 @@ const DISALLOWED_PATHS = [
   '/saved-searches',
   '/alerts',
   '/recently-viewed',
+  '/settings',
+  '/orders',
+  '/pay',
   '/v1/',
 ] as const;
 
