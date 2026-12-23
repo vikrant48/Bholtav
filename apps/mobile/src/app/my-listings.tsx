@@ -24,6 +24,9 @@ export default function MyListingsRoute() {
       onBack={() => {
         router.back();
       }}
+      onOpenOffers={() => {
+        router.navigate('/chats');
+      }}
     />
   );
 }

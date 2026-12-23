@@ -1,14 +1,19 @@
 import type { MyListingSummary } from '@bholtav/api-client';
 import { Image, Pressable, Text, View } from 'react-native';
 import { useI18n } from '@/lib/i18n/i18n-context';
+import { useNow } from '@/lib/offers/use-now';
 import { canRenew, formatDate, formatPrice } from '@/lib/sell/format';
 
-export type ListingAction = 'view' | 'open' | 'mark_sold' | 'renew' | 'delete';
+export type ListingAction = 'view' | 'open' | 'mark_sold' | 'renew' | 'relist' | 'delete';
 
-/** The actions "My listings" offers for a listing in this status. */
+/**
+ * The actions "My listings" offers for a listing in this status. `relistable`: a sold listing whose
+ * latest order ended refunded (Step 17; the server checks the same rule).
+ */
 export function listingActions(
   listing: Pick<MyListingSummary, 'status' | 'expiresAt'>,
   now: number = Date.now(),
+  relistable = false,
 ): ListingAction[] {
   const actions: ListingAction[] = [];
   const { status } = listing;
@@ -17,8 +22,10 @@ export function listingActions(
   if (['draft', 'rejected', 'pending_review', 'active', 'expired'].includes(status)) {
     actions.push('open');
   }
-  if (status === 'active') actions.push('mark_sold');
+  // A reserved listing can be marked sold too (the deal was completed in person).
+  if (status === 'active' || status === 'reserved') actions.push('mark_sold');
   if (canRenew(status, listing.expiresAt, now)) actions.push('renew');
+  if (status === 'sold' && relistable) actions.push('relist');
   if (status !== 'reserved' && status !== 'archived') actions.push('delete');
   return actions;
 }
@@ -63,14 +70,25 @@ export function ListingCard({
   onAction,
   busy,
   canView = false,
+  openOffers = 0,
+  onOpenOffers,
+  relistable = false,
 }: {
   listing: MyListingSummary;
   onAction: (action: ListingAction) => void;
   busy: boolean;
   /** Offer "View" (the public product page) for live, reserved and sold listings. */
   canView?: boolean;
+  /** Open negotiations (offers waiting for someone's reply) on this listing. */
+  openOffers?: number;
+  /** Opens the chats, where offers are answered. */
+  onOpenOffers?: () => void;
+  /** Sold, and the buyer was refunded: the listing can be put on sale again. */
+  relistable?: boolean;
 }) {
   const { t, translateCode, language } = useI18n();
+  // The time the card was shown: enough for "renew" (offered with 3 days or less left).
+  const now = useNow(false);
   const title = listing.title ?? t('myListings.card.untitled');
   const dates: string[] = [];
   if (listing.status === 'expired' && listing.expiresAt !== null) {
@@ -124,6 +142,22 @@ export function ListingCard({
             </Text>
             <Text className="text-xs text-text-muted dark:text-text-muted-dark">{views}</Text>
           </View>
+          {openOffers > 0 ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityHint={t('myListings.card.offers_open')}
+              disabled={onOpenOffers === undefined}
+              onPress={onOpenOffers}
+              className="min-h-11 justify-center self-start active:opacity-70"
+              testID={`listing-offers-${listing.id}`}
+            >
+              <Text className="text-sm font-semibold text-primary dark:text-primary-dark">
+                {openOffers === 1
+                  ? t('myListings.card.offers_one')
+                  : t('myListings.card.offers', { count: openOffers })}
+              </Text>
+            </Pressable>
+          ) : null}
           <Text className="text-xs text-text-muted dark:text-text-muted-dark">
             {dates.join(' · ')}
           </Text>
@@ -136,8 +170,11 @@ export function ListingCard({
           })}
         </Text>
       ) : null}
+      {listing.status === 'sold' && relistable ? (
+        <Text className="text-sm text-text dark:text-text-dark">{t('listing.relist.hint')}</Text>
+      ) : null}
       <View className="flex-row flex-wrap gap-2">
-        {listingActions(listing).map((action) => {
+        {listingActions(listing, now, relistable).map((action) => {
           switch (action) {
             case 'view':
               return canView ? (
@@ -181,6 +218,17 @@ export function ListingCard({
                 <ActionButton
                   key={action}
                   label={t('myListings.action.renew')}
+                  disabled={busy}
+                  onPress={() => {
+                    onAction(action);
+                  }}
+                />
+              );
+            case 'relist':
+              return (
+                <ActionButton
+                  key={action}
+                  label={t('listing.relist')}
                   disabled={busy}
                   onPress={() => {
                     onAction(action);

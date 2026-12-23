@@ -1,6 +1,7 @@
-import { PlaceholderScreen } from '@/screens/placeholder-screen';
+import { openChat } from '@/lib/navigation';
+import { ChatsScreen } from '@/screens/chats-screen';
 
-// TODO(Step 14 – Chat): conversations.
+/** Chats tab: the user's chats as buyer and seller. */
 export default function ChatsRoute() {
-  return <PlaceholderScreen titleKey="tabs.chats" bodyKey="chats.placeholder" />;
+  return <ChatsScreen onOpenChat={openChat} />;
 }

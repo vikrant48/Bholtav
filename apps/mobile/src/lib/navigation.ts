@@ -9,6 +9,22 @@ export function openListing(listing: { id: string; title: string }): void {
   });
 }
 
+/** Opens a chat (`/chats/<conversation id>`). */
+export function openChat(conversationId: string): void {
+  router.push({ pathname: '/chats/[id]', params: { id: conversationId } });
+}
+
+/**
+ * Opens an order (`/orders/<id>`). With `pay`, the order screen starts the Secure Pay checkout
+ * at once (right after Buy now).
+ */
+export function openOrder(orderId: string, options: { pay?: boolean } = {}): void {
+  router.push({
+    pathname: '/orders/[id]',
+    params: options.pay === true ? { id: orderId, pay: '1' } : { id: orderId },
+  });
+}
+
 /** Opens the Search tab with these search parameters. */
 export function openSearch(params: Record<string, string>): void {
   router.navigate({ pathname: '/search', params });

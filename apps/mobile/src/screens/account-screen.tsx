@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { useApiErrorReader } from '@/lib/api-error';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useI18n } from '@/lib/i18n/i18n-context';
+import { usePushNotifications } from '@/lib/notifications/push-context';
 import { formatIndianMobile } from '@/lib/phone-format';
 import { useSaveLanguagePreference } from '@/lib/profile';
 import { useUnreadCount } from '@/lib/saved/queries';
@@ -15,27 +16,36 @@ import { useUnreadCount } from '@/lib/saved/queries';
 type Busy = 'sign-out' | 'sign-out-everywhere' | 'delete' | null;
 
 /**
- * Profile tab: who is signed in, profile edit, My listings, favourites, saved searches, alerts,
- * recently viewed, language, sign-out and account deletion.
+ * Profile tab: who is signed in, profile edit, My listings, My orders, Secure Pay setup,
+ * favourites, saved searches, alerts, recently viewed, notification settings, language, sign-out
+ * and account deletion.
  */
 export function AccountScreen({
   onEditProfile,
   onMyListings,
+  onMyOrders,
+  onPayout,
   onFavorites,
   onSavedSearches,
   onAlerts,
   onRecentlyViewed,
+  onNotificationSettings,
 }: {
   onEditProfile: () => void;
   onMyListings?: () => void;
+  onMyOrders?: () => void;
+  /** Secure Pay setup (seller KYC). */
+  onPayout?: () => void;
   onFavorites?: () => void;
   onSavedSearches?: () => void;
   onAlerts?: () => void;
   onRecentlyViewed?: () => void;
+  onNotificationSettings?: () => void;
 }) {
   const unread = useUnreadCount();
   const { t, language, setLanguage } = useI18n();
   const { user, signOut, signOutEverywhere, deleteAccount } = useAuth();
+  const push = usePushNotifications();
   const readError = useApiErrorReader();
   const saveLanguagePreference = useSaveLanguagePreference();
   const [busy, setBusy] = useState<Busy>(null);
@@ -97,6 +107,12 @@ export function AccountScreen({
       {onMyListings === undefined ? null : (
         <Button label={t('myListings.title')} variant="secondary" onPress={onMyListings} />
       )}
+      {onMyOrders === undefined ? null : (
+        <Button label={t('orders.link')} variant="secondary" onPress={onMyOrders} />
+      )}
+      {onPayout === undefined ? null : (
+        <Button label={t('payout.link')} variant="secondary" onPress={onPayout} />
+      )}
       {onFavorites === undefined ? null : (
         <Button label={t('nav.favorites')} variant="secondary" onPress={onFavorites} />
       )}
@@ -117,6 +133,13 @@ export function AccountScreen({
       {onRecentlyViewed === undefined ? null : (
         <Button label={t('nav.recently_viewed')} variant="secondary" onPress={onRecentlyViewed} />
       )}
+      {onNotificationSettings === undefined ? null : (
+        <Button
+          label={t('settings.notifications.link')}
+          variant="secondary"
+          onPress={onNotificationSettings}
+        />
+      )}
 
       <LanguageSelector
         label={t('account.language')}
@@ -134,7 +157,11 @@ export function AccountScreen({
           loading={busy === 'sign-out'}
           disabled={busy !== null}
           onPress={() => {
-            void run('sign-out', signOut);
+            // The server also clears the push token when the session ends; this is best effort.
+            void run('sign-out', async () => {
+              await push.unregister();
+              await signOut();
+            });
           }}
         />
         <Button

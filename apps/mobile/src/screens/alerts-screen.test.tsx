@@ -5,17 +5,20 @@ import { fakeApi, type FakeRoute, testSession } from '@/test-utils/fake-api';
 import { createTestServices, renderApp } from '@/test-utils/render-app';
 import {
   newMatchesAlert,
+  offerReceivedAlert,
   priceDropAlert,
   profile,
   savedListing,
   savedSearch,
 } from '@/test-utils/saved-fixtures';
+import { uuid } from '@/test-utils/sell-fixtures';
 import { AlertsScreen } from './alerts-screen';
 
 const SEARCH = savedSearch(1, { name: 'Phones' });
 const LISTING = savedListing(1, { title: 'iPhone 13' });
 const MATCHES = newMatchesAlert(1, SEARCH, 3);
 const DROP = priceDropAlert(1, LISTING);
+const OFFER = offerReceivedAlert(1, LISTING);
 
 async function renderAlerts(options: {
   items?: Notification[];
@@ -39,10 +42,18 @@ async function renderAlerts(options: {
   await services.manager.setSession(testSession());
   const onOpenSearch = jest.fn<(params: Record<string, string>) => void>();
   const onOpenListing = jest.fn<(listing: { id: string; title: string }) => void>();
-  await renderApp(<AlertsScreen onOpenSearch={onOpenSearch} onOpenListing={onOpenListing} />, {
-    services,
-  });
-  return { api, onOpenSearch, onOpenListing };
+  const onOpenChat = jest.fn<(conversationId: string) => void>();
+  const onOpenOrder = jest.fn<(orderId: string) => void>();
+  await renderApp(
+    <AlertsScreen
+      onOpenSearch={onOpenSearch}
+      onOpenListing={onOpenListing}
+      onOpenChat={onOpenChat}
+      onOpenOrder={onOpenOrder}
+    />,
+    { services },
+  );
+  return { api, onOpenSearch, onOpenListing, onOpenChat, onOpenOrder };
 }
 
 describe('AlertsScreen', () => {
@@ -69,6 +80,15 @@ describe('AlertsScreen', () => {
     const { onOpenListing } = await renderAlerts({});
     await fireEvent.press(await screen.findByRole('link', { name: /iPhone 13 is now/ }));
     expect(onOpenListing).toHaveBeenCalledWith({ id: LISTING.id, title: 'iPhone 13' });
+  });
+
+  it('renders an offer alert and opens its chat', async () => {
+    const { api, onOpenChat } = await renderAlerts({ items: [OFFER], unreadCount: 1 });
+    await fireEvent.press(
+      await screen.findByRole('link', { name: /New offer on iPhone 13: ₹20,000 – ₹25,000/ }),
+    );
+    expect(onOpenChat).toHaveBeenCalledWith(uuid(861));
+    expect(api.calls('POST /v1/me/notifications/read')[0]?.body).toEqual({ ids: [OFFER.id] });
   });
 
   it('marks all as read', async () => {

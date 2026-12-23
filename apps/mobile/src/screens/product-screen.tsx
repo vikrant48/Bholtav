@@ -1,5 +1,10 @@
 import type { PublicListing } from '@bholtav/api-client';
-import { listingIdFromSlug, type ListingSpec, listingSpecs } from '@bholtav/validation';
+import {
+  type ListingOfferState,
+  listingIdFromSlug,
+  type ListingSpec,
+  listingSpecs,
+} from '@bholtav/validation';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +15,8 @@ import { PhotoGallery } from '@/components/buy/photo-gallery';
 import { SellerCard } from '@/components/buy/seller-card';
 import { CenteredMessage } from '@/components/centered-message';
 import { Notice } from '@/components/notice';
+import { RangeSheet } from '@/components/offers/range-sheet';
+import { type OpenOrder, usePurchaseFlow } from '@/components/orders/purchase-flow';
 import { ApiRequestError, useApiErrorReader } from '@/lib/api-error';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useBuyerLocation } from '@/lib/buy/buyer-location';
@@ -22,7 +29,17 @@ import {
   shareListing,
 } from '@/lib/buy/product-actions';
 import { usePublicListing } from '@/lib/buy/queries';
+import { useStartConversation } from '@/lib/chat/queries';
+import type { AppMessageKey } from '@/lib/i18n/catalogs';
 import { useI18n } from '@/lib/i18n/i18n-context';
+import { deadlineText, timeLeftText } from '@/lib/offers/format';
+import {
+  useListingOfferState,
+  useMarketplaceSettings,
+  useStartNegotiation,
+} from '@/lib/offers/queries';
+import { useNow } from '@/lib/offers/use-now';
+import { usePurchaseOptions } from '@/lib/orders/queries';
 import { useFavoriteStatus, useRecordView, useToggleFavorite } from '@/lib/saved/queries';
 import { formatPrice, localized } from '@/lib/sell/format';
 import { useCategoryDetail } from '@/lib/sell/queries';
@@ -112,31 +129,40 @@ function ActionBar({
   listing,
   viewerId,
   saved,
+  offer,
+  reservedForYou,
   onAction,
   onManageListing,
 }: {
   listing: PublicListing;
   viewerId: string | null;
+  /** The listing is reserved for the viewer: Buy now becomes "Complete purchase". */
+  reservedForYou: boolean;
   /** The viewer has this listing in their favourites. */
   saved: boolean;
+  /** Offer state for the viewer: the status lines and the Make offer button. */
+  offer: OfferBarState;
   onAction: (action: ProductAction) => void;
   onManageListing: () => void;
 }) {
   const { t } = useI18n();
-  const state = productActionState(listing, viewerId);
+  const state = productActionState(listing, viewerId, reservedForYou);
+  const noticeLines = offer.noticeLines ?? (state.notice === null ? [] : [t(state.notice)]);
   return (
     <View
       testID="product-actions"
       className="gap-2 border-t border-border bg-surface px-4 pb-2 pt-3 dark:border-border-dark dark:bg-surface-dark"
     >
-      {state.notice === null ? null : (
+      {noticeLines.map((line, index) => (
         <Text
+          key={line}
           accessibilityLiveRegion="polite"
+          testID={index === 0 ? 'product-status-notice' : undefined}
           className="text-center text-sm font-medium text-text dark:text-text-dark"
         >
-          {t(state.notice)}
+          {line}
         </Text>
-      )}
+      ))}
       {state.own ? (
         <Button label={t('product.own_listing.manage')} onPress={onManageListing} />
       ) : (
@@ -144,9 +170,15 @@ function ActionBar({
           {state.primary.map(({ action, enabled }) => (
             <View key={action} className="flex-1">
               <Button
-                label={t(ACTION_LABEL[action])}
+                label={
+                  action === 'make_offer'
+                    ? t(offer.label)
+                    : reservedForYou
+                      ? t('buy.complete_purchase')
+                      : t(ACTION_LABEL[action])
+                }
                 variant={action === 'make_offer' ? 'secondary' : 'primary'}
-                disabled={!enabled}
+                disabled={!enabled || (action === 'make_offer' && !offer.enabled)}
                 onPress={() => {
                   onAction(action);
                 }}
@@ -170,6 +202,42 @@ function ActionBar({
       </View>
     </View>
   );
+}
+
+/** What the action bar shows about offers (from GET /v1/listings/{id}/offer-state). */
+interface OfferBarState {
+  /** Replaces the status notice (reservation texts); null keeps the listing's own notice. */
+  noticeLines: string[] | null;
+  /** "Make an offer", or "View offer" while the viewer has an open negotiation. */
+  label: AppMessageKey;
+  enabled: boolean;
+}
+
+/** The reservation lines and the Make offer button, for the viewer's offer state. */
+function useOfferBarState(state: ListingOfferState | undefined): OfferBarState {
+  const { t, language } = useI18n();
+  const reservedUntil = state?.reservedForYou === true ? state.reservationExpiresAt : null;
+  const now = useNow(reservedUntil !== null);
+  if (state === undefined)
+    return { noticeLines: null, label: 'product.action.make_offer', enabled: true };
+  const label = state.openNegotiation === null ? 'product.action.make_offer' : 'offer.view';
+  if (reservedUntil !== null) {
+    return {
+      noticeLines: [
+        t('offer.reserved.for_you', { time: deadlineText(reservedUntil, language) }),
+        t('offer.reserved.time_left', { time: timeLeftText(reservedUntil, now, t) }),
+        t('offer.reserved.buy_now_soon'),
+      ],
+      label,
+      // The reserved buyer already has the deal; it continues in the chat.
+      enabled: false,
+    };
+  }
+  return {
+    noticeLines: state.isReserved ? [t('offer.reserved.for_other')] : null,
+    label,
+    enabled: true,
+  };
 }
 
 function ProductDetails({ listing }: { listing: PublicListing }) {
@@ -263,9 +331,12 @@ function ProductDetails({ listing }: { listing: PublicListing }) {
 
 /**
  * The product page (`/item/<slug>-<id>`): photos, video, price, details, approximate area and
- * the seller, with the buyer actions in a bar at the bottom. Make offer, Buy now, Chat and
- * Report arrive in later steps (they show "coming soon"); Save and Share work now. Opening the
- * page records a view in the signed-in buyer's "Recently viewed".
+ * the seller, with the buyer actions in a bar at the bottom. Make offer opens the offer form (a
+ * price range checked with the bargaining rules) and then the chat, or "View offer" opens the chat
+ * of the open negotiation; the cooldown and limits are explained. Buy now (or "Complete purchase"
+ * for the reserved buyer) opens the method sheet: meet in person or Secure Pay (Step 17). Chat,
+ * Save and Share work; Report arrives in a later step ("coming soon"). Opening the page records a
+ * view in the signed-in buyer's "Recently viewed".
  */
 export function ProductScreen({
   segment,
@@ -273,6 +344,9 @@ export function ProductScreen({
   onBack,
   onManageListing,
   onSignIn,
+  onOpenChat,
+  onOpenOrder,
+  newKey,
 }: {
   /** The route segment: `<slug>-<id>` or a bare listing ID. */
   segment: string | undefined;
@@ -283,8 +357,14 @@ export function ProductScreen({
   onManageListing: () => void;
   /** A signed-out viewer used an action that needs an account. */
   onSignIn: () => void;
+  /** Opens a chat (after Chat started or reopened it, or after an offer). */
+  onOpenChat: (conversationId: string) => void;
+  /** Opens an order (after Buy now, or the viewer's open order on this listing). */
+  onOpenOrder: OpenOrder;
+  /** A new unique key (UUID) per offer or order: its `Idempotency-Key`. */
+  newKey: () => string;
 }) {
-  const { t, language } = useI18n();
+  const { t, language, translateCode } = useI18n();
   const readError = useApiErrorReader();
   const { status, user } = useAuth();
   const { location } = useBuyerLocation();
@@ -295,6 +375,21 @@ export function ProductScreen({
     listing.data === undefined ? null : { id: listing.data.id, sellerId: listing.data.seller.id },
   );
   const [notice, setNotice] = useState<string | null>(null);
+  const [offerSheet, setOfferSheet] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
+  const viewerId = user?.id ?? null;
+  const takesOffers =
+    listing.data !== undefined &&
+    listing.data.seller.id !== viewerId &&
+    (listing.data.status === 'active' || listing.data.status === 'reserved');
+  const offerState = useListingOfferState(id, takesOffers);
+  const offerBar = useOfferBarState(takesOffers ? offerState.data : undefined);
+  const settings = useMarketplaceSettings();
+  const startNegotiation = useStartNegotiation(id ?? '', newKey);
+  const purchaseOptions = usePurchaseOptions(id, takesOffers);
+  const purchase = usePurchaseFlow({ newKey, onOpenOrder });
+  const reservedForYou =
+    purchaseOptions.data?.reservedForYou ?? offerState.data?.reservedForYou ?? false;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -311,6 +406,8 @@ export function ProductScreen({
       setNotice(null);
     }, NOTICE_MS);
   };
+
+  const startChat = useStartConversation();
 
   const toggleFavorite = useToggleFavorite({
     onError: (error) => {
@@ -361,6 +458,41 @@ export function ProductScreen({
     }
   };
 
+  const makeOffer = () => {
+    const state = offerState.data;
+    if (state === undefined) {
+      showNotice(offerState.isError ? readError(offerState.error).message : t('common.loading'));
+      if (offerState.isError) void offerState.refetch();
+      return;
+    }
+    if (state.openNegotiation !== null) {
+      onOpenChat(state.openNegotiation.conversationId);
+      return;
+    }
+    if (!state.canStart) {
+      const reason = translateCode(state.reason ?? 'offer.not_allowed');
+      showNotice(
+        state.retryAt === null
+          ? reason
+          : `${reason} ${t('offer.retry_at', { time: deadlineText(state.retryAt, language) })}`,
+      );
+      return;
+    }
+    if (settings.data === undefined) {
+      showNotice(settings.isError ? readError(settings.error).message : t('common.loading'));
+      if (settings.isError) void settings.refetch();
+      return;
+    }
+    setNotice(null);
+    setOfferError(null);
+    setOfferSheet(true);
+  };
+
+  const closeOfferSheet = () => {
+    setOfferSheet(false);
+    setOfferError(null);
+  };
+
   const onAction = (action: ProductAction) => {
     if (action === 'share') {
       void share();
@@ -385,18 +517,40 @@ export function ProductScreen({
       );
       return;
     }
-    switch (action) {
-      // TODO(Step 15): open the offer sheet (price range, bargaining rules from decisions §8.4).
-      case 'make_offer':
-      // TODO(Step 17): start the purchase at the asking price (reserved buyer included).
-      case 'buy_now':
-      // TODO(Step 14): open the chat with the seller about this listing.
-      case 'chat':
-      // TODO(Step 19): report the listing (reasons, abuse handling).
-      case 'report':
-        showNotice(t('product.action.coming_soon'));
-        return;
+    if (action === 'chat') {
+      if (startChat.isPending) return;
+      showNotice(t('chat.starting'));
+      startChat.mutate(data.id, {
+        onSuccess: (conversation) => {
+          setNotice(null);
+          onOpenChat(conversation.id);
+        },
+        onError: (error) => {
+          showNotice(readError(error).message);
+        },
+      });
+      return;
     }
+    if (action === 'make_offer') {
+      makeOffer();
+      return;
+    }
+    if (action === 'buy_now') {
+      const options = purchaseOptions.data;
+      if (options === undefined) {
+        showNotice(
+          purchaseOptions.isError ? readError(purchaseOptions.error).message : t('common.loading'),
+        );
+        if (purchaseOptions.isError) void purchaseOptions.refetch();
+        return;
+      }
+      setNotice(null);
+      const reason = purchase.start(data.id, options);
+      if (reason !== null) showNotice(reason);
+      return;
+    }
+    // TODO(Step 19): report the listing (reasons, abuse handling).
+    showNotice(t('product.action.coming_soon'));
   };
 
   return (
@@ -418,11 +572,41 @@ export function ProductScreen({
       )}
       <ActionBar
         listing={data}
-        viewerId={user?.id ?? null}
+        viewerId={viewerId}
         saved={savedIds.has(data.id)}
+        offer={offerBar}
+        reservedForYou={reservedForYou}
         onAction={onAction}
         onManageListing={onManageListing}
       />
+      {offerSheet && offerState.data !== undefined && settings.data !== undefined ? (
+        <RangeSheet
+          title={t('offer.make.title')}
+          submitLabel={t('offer.make.send')}
+          askingPaise={offerState.data.askingPaise}
+          settings={settings.data}
+          dealAccepted={false}
+          backup={offerState.data.isReserved}
+          showRoundsNote
+          submitting={startNegotiation.isPending}
+          error={offerError}
+          onSubmit={(body) => {
+            setOfferError(null);
+            startNegotiation.mutate(body, {
+              onSuccess: (negotiation) => {
+                closeOfferSheet();
+                showNotice(t('offer.make.sent'));
+                onOpenChat(negotiation.conversationId);
+              },
+              onError: (error) => {
+                setOfferError(readError(error).message);
+              },
+            });
+          }}
+          onClose={closeOfferSheet}
+        />
+      ) : null}
+      {purchase.sheet}
     </SafeAreaView>
   );
 }

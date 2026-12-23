@@ -65,7 +65,12 @@ function RootNavigator() {
         <Stack.Screen name="favorites" />
         <Stack.Screen name="saved-searches" />
         <Stack.Screen name="alerts" />
+        <Stack.Screen name="notification-settings" />
         <Stack.Screen name="recently-viewed" />
+        <Stack.Screen name="chats/[id]" />
+        <Stack.Screen name="orders/index" />
+        <Stack.Screen name="orders/[id]" />
+        <Stack.Screen name="payout" />
       </Stack.Protected>
     </Stack>
   );

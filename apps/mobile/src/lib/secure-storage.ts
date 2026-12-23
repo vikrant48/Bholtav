@@ -15,6 +15,8 @@ export const StorageKey = {
   Language: 'bholtav.language',
   /** Where the buyer browses from: a chosen city or the current location rounded to ~1 km. */
   BuyerLocation: 'bholtav.buyer_location',
+  /** The notification permission explainer was shown once (Step 16). */
+  PushPromptSeen: 'bholtav.push_prompt_seen',
 } as const;
 
 /**

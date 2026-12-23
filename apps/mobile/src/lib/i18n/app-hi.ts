@@ -36,4 +36,16 @@ export const appHi: Readonly<Record<AppOnlyMessageKey, string>> = {
   'product.map_label': 'अनुमानित इलाक़े का नक्शा',
   'product.video.label': 'सामान का वीडियो',
   'product.seller.avatar': '{{name}} की प्रोफ़ाइल फ़ोटो',
+  'chat.message.discard': 'हटाएँ',
+  'chat.composer.count': '{{max}} में से {{count}} अक्षर',
+  'chat.row.label': '{{listing}} के बारे में {{name}}। {{message}}। {{time}}',
+  'chat.photo.viewer': 'फ़ोटो, पूरे साइज़ में',
+  'offer.time.hours_minutes': '{{hours}} घंटे {{minutes}} मिनट',
+  'offer.time.minutes': '{{minutes}} मिनट',
+  'offer.time.under_minute': 'एक मिनट से कम',
+  'offer.reserved.time_left': '{{time}} बाकी',
+  'offer.card.label': 'ऑफ़र, राउंड {{round}}',
+  'myListings.card.offers_open': 'चैट में ऑफ़र देखें',
+  'settings.notifications.quiet_hours.use_phone_timezone':
+    'इस फ़ोन का टाइम ज़ोन इस्तेमाल करें ({{zone}})',
 };

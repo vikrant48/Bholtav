@@ -43,7 +43,13 @@
         }
       ],
       "expo-apple-authentication",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-notifications",
+        {
+          "color": "#208AEF"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

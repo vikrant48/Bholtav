@@ -98,3 +98,22 @@ export function priceDropAlert(n: number, listing: SavedListing): Notification {
     },
   };
 }
+
+/** An `offer.received` alert to the seller, with the buyer's range. */
+export function offerReceivedAlert(n: number, listing: SavedListing): Notification {
+  return {
+    id: uuid(990 + n),
+    readAt: null,
+    createdAt: '2026-12-20T09:45:00.000Z',
+    type: 'offer.received',
+    data: {
+      negotiationId: uuid(880 + n),
+      conversationId: uuid(860 + n),
+      listingId: listing.id,
+      listingTitle: listing.title,
+      role: 'seller',
+      minPaise: 2_000_000,
+      maxPaise: 2_500_000,
+    },
+  };
+}

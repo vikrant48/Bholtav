@@ -27,13 +27,15 @@ export interface ProductActionState {
 /**
  * Which product page buttons show and work (brief §2 and decisions §8.4):
  * - own listing: only Share, with "This is your listing" and a link to My listings;
- * - reserved: Buy now is off (the reserved buyer completes the purchase from the deal itself),
+ * - reserved: Buy now is off for everyone except the reserved buyer (it completes their purchase);
  *   offers stay possible as backup offers;
  * - sold: Make offer, Buy now and Chat are off.
  */
 export function productActionState(
   listing: Pick<PublicListing, 'status' | 'seller'>,
   viewerId: string | null,
+  /** The listing is reserved for the viewer (from GET /v1/listings/{id}/purchase-options). */
+  reservedForYou = false,
 ): ProductActionState {
   if (viewerId !== null && listing.seller.id === viewerId) {
     return {
@@ -50,8 +52,7 @@ export function productActionState(
     notice: sold ? 'product.sold' : reserved ? 'product.reserved' : null,
     primary: [
       { action: 'make_offer', enabled: !sold },
-      // TODO(Step 17): enable Buy now for the reserved buyer once reservations know the buyer.
-      { action: 'buy_now', enabled: !sold && !reserved },
+      { action: 'buy_now', enabled: !sold && (!reserved || reservedForYou) },
     ],
     secondary: [
       { action: 'chat', enabled: !sold },

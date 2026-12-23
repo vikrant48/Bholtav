@@ -51,17 +51,24 @@ function AlertRow({ notification, onPress }: { notification: Notification; onPre
 }
 
 /**
- * Alerts: in-app notifications about new items for saved searches and price drops on saved
- * items, newest first. Tapping one marks it read and opens the saved search or the item.
- * TODO(Step 16): the same alerts also arrive as push notifications.
+ * Alerts (the notification center): new items for saved searches, price drops on saved items,
+ * offer updates and order updates (Step 17), newest first. Tapping one marks it read and opens
+ * the saved search, the item, the chat with the offer or the order. The same alerts also arrive as push
+ * notifications (Step 16, per the user's settings); chat messages are push only and never listed
+ * here. The unread count updates live through the realtime connection.
  */
 export function AlertsScreen({
   onOpenSearch,
   onOpenListing,
+  onOpenChat,
+  onOpenOrder,
   onBack,
 }: {
   onOpenSearch: (params: Record<string, string>) => void;
   onOpenListing: (listing: { id: string; title: string }) => void;
+  onOpenChat: (conversationId: string) => void;
+  /** Opens an order (order updates). */
+  onOpenOrder: (orderId: string) => void;
   onBack?: () => void;
 }) {
   const { t, translateCode } = useI18n();
@@ -81,6 +88,14 @@ export function AlertsScreen({
     const target = alertTarget(notification);
     if (target.kind === 'listing') {
       onOpenListing({ id: target.listingId, title: target.title });
+      return;
+    }
+    if (target.kind === 'chat') {
+      onOpenChat(target.conversationId);
+      return;
+    }
+    if (target.kind === 'order') {
+      onOpenOrder(target.orderId);
       return;
     }
     const search = savedSearches.data?.items.find((item) => item.id === target.savedSearchId);

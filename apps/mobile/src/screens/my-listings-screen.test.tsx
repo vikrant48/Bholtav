@@ -4,6 +4,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 import { fakeApi, type FakeRoute, testSession } from '@/test-utils/fake-api';
 import { createTestServices, renderApp } from '@/test-utils/render-app';
+import { negotiation } from '@/test-utils/offer-fixtures';
 import { completeListing, listingSummary, uuid } from '@/test-utils/sell-fixtures';
 import { MyListingsScreen } from './my-listings-screen';
 
@@ -43,8 +44,12 @@ async function renderList(routes: Record<string, FakeRoute>) {
   await services.manager.setSession(testSession());
   const onOpen = jest.fn<(id: string) => void>();
   const onSell = jest.fn<() => void>();
-  await renderApp(<MyListingsScreen onOpen={onOpen} onSell={onSell} />, { services });
-  return { api, onOpen, onSell };
+  const onOpenOffers = jest.fn<() => void>();
+  await renderApp(
+    <MyListingsScreen onOpen={onOpen} onSell={onSell} onOpenOffers={onOpenOffers} />,
+    { services },
+  );
+  return { api, onOpen, onSell, onOpenOffers };
 }
 
 /** Presses the destructive button of the last Alert. */
@@ -73,6 +78,30 @@ describe('MyListingsScreen', () => {
     expect(screen.getByRole('button', { name: 'Delete draft' })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Continue' })).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+  });
+
+  it('shows the open offers per listing and links them to the chats', async () => {
+    const reserved = listingSummary({ id: uuid(14), status: 'reserved', title: 'Sofa' });
+    const { api, onOpenOffers } = await renderList({
+      'GET /v1/me/listings': listRoute({ all: [[ACTIVE, reserved]] }),
+      'GET /v1/me/negotiations': () =>
+        Response.json({
+          items: [
+            negotiation(uuid(801), ACTIVE.id, { id: uuid(1601) }),
+            negotiation(uuid(802), ACTIVE.id, { id: uuid(1602), status: 'awaiting_buyer' }),
+            negotiation(uuid(803), reserved.id, { id: uuid(1603), isBackup: true }),
+          ],
+          nextCursor: null,
+        }),
+    });
+    expect(await screen.findByText('2 open offers')).toBeTruthy();
+    expect(screen.getByText('1 open offer')).toBeTruthy();
+    const query = api.calls('GET /v1/me/negotiations')[0];
+    expect(query).toBeDefined();
+    await fireEvent.press(screen.getByText('2 open offers'));
+    expect(onOpenOffers).toHaveBeenCalled();
+    // A reserved listing can be marked sold (deal completed in person).
+    expect(screen.getAllByRole('button', { name: 'Mark as sold' })).toHaveLength(2);
   });
 
   it('filters by status with the tabs', async () => {

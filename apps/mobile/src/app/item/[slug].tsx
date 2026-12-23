@@ -1,5 +1,7 @@
+import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { env } from '@/lib/env';
+import { openChat, openOrder } from '@/lib/navigation';
 import { ProductScreen } from '@/screens/product-screen';
 
 /**
@@ -24,6 +26,9 @@ export default function ProductRoute() {
       onSignIn={() => {
         router.push('/login');
       }}
+      onOpenChat={openChat}
+      onOpenOrder={openOrder}
+      newKey={Crypto.randomUUID}
     />
   );
 }

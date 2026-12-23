@@ -248,17 +248,21 @@ export function useNotificationPages() {
 }
 
 /**
- * The number of unread alerts, asked for again every minute while shown (no websockets).
- * TODO(Step 16): push notifications update this too.
+ * The number of unread alerts. Updated live by `notification:created` on the realtime connection
+ * (Step 16); also asked for again every minute while shown (`poll`), in case the connection is
+ * down. `enabled: false` skips the request (the count is then 0 until another screen loads it).
  */
-export function useUnreadCount(): number {
+export function useUnreadCount({
+  poll = true,
+  enabled = true,
+}: { poll?: boolean; enabled?: boolean } = {}): number {
   const { manager } = useServices();
   const count = useQuery({
     queryKey: savedKeys.unreadCount,
     queryFn: (): Promise<UnreadCount> =>
       unwrap(notificationsUnreadCount({ client: manager.client })),
-    enabled: useSignedIn(),
-    refetchInterval: UNREAD_POLL_MS,
+    enabled: useSignedIn() && enabled,
+    refetchInterval: poll ? UNREAD_POLL_MS : false,
     refetchIntervalInBackground: false,
   });
   return count.data?.unreadCount ?? 0;

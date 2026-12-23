@@ -10,6 +10,12 @@ export default function ProfileRoute() {
       onMyListings={() => {
         router.push('/my-listings');
       }}
+      onMyOrders={() => {
+        router.push('/orders');
+      }}
+      onPayout={() => {
+        router.push('/payout');
+      }}
       onFavorites={() => {
         router.push('/favorites');
       }}
@@ -21,6 +27,9 @@ export default function ProfileRoute() {
       }}
       onRecentlyViewed={() => {
         router.push('/recently-viewed');
+      }}
+      onNotificationSettings={() => {
+        router.push('/notification-settings');
       }}
     />
   );

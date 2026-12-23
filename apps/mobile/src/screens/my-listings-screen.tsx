@@ -18,6 +18,8 @@ import { type ListingAction, ListingCard } from '@/components/sell/listing-card'
 import { useApiErrorReader } from '@/lib/api-error';
 import type { AppMessageKey } from '@/lib/i18n/catalogs';
 import { useI18n } from '@/lib/i18n/i18n-context';
+import { offerKeys, useOpenOfferCounts } from '@/lib/offers/queries';
+import { orderKeys, relistListing, useRelistableListingIds } from '@/lib/orders/queries';
 import {
   deleteListing,
   listingKeys,
@@ -34,6 +36,7 @@ type ServerAction = Exclude<ListingAction, 'open' | 'view'>;
 const SUCCESS: Record<ServerAction, AppMessageKey> = {
   mark_sold: 'myListings.success.marked_sold',
   renew: 'myListings.success.renewed',
+  relist: 'listing.relisted',
   delete: 'myListings.success.removed',
 };
 
@@ -85,13 +88,17 @@ function StatusTabs({
   );
 }
 
-/** "My listings": the seller's listings by status, with Continue/Edit, sold, renew and delete. */
+/**
+ * "My listings": the seller's listings by status, with Continue/Edit, sold, renew, relist (sold,
+ * buyer refunded) and delete, and the number of open offers per listing (linking to the chats).
+ */
 export function MyListingsScreen({
   initialTab = 'all',
   onOpen,
   onView,
   onSell,
   onBack,
+  onOpenOffers,
 }: {
   initialTab?: MyListingsTab;
   /** Opens the wizard for a listing (continue a draft or edit). */
@@ -100,6 +107,8 @@ export function MyListingsScreen({
   onView?: (listing: MyListingSummary) => void;
   onSell: () => void;
   onBack?: () => void;
+  /** Opens the chats (offers are answered there). */
+  onOpenOffers?: () => void;
 }) {
   const { t } = useI18n();
   const { manager } = useServices();
@@ -108,11 +117,14 @@ export function MyListingsScreen({
   const [tab, setTab] = useState<MyListingsTab>(initialTab);
   const [notice, setNotice] = useState<{ tone: NoticeTone; message: string } | null>(null);
   const pages = useMyListingsPages(tab);
+  const offerCounts = useOpenOfferCounts(true);
+  const relistable = useRelistableListingIds(tab === 'all' || tab === 'sold');
 
   const action = useMutation({
     mutationFn: async ({ kind, id }: { kind: ServerAction; id: string; draft: boolean }) => {
       if (kind === 'mark_sold') await markListingSold(manager.client, id);
       else if (kind === 'renew') await renewListing(manager.client, id);
+      else if (kind === 'relist') await relistListing(manager.client, id);
       else await deleteListing(manager.client, id);
     },
     onMutate: () => {
@@ -125,6 +137,8 @@ export function MyListingsScreen({
       });
       void queryClient.invalidateQueries({ queryKey: listingKeys.lists });
       void queryClient.invalidateQueries({ queryKey: listingKeys.detail(id) });
+      void queryClient.invalidateQueries({ queryKey: offerKeys.openCounts });
+      if (kind === 'relist') void queryClient.invalidateQueries({ queryKey: orderKeys.relistable });
     },
     onError: (error) => {
       setNotice({ tone: 'error', message: readError(error).message });
@@ -149,6 +163,17 @@ export function MyListingsScreen({
         return;
       case 'renew':
         action.mutate({ kind, id: listing.id, draft });
+        return;
+      case 'relist':
+        Alert.alert(t('listing.relist.confirm'), undefined, [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('listing.relist'),
+            onPress: () => {
+              action.mutate({ kind, id: listing.id, draft });
+            },
+          },
+        ]);
         return;
       case 'mark_sold':
         confirm(
@@ -209,6 +234,9 @@ export function MyListingsScreen({
             listing={item}
             busy={busyId === item.id}
             canView={onView !== undefined}
+            openOffers={offerCounts.data?.get(item.id) ?? 0}
+            relistable={relistable.data?.has(item.id) ?? false}
+            {...(onOpenOffers === undefined ? {} : { onOpenOffers })}
             onAction={(kind) => {
               onAction(item, kind);
             }}

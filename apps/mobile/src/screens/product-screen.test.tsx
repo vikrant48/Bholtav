@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type { MyProfile, PublicListing } from '@bholtav/api-client';
 import { findCity } from '@bholtav/validation';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import type { LocationChoice } from '@/lib/buy/buyer-location';
 import { PUBLIC_LISTING_ID, publicListing, SELLER_ID } from '@/test-utils/buy-fixtures';
+import { conversation } from '@/test-utils/chat-fixtures';
 import { apiError, fakeApi, type FakeRoute, testSession } from '@/test-utils/fake-api';
+import { negotiation, offerState, SETTINGS } from '@/test-utils/offer-fixtures';
+import { ORDER_ID, order, purchaseOptions } from '@/test-utils/order-fixtures';
 import { createTestServices, renderApp } from '@/test-utils/render-app';
 import { CATEGORY_ID, categoryDetail } from '@/test-utils/sell-fixtures';
 import { ProductScreen, productIdFromSegment } from './product-screen';
@@ -18,6 +21,7 @@ jest.mock('react-native-maps', () => ({
 jest.mock('expo-video', () => ({ useVideoPlayer: jest.fn(), VideoView: () => null }));
 
 const SITE_URL = 'https://bholtav.test';
+const uuidConversation = conversation(1).id;
 const SEGMENT = `iphone-13-128-gb-${PUBLIC_LISTING_ID}`;
 
 const profile: MyProfile = {
@@ -41,6 +45,10 @@ async function renderProduct(options: {
   const api = fakeApi({
     'GET /v1/me/profile': () => Response.json(profile),
     [`GET /v1/categories/${CATEGORY_ID}`]: () => Response.json(categoryDetail),
+    'GET /v1/settings/marketplace': () => Response.json(SETTINGS),
+    [`GET /v1/listings/${PUBLIC_LISTING_ID}/offer-state`]: () => Response.json(offerState()),
+    [`GET /v1/listings/${PUBLIC_LISTING_ID}/purchase-options`]: () =>
+      Response.json(purchaseOptions()),
     [`GET /v1/listings/${PUBLIC_LISTING_ID}`]:
       options.route ??
       ((_body, request) => {
@@ -57,9 +65,21 @@ async function renderProduct(options: {
     onBack: jest.fn<() => void>(),
     onManageListing: jest.fn<() => void>(),
     onSignIn: jest.fn<() => void>(),
+    onOpenChat: jest.fn<(conversationId: string) => void>(),
+    onOpenOrder: jest.fn<(orderId: string, options?: { pay?: boolean }) => void>(),
+  };
+  let keyCount = 0;
+  const newKey = () => {
+    keyCount += 1;
+    return `offer-key-${String(keyCount)}`;
   };
   await renderApp(
-    <ProductScreen segment={options.segment ?? SEGMENT} siteUrl={SITE_URL} {...callbacks} />,
+    <ProductScreen
+      segment={options.segment ?? SEGMENT}
+      siteUrl={SITE_URL}
+      newKey={newKey}
+      {...callbacks}
+    />,
     {
       services,
       ...(options.buyerLocation === undefined ? {} : { buyerLocation: options.buyerLocation }),
@@ -105,13 +125,255 @@ describe('ProductScreen', () => {
 
   it('shows "coming soon" for actions that arrive in later steps', async () => {
     await renderProduct({});
-    await fireEvent.press(await screen.findByRole('button', { name: 'Make an offer' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Report' }));
     expect(
       screen.getByText('Coming soon. This will be available in an upcoming update.'),
     ).toBeTruthy();
-    for (const name of ['Buy now', 'Chat', 'Report']) {
+    for (const name of ['Make an offer', 'Chat', 'Buy now']) {
       expect(screen.getByRole('button', { name })).toBeEnabled();
     }
+  });
+
+  describe('Buy now', () => {
+    async function openBuySheet() {
+      const button = await screen.findByRole('button', { name: 'Buy now' });
+      await waitFor(async () => {
+        await fireEvent.press(button);
+        expect(screen.getByTestId('buy-sheet')).toBeTruthy();
+      });
+      return within(screen.getByTestId('buy-sheet'));
+    }
+
+    it('shows the Secure Pay fee breakdown and opens the new order to pay', async () => {
+      const { api, onOpenOrder } = await renderProduct({
+        routes: {
+          'POST /v1/orders': () =>
+            Response.json(
+              order({ status: 'awaiting_payment', allowedActions: ['pay', 'cancel'] }),
+              {
+                status: 201,
+              },
+            ),
+        },
+      });
+      const sheet = await openBuySheet();
+      expect(sheet.getByTestId('safety-tips')).toBeTruthy();
+      await fireEvent.press(sheet.getByRole('radio', { name: 'Secure Pay' }));
+      expect(sheet.getByText('Item ₹35,000 + buyer protection ₹700 = ₹35,700')).toBeTruthy();
+      await fireEvent.press(sheet.getByRole('button', { name: 'Continue to pay ₹35,700' }));
+      await waitFor(() => {
+        expect(onOpenOrder).toHaveBeenCalledWith(ORDER_ID, { pay: true });
+      });
+      const [create] = api.calls('POST /v1/orders');
+      expect(create?.body).toEqual({ listingId: PUBLIC_LISTING_ID, method: 'secure_pay' });
+    });
+
+    it('offers only meeting in person when Secure Pay is not available', async () => {
+      await renderProduct({
+        routes: {
+          [`GET /v1/listings/${PUBLIC_LISTING_ID}/purchase-options`]: () =>
+            Response.json(
+              purchaseOptions({
+                securePayAvailable: false,
+                buyerFeePaise: 0,
+                totalPaise: 3_500_000,
+              }),
+            ),
+        },
+      });
+      const sheet = await openBuySheet();
+      expect(sheet.queryByRole('radio', { name: 'Secure Pay' })).toBeNull();
+      expect(sheet.getByText('Secure Pay is not available for this item.')).toBeTruthy();
+      expect(sheet.getByRole('button', { name: 'Reserve and meet' })).toBeTruthy();
+    });
+  });
+
+  describe('offers', () => {
+    async function openOfferSheet() {
+      const button = await screen.findByRole('button', { name: 'Make an offer' });
+      // The offer state loads first.
+      await waitFor(async () => {
+        await fireEvent.press(button);
+        expect(screen.getByTestId('offer-range-sheet')).toBeTruthy();
+      });
+      return within(screen.getByTestId('offer-range-sheet'));
+    }
+
+    it('checks the range live: 40% floor and at most the asking price', async () => {
+      const { api } = await renderProduct({});
+      const sheet = await openOfferSheet();
+      expect(sheet.getByText('At least ₹14,000 (40% of the price)')).toBeTruthy();
+      expect(sheet.getByText('At most the asking price, ₹35,000')).toBeTruthy();
+      expect(sheet.getByText('You can make up to 3 offers in this negotiation.')).toBeTruthy();
+
+      await fireEvent.changeText(sheet.getByLabelText('Lowest price'), '13999');
+      expect(sheet.getByText('Your lowest price is too low for this item.')).toBeTruthy();
+      await fireEvent.changeText(sheet.getByLabelText('Highest price'), '36000');
+      expect(
+        sheet.getByText('Your highest price cannot be more than the asking price.'),
+      ).toBeTruthy();
+      await fireEvent.press(sheet.getByRole('button', { name: 'Send offer' }));
+      expect(api.calls(`POST /v1/listings/${PUBLIC_LISTING_ID}/negotiations`)).toHaveLength(0);
+
+      await fireEvent.changeText(sheet.getByLabelText('Lowest price'), '28000');
+      await fireEvent.changeText(sheet.getByLabelText('Highest price'), '32000');
+      expect(sheet.getByText('Between ₹28,000 and ₹32,000')).toBeTruthy();
+      await fireEvent.changeText(sheet.getByLabelText('Message (optional)'), 'call 98765 43210');
+      expect(
+        sheet.getByText(
+          'For your safety, phone numbers and UPI IDs can be shared after a deal is accepted.',
+        ),
+      ).toBeTruthy();
+    });
+
+    it('sends the range with an Idempotency-Key and opens the chat', async () => {
+      const keys: (string | null)[] = [];
+      const started = negotiation(uuidConversation, PUBLIC_LISTING_ID, { role: 'buyer' });
+      const { api, onOpenChat } = await renderProduct({
+        routes: {
+          [`POST /v1/listings/${PUBLIC_LISTING_ID}/negotiations`]: (_body, request) => {
+            keys.push(request.headers.get('idempotency-key'));
+            return Response.json(started, { status: 201 });
+          },
+        },
+      });
+      const sheet = await openOfferSheet();
+      await fireEvent.changeText(sheet.getByLabelText('Lowest price'), '28,000');
+      await fireEvent.changeText(sheet.getByLabelText('Highest price'), '32000');
+      await fireEvent.changeText(sheet.getByLabelText('Message (optional)'), ' Can pick up today ');
+      await fireEvent.press(sheet.getByRole('button', { name: 'Send offer' }));
+      await waitFor(() => {
+        expect(onOpenChat).toHaveBeenCalledWith(uuidConversation);
+      });
+      expect(api.calls(`POST /v1/listings/${PUBLIC_LISTING_ID}/negotiations`)[0]?.body).toEqual({
+        minPaise: 2_800_000,
+        maxPaise: 3_200_000,
+        message: 'Can pick up today',
+      });
+      expect(keys).toEqual(['offer-key-1']);
+      expect(screen.queryByTestId('offer-range-sheet')).toBeNull();
+    });
+
+    it('shows the server’s refusal in the sheet', async () => {
+      await renderProduct({
+        routes: {
+          [`POST /v1/listings/${PUBLIC_LISTING_ID}/negotiations`]: () =>
+            apiError(409, 'offer.listing_unavailable'),
+        },
+      });
+      const sheet = await openOfferSheet();
+      await fireEvent.changeText(sheet.getByLabelText('Lowest price'), '28000');
+      await fireEvent.changeText(sheet.getByLabelText('Highest price'), '32000');
+      await fireEvent.press(sheet.getByRole('button', { name: 'Send offer' }));
+      expect(await sheet.findByText('This item is no longer available.')).toBeTruthy();
+    });
+
+    it('opens the chat of an open negotiation with "View offer"', async () => {
+      const open = negotiation(uuidConversation, PUBLIC_LISTING_ID, { role: 'buyer' });
+      const { onOpenChat } = await renderProduct({
+        routes: {
+          [`GET /v1/listings/${PUBLIC_LISTING_ID}/offer-state`]: () =>
+            Response.json(
+              offerState({
+                canStart: false,
+                reason: 'offer.already_negotiating',
+                openNegotiation: open,
+              }),
+            ),
+        },
+      });
+      await fireEvent.press(await screen.findByRole('button', { name: 'View offer' }));
+      expect(onOpenChat).toHaveBeenCalledWith(uuidConversation);
+    });
+
+    it('explains the cooldown with the time a new offer is possible', async () => {
+      await renderProduct({
+        routes: {
+          [`GET /v1/listings/${PUBLIC_LISTING_ID}/offer-state`]: () =>
+            Response.json(
+              offerState({
+                canStart: false,
+                reason: 'offer.cooldown',
+                retryAt: '2026-12-20T16:00:00.000Z',
+              }),
+            ),
+        },
+      });
+      const button = await screen.findByRole('button', { name: 'Make an offer' });
+      await waitFor(async () => {
+        await fireEvent.press(button);
+        expect(screen.getByText(/You made an offer on this item recently/)).toBeTruthy();
+      });
+      expect(screen.getByText(/You can make a new offer after/)).toBeTruthy();
+      expect(screen.queryByTestId('offer-range-sheet')).toBeNull();
+    });
+
+    it('shows the reservation to the reserved buyer, with "Complete purchase"', async () => {
+      await renderProduct({
+        listing: publicListing({ status: 'reserved' }),
+        routes: {
+          [`GET /v1/listings/${PUBLIC_LISTING_ID}/offer-state`]: () =>
+            Response.json(
+              offerState({
+                canStart: false,
+                reason: 'offer.not_allowed',
+                isReserved: true,
+                reservedForYou: true,
+                reservationExpiresAt: '2099-01-01T00:00:00.000Z',
+              }),
+            ),
+          [`GET /v1/listings/${PUBLIC_LISTING_ID}/purchase-options`]: () =>
+            Response.json(purchaseOptions({ reservedForYou: true })),
+        },
+      });
+      expect(await screen.findByText(/Reserved for you until/)).toBeTruthy();
+      expect(await screen.findByRole('button', { name: 'Complete purchase' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Make an offer' })).toBeDisabled();
+    });
+
+    it('tells other buyers they can still make a backup offer', async () => {
+      await renderProduct({
+        listing: publicListing({ status: 'reserved' }),
+        routes: {
+          [`GET /v1/listings/${PUBLIC_LISTING_ID}/offer-state`]: () =>
+            Response.json(offerState({ isReserved: true })),
+        },
+      });
+      expect(await screen.findByText('Reserved – you can still make a backup offer.')).toBeTruthy();
+      const sheet = await openOfferSheet();
+      expect(
+        sheet.getByText('This item is reserved. Your offer will be a backup offer.'),
+      ).toBeTruthy();
+    });
+
+    it('does not ask for the offer state on the seller’s own listing', async () => {
+      const { api } = await renderProduct({ viewerId: SELLER_ID });
+      expect(await screen.findByText('This is your listing.')).toBeTruthy();
+      expect(api.calls(`GET /v1/listings/${PUBLIC_LISTING_ID}/offer-state`)).toHaveLength(0);
+    });
+  });
+
+  it('opens the chat with the seller', async () => {
+    const chat = conversation(1, {
+      listing: { ...conversation(1).listing, id: PUBLIC_LISTING_ID },
+    });
+    const { api, onOpenChat } = await renderProduct({
+      routes: { 'POST /v1/conversations': () => Response.json(chat, { status: 201 }) },
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Chat' }));
+    await waitFor(() => {
+      expect(onOpenChat).toHaveBeenCalledWith(chat.id);
+    });
+    expect(api.calls('POST /v1/conversations')[0]?.body).toEqual({ listingId: PUBLIC_LISTING_ID });
+  });
+
+  it('explains when the chat cannot be opened', async () => {
+    const { onOpenChat } = await renderProduct({
+      routes: { 'POST /v1/conversations': () => apiError(409, 'chat.listing_unavailable') },
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Chat' }));
+    expect(await screen.findByText('This item is no longer available for chat.')).toBeTruthy();
+    expect(onOpenChat).not.toHaveBeenCalled();
   });
 
   it('saves to favourites and removes again', async () => {

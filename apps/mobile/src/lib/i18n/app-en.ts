@@ -37,6 +37,17 @@ export const appEn = {
   'product.map_label': 'Map of the approximate area',
   'product.video.label': 'Video of the item',
   'product.seller.avatar': 'Profile photo of {{name}}',
+  'chat.message.discard': 'Remove',
+  'chat.composer.count': '{{count}} of {{max}} characters',
+  'chat.row.label': '{{name}} about {{listing}}. {{message}}. {{time}}',
+  'chat.photo.viewer': 'Photo, full size',
+  'offer.time.hours_minutes': '{{hours}} h {{minutes}} min',
+  'offer.time.minutes': '{{minutes}} min',
+  'offer.time.under_minute': 'less than a minute',
+  'offer.reserved.time_left': '{{time}} left',
+  'offer.card.label': 'Offer, round {{round}}',
+  'myListings.card.offers_open': 'See offers in Chats',
+  'settings.notifications.quiet_hours.use_phone_timezone': "Use this phone's time zone ({{zone}})",
 } as const;
 
 export type AppOnlyMessageKey = keyof typeof appEn;

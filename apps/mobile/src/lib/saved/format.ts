@@ -1,4 +1,5 @@
 import type { Coordinates, Notification } from '@bholtav/api-client';
+import { notificationMessage } from '@bholtav/i18n';
 import {
   MAX_SAVED_SEARCH_NEW_MATCH_COUNT,
   SAVED_SEARCH_NAME_MAX,
@@ -6,7 +7,6 @@ import {
 } from '@bholtav/validation';
 import { type SearchState, toApiParams } from '@/lib/buy/search-state';
 import type { I18n } from '@/lib/i18n/i18n-context';
-import { formatPrice } from '@/lib/sell/format';
 
 type Translate = I18n['t'];
 
@@ -61,37 +61,25 @@ export function newCountText(count: number, t: Translate): string | null {
     : t('savedSearches.new_count', { count });
 }
 
-/** The text of an alert, built from its type and data (the API never sends sentences). */
+/**
+ * The text of an alert, built from its type and data (the API never sends sentences). The same
+ * texts as the website and the push bodies (`notificationMessage` in @bholtav/i18n).
+ */
 export function alertText(
   notification: Notification,
   t: Translate,
   language: SupportedLanguage,
 ): string {
-  switch (notification.type) {
-    case 'saved_search.new_matches': {
-      const { count, savedSearchName, firstListingTitle } = notification.data;
-      return count === 1
-        ? t('alerts.saved_search_new_match_one', {
-            name: savedSearchName,
-            title: firstListingTitle,
-          })
-        : t('alerts.saved_search_new_matches', { count, name: savedSearchName });
-    }
-    case 'favorite.price_drop': {
-      const { listingTitle, pricePaise, previousPricePaise } = notification.data;
-      return t('alerts.price_drop', {
-        title: listingTitle,
-        price: formatPrice(pricePaise, language),
-        previous: formatPrice(previousPricePaise, language),
-      });
-    }
-  }
+  const message = notificationMessage(notification, language);
+  return t(message.key, message.params);
 }
 
 /** Where tapping an alert goes. */
 export type AlertTarget =
   | { kind: 'saved-search'; savedSearchId: string }
-  | { kind: 'listing'; listingId: string; title: string };
+  | { kind: 'listing'; listingId: string; title: string }
+  | { kind: 'chat'; conversationId: string }
+  | { kind: 'order'; orderId: string };
 
 export function alertTarget(notification: Notification): AlertTarget {
   switch (notification.type) {
@@ -103,5 +91,10 @@ export function alertTarget(notification: Notification): AlertTarget {
         listingId: notification.data.listingId,
         title: notification.data.listingTitle,
       };
+    case 'order.updated':
+      return { kind: 'order', orderId: notification.data.orderId };
+    default:
+      // Offers (and "available again" for backup buyers) open the chat with the offer cards.
+      return { kind: 'chat', conversationId: notification.data.conversationId };
   }
 }

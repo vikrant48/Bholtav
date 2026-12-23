@@ -7,6 +7,11 @@ import type { ReactElement } from 'react';
 import { Text } from 'react-native';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { BuyerLocationProvider, type LocationChoice } from '@/lib/buy/buyer-location';
+import type { ChatSocketFactory } from '@/lib/chat/chat-socket';
+import { ChatRealtimeProvider } from '@/lib/chat/realtime-context';
+import type { PushPlatform } from '@/lib/notifications/push-platform';
+import type { CheckoutLauncher } from '@/lib/orders/pay';
+import { PushNotificationsProvider } from '@/lib/notifications/push-context';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
 import type { CurrentLocationResult } from '@/lib/location';
 import { OnboardingProvider } from '@/lib/onboarding';
@@ -25,6 +30,12 @@ export function createTestServices(options: {
   fetch: FetchFn;
   storage?: KeyValueStore;
   deviceLanguageTags?: readonly string[];
+  /** Realtime connections (default: none, the app works without live updates). */
+  chatSocket?: ChatSocketFactory;
+  /** Push notifications (default: none, the app works without push). */
+  push?: PushPlatform;
+  /** Secure Pay checkout (default: none). */
+  checkout?: CheckoutLauncher;
 }): AppServices {
   const storage = options.storage ?? memoryStorage().storage;
   return {
@@ -36,6 +47,9 @@ export function createTestServices(options: {
     storage,
     getDevice: () => Promise.resolve(TEST_DEVICE),
     deviceLanguageTags: () => options.deviceLanguageTags ?? ['en-IN'],
+    ...(options.chatSocket === undefined ? {} : { chatSocket: options.chatSocket }),
+    ...(options.push === undefined ? {} : { push: options.push }),
+    ...(options.checkout === undefined ? {} : { checkout: options.checkout }),
   };
 }
 
@@ -91,8 +105,12 @@ export async function renderApp(ui: ReactElement, options: RenderAppOptions) {
                 storage={options.services.storage}
                 locate={options.locate ?? locationDenied}
               >
-                {ui}
-                <AuthStatusProbe />
+                <ChatRealtimeProvider>
+                  <PushNotificationsProvider>
+                    {ui}
+                    <AuthStatusProbe />
+                  </PushNotificationsProvider>
+                </ChatRealtimeProvider>
               </BuyerLocationProvider>
             </AuthProvider>
           </OnboardingProvider>

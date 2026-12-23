@@ -6,9 +6,11 @@ import {
   type LocationChoice,
   loadLocationChoice,
 } from '@/lib/buy/buyer-location';
+import { ChatRealtimeProvider } from '@/lib/chat/realtime-context';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
 import { loadSavedLanguage, resolveInitialLanguage, saveLanguage } from '@/lib/i18n/language';
 import { getCurrentLocation } from '@/lib/location';
+import { PushNotificationsProvider } from '@/lib/notifications/push-context';
 import { loadOnboardingDone, OnboardingProvider } from '@/lib/onboarding';
 import { useServices } from '@/lib/services';
 
@@ -32,7 +34,8 @@ async function loadPreferences(
 
 /**
  * Loads device preferences (language, onboarding flag, buyer location), then provides i18n,
- * onboarding, auth and buyer location state. Renders nothing until the preferences are read (the
+ * onboarding, auth, buyer location state and (signed in) the realtime chat connection and push
+ * notifications. Renders nothing until the preferences are read (the
  * splash screen is still showing). Needs ServicesProvider and QueryClientProvider above it.
  */
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -78,7 +81,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
             storage={storage}
             locate={getCurrentLocation}
           >
-            {children}
+            <ChatRealtimeProvider>
+              <PushNotificationsProvider>{children}</PushNotificationsProvider>
+            </ChatRealtimeProvider>
           </BuyerLocationProvider>
         </AuthProvider>
       </OnboardingProvider>
