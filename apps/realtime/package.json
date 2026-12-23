@@ -13,7 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@bholtav/db": "workspace:*",
     "@bholtav/shared-types": "workspace:*",
+    "@bholtav/validation": "workspace:*",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-fastify": "catalog:",
@@ -21,6 +23,7 @@
     "@nestjs/websockets": "12.7.3",
     "@socket.io/redis-adapter": "8.3.0",
     "ioredis": "catalog:",
+    "jose": "6.3.1",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
     "socket.io": "4.8.4",
@@ -30,6 +33,7 @@
     "@bholtav/config": "workspace:*",
     "@nestjs/cli": "catalog:",
     "@nestjs/testing": "catalog:",
+    "@socket.io/redis-emitter": "5.1.0",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "socket.io-client": "4.8.4",

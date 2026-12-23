@@ -2,7 +2,11 @@ import { Global, Inject, Logger, Module, type OnApplicationShutdown } from '@nes
 import { Redis } from 'ioredis';
 import { ENV, type Env } from '../config/env.js';
 
-/** Injection token for the shared Redis client. */
+/**
+ * Injection token for the shared Redis client. Every key gets REDIS_KEY_PREFIX, the API's prefix,
+ * so the signed-out sessions the API writes are found under the same names. The Socket.IO adapter
+ * uses its own connections (RedisIoAdapter).
+ */
 export const REDIS = Symbol('REDIS');
 
 @Global()
@@ -13,7 +17,12 @@ export const REDIS = Symbol('REDIS');
       inject: [ENV],
       useFactory: (env: Env): Redis => {
         const logger = new Logger('Redis');
-        const client = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 3 });
+        // Fail a command after a few retries instead of queueing it forever: sign-ins and typing
+        // events then fail closed.
+        const client = new Redis(env.REDIS_URL, {
+          keyPrefix: env.REDIS_KEY_PREFIX,
+          maxRetriesPerRequest: 3,
+        });
         client.on('error', (error: Error) => {
           logger.error(`Redis connection error: ${error.message}`);
         });

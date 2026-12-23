@@ -6,7 +6,8 @@ import type { Server, ServerOptions } from 'socket.io';
 
 /**
  * Socket.IO adapter backed by Redis pub/sub, so events reach clients connected to any
- * realtime instance (required to scale horizontally behind a load balancer).
+ * realtime instance (required to scale horizontally behind a load balancer). The API and the
+ * worker publish to the same channels with the Redis emitter (`key`: `socketIoRedisKey(...)`).
  */
 export class RedisIoAdapter extends IoAdapter {
   private pubClient: Redis | undefined;
@@ -17,6 +18,8 @@ export class RedisIoAdapter extends IoAdapter {
     app: INestApplicationContext,
     private readonly redisUrl: string,
     private readonly corsOrigins: string[],
+    /** Channel key shared with the emitters (`<REDIS_KEY_PREFIX>socket.io`). */
+    private readonly channelKey: string,
   ) {
     super(app);
   }
@@ -25,7 +28,9 @@ export class RedisIoAdapter extends IoAdapter {
     this.pubClient = new Redis(this.redisUrl, { lazyConnect: true });
     this.subClient = this.pubClient.duplicate();
     await Promise.all([this.pubClient.connect(), this.subClient.connect()]);
-    this.adapterConstructor = createAdapter(this.pubClient, this.subClient);
+    this.adapterConstructor = createAdapter(this.pubClient, this.subClient, {
+      key: this.channelKey,
+    });
   }
 
   override createIOServer(port: number | undefined, options?: ServerOptions): Server {
