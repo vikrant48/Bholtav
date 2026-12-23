@@ -13,6 +13,8 @@ export {
   MEDIA_STATUSES,
   MediaPurpose,
   MediaStatus,
+  MESSAGE_TYPES,
+  MessageType,
   OFFER_STATUSES,
   ORDER_STATUSES,
   OfferStatus,

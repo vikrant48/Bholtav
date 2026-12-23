@@ -18,7 +18,7 @@ export interface ImageUploadFile {
 
 export interface UploadImageOptions {
   readonly client: Client;
-  readonly purpose: 'listing_photo' | 'avatar';
+  readonly purpose: 'listing_photo' | 'avatar' | 'chat_image';
   readonly file: ImageUploadFile;
   /** Called with the fraction of the file sent to storage so far, from 0 to 1. */
   readonly onProgress?: (fraction: number) => void;

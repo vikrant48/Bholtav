@@ -176,6 +176,51 @@ export const ValidationMessage = {
   SavedSearchNameRequired: 'validation.saved_search.name_required',
   /** A saved search name longer than SAVED_SEARCH_NAME_MAX characters. */
   SavedSearchNameTooLong: 'validation.saved_search.name_too_long',
+
+  /** A chat text message that is empty (or only whitespace). */
+  ChatTextRequired: 'validation.chat.text_required',
+  /** A chat text message longer than MAX_MESSAGE_LENGTH characters. */
+  ChatTextTooLong: 'validation.chat.text_too_long',
+
+  /** An offer range whose minimum is above its maximum. */
+  OfferRangeInvalid: 'validation.offer.range_invalid',
+  /** An offer note longer than MAX_OFFER_MESSAGE_LENGTH characters. */
+  OfferMessageTooLong: 'validation.offer.message_too_long',
+
+  /** Not an Expo push token (`ExponentPushToken[…]`), or longer than 255 characters. */
+  PushTokenInvalid: 'validation.push_token.invalid',
+  /** Quiet hours whose start or end is not a minute of the day (0–1439), or start = end. */
+  QuietHoursInvalid: 'validation.quiet_hours.invalid',
+  /** A time zone that is not a known IANA zone (e.g. `Asia/Kolkata`). */
+  TimezoneInvalid: 'validation.timezone.invalid',
+
+  /** A dispute / problem description shorter than MIN_TICKET_DESCRIPTION_LENGTH characters. */
+  TicketDescriptionTooShort: 'validation.ticket.description_too_short',
+  /** A dispute / problem description longer than MAX_TICKET_DESCRIPTION_LENGTH characters. */
+  TicketDescriptionTooLong: 'validation.ticket.description_too_long',
+  /** A ticket resolution note that is empty or too long. */
+  TicketNoteInvalid: 'validation.ticket.note_invalid',
+
+  /** Payout (Secure Pay KYC) form: legal name missing or too long. */
+  PayoutLegalNameInvalid: 'validation.payout.legal_name_invalid',
+  /** Not a PAN (5 letters, 4 digits, 1 letter). */
+  PayoutPanInvalid: 'validation.payout.pan_invalid',
+  /** Address line missing or too long. */
+  PayoutAddressInvalid: 'validation.payout.address_invalid',
+  /** City missing or too long. */
+  PayoutCityInvalid: 'validation.payout.city_invalid',
+  /** State missing or too long. */
+  PayoutStateInvalid: 'validation.payout.state_invalid',
+  /** Not a 6-digit PIN code. */
+  PayoutPostalCodeInvalid: 'validation.payout.postal_code_invalid',
+  /** Not a bank account number (9–18 digits). */
+  PayoutBankAccountInvalid: 'validation.payout.bank_account_invalid',
+  /** Not an IFSC code (e.g. HDFC0001234). */
+  PayoutIfscInvalid: 'validation.payout.ifsc_invalid',
+  /** Account holder name missing or too long. */
+  PayoutBeneficiaryInvalid: 'validation.payout.beneficiary_invalid',
+  /** The Secure Pay terms were not accepted. */
+  PayoutTermsRequired: 'validation.payout.terms_required',
 } as const;
 
 /** Any message key a schema in this package can produce. */

@@ -249,7 +249,7 @@ export type CreateMediaUploadRequest = {
     clip?: VideoClip;
 };
 
-export type MediaPurpose = 'listing_photo' | 'listing_video' | 'avatar';
+export type MediaPurpose = 'listing_photo' | 'listing_video' | 'avatar' | 'chat_image';
 
 export type VideoClip = {
     startSeconds: number;
@@ -621,10 +621,456 @@ export type Notification = {
         previousPricePaise: number;
         pricePaise: number;
     };
+} | {
+    id: string;
+    readAt: string | null;
+    createdAt: string;
+    type: 'offer.received' | 'offer.countered' | 'offer.accepted' | 'offer.declined' | 'offer.withdrawn' | 'offer.expired' | 'offer.reservation_ended';
+    data: {
+        negotiationId: string;
+        conversationId: string;
+        listingId: string;
+        listingTitle: string;
+        role: 'buyer' | 'seller';
+        pricePaise?: number | null;
+        minPaise?: number;
+        maxPaise?: number;
+    };
+} | {
+    id: string;
+    readAt: string | null;
+    createdAt: string;
+    type: 'offer.listing_available';
+    data: {
+        listingId: string;
+        listingTitle: string;
+        conversationId: string;
+    };
+} | {
+    id: string;
+    readAt: string | null;
+    createdAt: string;
+    type: 'order.updated';
+    data: {
+        orderId: string;
+        listingId: string;
+        listingTitle: string;
+        status: 'awaiting_meetup' | 'awaiting_payment' | 'paid' | 'disputed' | 'completed' | 'refunded' | 'cancelled';
+        event: 'created' | 'paid' | 'handed_over' | 'marked_completed' | 'completed' | 'disputed' | 'refunded' | 'cancelled';
+        role: 'buyer' | 'seller';
+    };
 };
 
 export type UnreadCount = {
     unreadCount: number;
+};
+
+export type NotificationSettings = {
+    push: {
+        messages: boolean;
+        offers: boolean;
+        savedSearches: boolean;
+        priceDrops: boolean;
+        orders: boolean;
+    };
+    quietHours: QuietHours;
+};
+
+export type QuietHours = {
+    enabled: boolean;
+    startMinute: number;
+    endMinute: number;
+    timezone: string;
+};
+
+export type UpdateNotificationSettingsRequest = {
+    push?: {
+        messages?: boolean;
+        offers?: boolean;
+        savedSearches?: boolean;
+        priceDrops?: boolean;
+        orders?: boolean;
+    };
+    quietHours?: QuietHours;
+};
+
+export type RegisterPushTokenRequest = {
+    token: string;
+};
+
+export type StartConversationRequest = {
+    listingId: string;
+};
+
+export type Conversation = {
+    id: string;
+    role: 'buyer' | 'seller';
+    listing: ConversationListing;
+    otherUser: ConversationUser;
+    lastMessage: {
+        type: MessageType;
+        preview: string | null;
+        senderId: string | null;
+        createdAt: string;
+    } | null;
+    unreadCount: number;
+    otherLastReadAt: string | null;
+    dealAccepted: boolean;
+    createdAt: string;
+};
+
+export type ConversationListing = {
+    id: string;
+    title: string;
+    pricePaise: number | null;
+    status: 'active' | 'reserved' | 'sold' | 'unavailable';
+    coverThumbUrl: string | null;
+};
+
+export type ConversationUser = {
+    id: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+};
+
+export type MessageType = 'text' | 'image' | 'offer' | 'system';
+
+export type ConversationsPage = {
+    items: Array<Conversation>;
+    nextCursor: string | null;
+};
+
+export type ChatUnreadCount = {
+    unreadCount: number;
+};
+
+export type MessagesPage = {
+    items: Array<ChatMessage>;
+    nextCursor: string | null;
+};
+
+export type ChatMessage = {
+    id: string;
+    conversationId: string;
+    senderId: string | null;
+    type: MessageType;
+    text: string | null;
+    image: ChatImage | null;
+    offer: ChatOffer | null;
+    system: ChatSystem | null;
+    createdAt: string;
+};
+
+export type ChatImage = {
+    url: string;
+    width: number;
+    height: number;
+    thumbUrl: string;
+};
+
+export type ChatOffer = {
+    negotiationId: string;
+    offerId: string;
+    round: number;
+    maxRounds: number;
+    kind: 'buyer_range' | 'seller_counter';
+    minPaise: number | null;
+    maxPaise: number | null;
+    pricePaise: number | null;
+    message: string | null;
+    status: 'pending' | 'accepted' | 'countered' | 'declined' | 'expired' | 'withdrawn' | 'superseded';
+    acceptedPricePaise: number | null;
+    declinedAutomatically: boolean;
+    negotiationStatus: 'awaiting_seller' | 'awaiting_buyer' | 'accepted' | 'declined' | 'withdrawn' | 'expired';
+    expiresAt: string | null;
+    isBackup: boolean;
+    allowedActions: Array<'accept' | 'counter' | 'decline' | 'withdraw'>;
+};
+
+export type ChatSystem = {
+    code: string;
+    params: {
+        [key: string]: string | number;
+    };
+};
+
+export type SendMessageRequest = {
+    type: 'text';
+    text: string;
+} | {
+    type: 'image';
+    mediaId: string;
+};
+
+export type MarkChatReadRequest = {
+    lastReadMessageId: string;
+};
+
+export type MarketplaceSettings = {
+    minOfferPercent: number;
+    maxBuyerProposals: number;
+    offerExpiryHours: number;
+    reservationHours: number;
+    negotiationCooldownHours: number;
+    maxNegotiationsPerWindow: number;
+    negotiationWindowDays: number;
+};
+
+export type ListingOfferState = {
+    canStart: boolean;
+    reason: 'offer.not_found' | 'offer.invalid_state' | 'offer.expired' | 'offer.not_allowed' | 'offer.own_listing' | 'offer.listing_unavailable' | 'offer.not_open_to_offers' | 'offer.listing_reserved' | 'offer.already_negotiating' | 'offer.cooldown' | 'offer.limit_reached' | 'offer.max_rounds' | 'offer.range_above_asking' | 'offer.range_below_minimum' | 'offer.range_invalid' | 'offer.counter_out_of_range' | 'offer.accept_price_out_of_range' | 'offer.reservation_not_found' | 'chat.contact_details_blocked';
+    retryAt: string | null;
+    minOfferPaise: number;
+    askingPaise: number;
+    minOfferPercent: number;
+    maxProposals: number;
+    openNegotiation: Negotiation | null;
+    reservedForYou: boolean;
+    reservationExpiresAt: string | null;
+    isReserved: boolean;
+};
+
+export type Negotiation = {
+    id: string;
+    listingId: string;
+    conversationId: string;
+    role: 'buyer' | 'seller';
+    status: 'awaiting_seller' | 'awaiting_buyer' | 'accepted' | 'declined' | 'withdrawn' | 'expired';
+    closedReason: 'declined' | 'listing_sold' | 'listing_unavailable';
+    declinedAutomatically: boolean;
+    proposals: number;
+    maxProposals: number;
+    isBackup: boolean;
+    agreedPricePaise: number | null;
+    expiresAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    closedAt: string | null;
+    offers: Array<OfferView>;
+    allowedActions: Array<'accept' | 'counter' | 'decline' | 'withdraw'>;
+    reservation: ReservationView | null;
+};
+
+export type OfferView = {
+    id: string;
+    round: number;
+    kind: 'buyer_range' | 'seller_counter';
+    minPaise: number | null;
+    maxPaise: number | null;
+    pricePaise: number | null;
+    message: string | null;
+    status: 'pending' | 'accepted' | 'countered' | 'declined' | 'expired' | 'withdrawn' | 'superseded';
+    acceptedPricePaise: number | null;
+    createdAt: string;
+    expiresAt: string;
+    respondedAt: string | null;
+};
+
+export type ReservationView = {
+    id: string;
+    status: 'active' | 'completed' | 'expired' | 'cancelled';
+    expiresAt: string;
+    endedAt: string | null;
+};
+
+export type StartNegotiationRequest = {
+    minPaise: number;
+    maxPaise: number;
+    message?: string;
+};
+
+export type AcceptNegotiationRequest = SellerAcceptRequest | BuyerAcceptRequest;
+
+export type SellerAcceptRequest = {
+    pricePaise: number;
+};
+
+export type BuyerAcceptRequest = {
+    [key: string]: never;
+};
+
+export type CounterNegotiationRequest = SellerCounterRequest | BuyerCounterRequest;
+
+export type SellerCounterRequest = {
+    pricePaise: number;
+};
+
+export type BuyerCounterRequest = {
+    minPaise: number;
+    maxPaise: number;
+    message?: string;
+};
+
+export type NegotiationsPage = {
+    items: Array<Negotiation>;
+    nextCursor: string | null;
+};
+
+export type CancelReservationRequest = {
+    [key: string]: never;
+};
+
+export type PurchaseOptions = {
+    buyNowAvailable: boolean;
+    reason: 'order.not_found' | 'order.invalid_state' | 'order.not_allowed' | 'order.listing_unavailable' | 'order.listing_reserved' | 'order.already_open' | 'order.own_listing' | 'order.secure_pay_unavailable' | 'order.payment_deadline_passed' | 'order.signature_invalid' | 'order.payment_mismatch' | 'order.checkout_token_invalid' | 'order.relist_not_allowed' | 'order.open_orders_exist' | 'payments.unavailable' | 'payout.invalid_details' | 'payout.already_exists' | 'payout.not_activated' | 'payout.not_found' | 'payout.provider_error' | 'support.ticket_open' | 'support.ticket_not_found';
+    securePayAvailable: boolean;
+    feeBps: number;
+    pricePaise: number;
+    buyerFeePaise: number;
+    totalPaise: number;
+    reservedForYou: boolean;
+    openOrderId: string | null;
+};
+
+export type CreateOrderRequest = {
+    listingId: string;
+    method: 'meet_in_person' | 'secure_pay';
+};
+
+export type Order = {
+    id: string;
+    listingId: string;
+    conversationId: string;
+    listing: {
+        id: string;
+        title: string;
+        slug: string;
+        thumbnailUrl: string | null;
+    };
+    role: 'buyer' | 'seller';
+    method: 'meet_in_person' | 'secure_pay';
+    source: 'buy_now' | 'offer';
+    status: 'awaiting_meetup' | 'awaiting_payment' | 'paid' | 'disputed' | 'completed' | 'refunded' | 'cancelled';
+    pricePaise: number;
+    buyerFeePaise: number;
+    totalPaise: number;
+    otherUser: {
+        id: string;
+        displayName: string | null;
+    };
+    paymentDeadlineAt: string | null;
+    paidAt: string | null;
+    handoverDeadlineAt: string | null;
+    handedOverAt: string | null;
+    releaseAt: string | null;
+    releasedAt: string | null;
+    buyerConfirmedAt: string | null;
+    sellerMarkedCompletedAt: string | null;
+    buyerMarkedCompletedAt: string | null;
+    autoCompleteAt: string | null;
+    meetupDeadlineAt: string | null;
+    completedAt: string | null;
+    refundedAt: string | null;
+    cancelledAt: string | null;
+    cancelReason: 'buyer' | 'seller' | 'payment_timeout' | 'meetup_timeout' | 'reservation_cancelled' | 'listing_unavailable';
+    refundStatus: 'pending' | 'processed' | 'failed';
+    createdAt: string;
+    updatedAt: string;
+    allowedActions: Array<'pay' | 'cancel' | 'mark_handed_over' | 'confirm_received' | 'dispute' | 'mark_completed' | 'report_problem'>;
+    openTicket: OrderTicket | null;
+};
+
+export type OrderTicket = {
+    id: string;
+    kind: 'order_dispute' | 'meetup_problem';
+    status: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'closed';
+};
+
+export type OrdersPage = {
+    items: Array<Order>;
+    nextCursor: string | null;
+};
+
+export type CheckoutSession = {
+    token: string;
+    expiresAt: string;
+    url: string;
+};
+
+export type DisputeRequest = {
+    reason: 'not_received' | 'not_as_described' | 'damaged' | 'seller_unresponsive' | 'other';
+    description: string;
+};
+
+export type ReportProblemRequest = {
+    reason: 'not_received' | 'not_as_described' | 'damaged' | 'seller_unresponsive' | 'other';
+    description: string;
+};
+
+export type CheckoutDetails = {
+    orderId: string;
+    razorpayOrderId: string;
+    keyId: string;
+    amountPaise: number;
+    currency: 'INR';
+    listingTitle: string;
+    status: 'awaiting_meetup' | 'awaiting_payment' | 'paid' | 'disputed' | 'completed' | 'refunded' | 'cancelled';
+};
+
+export type VerifyPaymentRequest = {
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+};
+
+export type PayoutAccount = {
+    status: 'created' | 'under_review' | 'needs_clarification' | 'activated' | 'suspended' | 'rejected';
+    legalName: string;
+    email: string;
+    panLast4: string;
+    bankAccountLast4: string;
+    ifsc: string;
+    securePayEnabled: boolean;
+    requirements: Array<{
+        field: string;
+        reason: string | null;
+    }>;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CreatePayoutAccountRequest = {
+    legalName: string;
+    email: string;
+    pan: string;
+    addressLine1: string;
+    addressLine2?: string;
+    city: string;
+    state: string;
+    postalCode: string;
+    bankAccountNumber: string;
+    ifsc: string;
+    beneficiaryName: string;
+    acceptTerms: true;
+};
+
+export type UpdatePayoutSettingsRequest = {
+    securePayEnabled: boolean;
+};
+
+export type SupportTicketsPage = {
+    items: Array<SupportTicket>;
+    nextCursor: string | null;
+};
+
+export type SupportTicket = {
+    id: string;
+    orderId: string | null;
+    openedBy: string;
+    kind: 'order_dispute' | 'meetup_problem';
+    reason: 'not_received' | 'not_as_described' | 'damaged' | 'seller_unresponsive' | 'other';
+    description: string;
+    status: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'closed';
+    resolutionNote: string | null;
+    resolvedBy: string | null;
+    resolvedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type ResolveTicketRequest = {
+    outcome: 'refund' | 'release';
+    note: string;
 };
 
 export type HealthGetHealthData = {
@@ -945,6 +1391,10 @@ export type AuthDeleteAccountErrors = {
      * Sign in again first.
      */
     403: ApiError;
+    /**
+     * Orders in progress as buyer or seller (`order.open_orders_exist`): finish or cancel them first.
+     */
+    409: ApiError;
     /**
      * Rate limited (`Retry-After` header).
      */
@@ -1393,7 +1843,7 @@ export type ListingsMarkSoldErrors = {
      */
     404: ApiError;
     /**
-     * Not possible in the current status (`listing.invalid_state`).
+     * Not possible in the current status (`listing.invalid_state`), or an open order (`order.already_open`).
      */
     409: ApiError;
 };
@@ -1439,6 +1889,37 @@ export type ListingsRenewResponses = {
 };
 
 export type ListingsRenewResponse = ListingsRenewResponses[keyof ListingsRenewResponses];
+
+export type ListingsRelistData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/{id}/relist';
+};
+
+export type ListingsRelistErrors = {
+    /**
+     * No such listing of yours (`listing.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not sold (`listing.invalid_state`), or its latest order did not end refunded (`order.relist_not_allowed`).
+     */
+    409: ApiError;
+};
+
+export type ListingsRelistError = ListingsRelistErrors[keyof ListingsRelistErrors];
+
+export type ListingsRelistResponses = {
+    /**
+     * Active again.
+     */
+    200: MyListing;
+};
+
+export type ListingsRelistResponse = ListingsRelistResponses[keyof ListingsRelistResponses];
 
 export type MyListingsListData = {
     body?: never;
@@ -2144,3 +2625,1702 @@ export type NotificationsMarkReadResponses = {
 };
 
 export type NotificationsMarkReadResponse = NotificationsMarkReadResponses[keyof NotificationsMarkReadResponses];
+
+export type NotificationSettingsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/notification-settings';
+};
+
+export type NotificationSettingsGetErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type NotificationSettingsGetError = NotificationSettingsGetErrors[keyof NotificationSettingsGetErrors];
+
+export type NotificationSettingsGetResponses = {
+    /**
+     * Your settings.
+     */
+    200: NotificationSettings;
+};
+
+export type NotificationSettingsGetResponse = NotificationSettingsGetResponses[keyof NotificationSettingsGetResponses];
+
+export type NotificationSettingsUpdateData = {
+    body: UpdateNotificationSettingsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/me/notification-settings';
+};
+
+export type NotificationSettingsUpdateErrors = {
+    /**
+     * Invalid settings.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type NotificationSettingsUpdateError = NotificationSettingsUpdateErrors[keyof NotificationSettingsUpdateErrors];
+
+export type NotificationSettingsUpdateResponses = {
+    /**
+     * Saved.
+     */
+    200: NotificationSettings;
+};
+
+export type NotificationSettingsUpdateResponse = NotificationSettingsUpdateResponses[keyof NotificationSettingsUpdateResponses];
+
+export type PushTokensUnregisterData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/devices/current/push-token';
+};
+
+export type PushTokensUnregisterErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type PushTokensUnregisterError = PushTokensUnregisterErrors[keyof PushTokensUnregisterErrors];
+
+export type PushTokensUnregisterResponses = {
+    /**
+     * Removed.
+     */
+    204: void;
+};
+
+export type PushTokensUnregisterResponse = PushTokensUnregisterResponses[keyof PushTokensUnregisterResponses];
+
+export type PushTokensRegisterData = {
+    body: RegisterPushTokenRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/me/devices/current/push-token';
+};
+
+export type PushTokensRegisterErrors = {
+    /**
+     * Not an Expo push token.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * This device is signed out (`notification.device_not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type PushTokensRegisterError = PushTokensRegisterErrors[keyof PushTokensRegisterErrors];
+
+export type PushTokensRegisterResponses = {
+    /**
+     * Registered.
+     */
+    204: void;
+};
+
+export type PushTokensRegisterResponse = PushTokensRegisterResponses[keyof PushTokensRegisterResponses];
+
+export type ChatListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+    };
+    url: '/v1/conversations';
+};
+
+export type ChatListErrors = {
+    /**
+     * Invalid cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type ChatListError = ChatListErrors[keyof ChatListErrors];
+
+export type ChatListResponses = {
+    /**
+     * One page.
+     */
+    200: ConversationsPage;
+};
+
+export type ChatListResponse = ChatListResponses[keyof ChatListResponses];
+
+export type ChatStartData = {
+    body: StartConversationRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/conversations';
+};
+
+export type ChatStartErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such listing, or not public (`chat.listing_unavailable`).
+     */
+    404: ApiError;
+    /**
+     * Your own listing (`chat.own_listing`) or a listing that is sold or otherwise closed (`chat.listing_unavailable`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit (new chats).
+     */
+    429: ApiError;
+};
+
+export type ChatStartError = ChatStartErrors[keyof ChatStartErrors];
+
+export type ChatStartResponses = {
+    /**
+     * Your existing chat.
+     */
+    200: Conversation;
+    /**
+     * A new chat.
+     */
+    201: Conversation;
+};
+
+export type ChatStartResponse = ChatStartResponses[keyof ChatStartResponses];
+
+export type ChatUnreadCountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/conversations/unread-count';
+};
+
+export type ChatUnreadCountErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type ChatUnreadCountError = ChatUnreadCountErrors[keyof ChatUnreadCountErrors];
+
+export type ChatUnreadCountResponses = {
+    /**
+     * The count.
+     */
+    200: ChatUnreadCount;
+};
+
+export type ChatUnreadCountResponse = ChatUnreadCountResponses[keyof ChatUnreadCountResponses];
+
+export type ChatGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/conversations/{id}';
+};
+
+export type ChatGetErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such chat, or not yours (`chat.conversation_not_found`).
+     */
+    404: ApiError;
+};
+
+export type ChatGetError = ChatGetErrors[keyof ChatGetErrors];
+
+export type ChatGetResponses = {
+    /**
+     * The chat.
+     */
+    200: Conversation;
+};
+
+export type ChatGetResponse = ChatGetResponses[keyof ChatGetResponses];
+
+export type ChatMessagesData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        cursor?: string;
+        limit?: string;
+        after?: string;
+    };
+    url: '/v1/conversations/{id}/messages';
+};
+
+export type ChatMessagesErrors = {
+    /**
+     * Invalid cursor, limit or `after`, or both `cursor` and `after`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such chat, or not yours (`chat.conversation_not_found`).
+     */
+    404: ApiError;
+};
+
+export type ChatMessagesError = ChatMessagesErrors[keyof ChatMessagesErrors];
+
+export type ChatMessagesResponses = {
+    /**
+     * One page.
+     */
+    200: MessagesPage;
+};
+
+export type ChatMessagesResponse = ChatMessagesResponses[keyof ChatMessagesResponses];
+
+export type ChatSendData = {
+    body: SendMessageRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per message, reused for its retries. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/conversations/{id}/messages';
+};
+
+export type ChatSendErrors = {
+    /**
+     * Invalid message or missing `Idempotency-Key`, or contact details before a deal (`chat.contact_details_blocked`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such chat, or not yours (`chat.conversation_not_found`).
+     */
+    404: ApiError;
+    /**
+     * The photo is not a processed chat photo of yours, or is already sent (`chat.media_not_ready`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different message (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type ChatSendError = ChatSendErrors[keyof ChatSendErrors];
+
+export type ChatSendResponses = {
+    /**
+     * The saved message.
+     */
+    201: ChatMessage;
+};
+
+export type ChatSendResponse = ChatSendResponses[keyof ChatSendResponses];
+
+export type ChatMarkReadData = {
+    body: MarkChatReadRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/conversations/{id}/read';
+};
+
+export type ChatMarkReadErrors = {
+    /**
+     * Not a message of this chat.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such chat, or not yours (`chat.conversation_not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type ChatMarkReadError = ChatMarkReadErrors[keyof ChatMarkReadErrors];
+
+export type ChatMarkReadResponses = {
+    /**
+     * Marked.
+     */
+    204: void;
+};
+
+export type ChatMarkReadResponse = ChatMarkReadResponses[keyof ChatMarkReadResponses];
+
+export type MarketplaceSettingsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/settings/marketplace';
+};
+
+export type MarketplaceSettingsGetResponses = {
+    /**
+     * The settings.
+     */
+    200: MarketplaceSettings;
+};
+
+export type MarketplaceSettingsGetResponse = MarketplaceSettingsGetResponses[keyof MarketplaceSettingsGetResponses];
+
+export type OffersOfferStateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/{id}/offer-state';
+};
+
+export type OffersOfferStateErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such public listing (`offer.not_found`).
+     */
+    404: ApiError;
+};
+
+export type OffersOfferStateError = OffersOfferStateErrors[keyof OffersOfferStateErrors];
+
+export type OffersOfferStateResponses = {
+    /**
+     * The state.
+     */
+    200: ListingOfferState;
+};
+
+export type OffersOfferStateResponse = OffersOfferStateResponses[keyof OffersOfferStateResponses];
+
+export type OffersStartData = {
+    body: StartNegotiationRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/{id}/negotiations';
+};
+
+export type OffersStartErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`; range above the asking price (`offer.range_above_asking`), below the minimum offer (`offer.range_below_minimum`) or invalid (`offer.range_invalid`); contact details in the note (`chat.contact_details_blocked`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * The listing is reserved for you (`offer.not_allowed`).
+     */
+    403: ApiError;
+    /**
+     * No such public listing (`offer.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Your own listing (`offer.own_listing`), not taking offers (`offer.listing_unavailable`, `offer.not_open_to_offers`), an open negotiation already (`offer.already_negotiating`), cooldown (`offer.cooldown`) or rolling limit (`offer.limit_reached`): see `offer-state`.
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OffersStartError = OffersStartErrors[keyof OffersStartErrors];
+
+export type OffersStartResponses = {
+    /**
+     * The negotiation.
+     */
+    201: Negotiation;
+};
+
+export type OffersStartResponse = OffersStartResponses[keyof OffersStartResponses];
+
+export type OffersGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/negotiations/{id}';
+};
+
+export type OffersGetErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such negotiation, or not yours (`offer.not_found`).
+     */
+    404: ApiError;
+};
+
+export type OffersGetError = OffersGetErrors[keyof OffersGetErrors];
+
+export type OffersGetResponses = {
+    /**
+     * The negotiation.
+     */
+    200: Negotiation;
+};
+
+export type OffersGetResponse = OffersGetResponses[keyof OffersGetResponses];
+
+export type OffersAcceptData = {
+    body: AcceptNegotiationRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/negotiations/{id}/accept';
+};
+
+export type OffersAcceptErrors = {
+    /**
+     * Invalid body (the other side’s form), or price outside the range (`offer.accept_price_out_of_range`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such negotiation, or not yours (`offer.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible now: closed or not your turn (`offer.invalid_state`), the pending offer has expired (`offer.expired`), the listing is reserved (`offer.listing_reserved`) or no longer live (`offer.listing_unavailable`), no proposals left (`offer.max_rounds`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OffersAcceptError = OffersAcceptErrors[keyof OffersAcceptErrors];
+
+export type OffersAcceptResponses = {
+    /**
+     * The accepted negotiation.
+     */
+    200: Negotiation;
+};
+
+export type OffersAcceptResponse = OffersAcceptResponses[keyof OffersAcceptResponses];
+
+export type OffersCounterData = {
+    body: CounterNegotiationRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/negotiations/{id}/counter';
+};
+
+export type OffersCounterErrors = {
+    /**
+     * Invalid body (the other side’s form); counter out of range (`offer.counter_out_of_range`); range rules (`offer.range_*`); contact details in the note (`chat.contact_details_blocked`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such negotiation, or not yours (`offer.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible now: closed or not your turn (`offer.invalid_state`), the pending offer has expired (`offer.expired`), the listing is reserved (`offer.listing_reserved`) or no longer live (`offer.listing_unavailable`), no proposals left (`offer.max_rounds`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OffersCounterError = OffersCounterErrors[keyof OffersCounterErrors];
+
+export type OffersCounterResponses = {
+    /**
+     * The negotiation.
+     */
+    200: Negotiation;
+};
+
+export type OffersCounterResponse = OffersCounterResponses[keyof OffersCounterResponses];
+
+export type OffersDeclineData = {
+    body?: never;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/negotiations/{id}/decline';
+};
+
+export type OffersDeclineErrors = {
+    /**
+     * Missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Only the seller declines (`offer.not_allowed`).
+     */
+    403: ApiError;
+    /**
+     * No such negotiation, or not yours (`offer.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible now: closed or not your turn (`offer.invalid_state`), the pending offer has expired (`offer.expired`), the listing is reserved (`offer.listing_reserved`) or no longer live (`offer.listing_unavailable`), no proposals left (`offer.max_rounds`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OffersDeclineError = OffersDeclineErrors[keyof OffersDeclineErrors];
+
+export type OffersDeclineResponses = {
+    /**
+     * The declined negotiation.
+     */
+    200: Negotiation;
+};
+
+export type OffersDeclineResponse = OffersDeclineResponses[keyof OffersDeclineResponses];
+
+export type OffersWithdrawData = {
+    body?: never;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/negotiations/{id}/withdraw';
+};
+
+export type OffersWithdrawErrors = {
+    /**
+     * Missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Only the buyer withdraws (`offer.not_allowed`).
+     */
+    403: ApiError;
+    /**
+     * No such negotiation, or not yours (`offer.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible now: closed or not your turn (`offer.invalid_state`), the pending offer has expired (`offer.expired`), the listing is reserved (`offer.listing_reserved`) or no longer live (`offer.listing_unavailable`), no proposals left (`offer.max_rounds`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OffersWithdrawError = OffersWithdrawErrors[keyof OffersWithdrawErrors];
+
+export type OffersWithdrawResponses = {
+    /**
+     * The withdrawn negotiation.
+     */
+    200: Negotiation;
+};
+
+export type OffersWithdrawResponse = OffersWithdrawResponses[keyof OffersWithdrawResponses];
+
+export type OffersListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        role?: 'buyer' | 'seller';
+        open?: 'true' | 'false';
+    };
+    url: '/v1/me/negotiations';
+};
+
+export type OffersListErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type OffersListError = OffersListErrors[keyof OffersListErrors];
+
+export type OffersListResponses = {
+    /**
+     * One page.
+     */
+    200: NegotiationsPage;
+};
+
+export type OffersListResponse = OffersListResponses[keyof OffersListResponses];
+
+export type OffersCancelReservationData = {
+    body: CancelReservationRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/reservations/{id}/cancel';
+};
+
+export type OffersCancelReservationErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such active reservation of yours (`offer.reservation_not_found`).
+     */
+    404: ApiError;
+    /**
+     * The order made from the reservation is paid or disputed (`order.invalid_state`). An unpaid order is cancelled with the reservation.
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OffersCancelReservationError = OffersCancelReservationErrors[keyof OffersCancelReservationErrors];
+
+export type OffersCancelReservationResponses = {
+    /**
+     * Cancelled.
+     */
+    204: void;
+};
+
+export type OffersCancelReservationResponse = OffersCancelReservationResponses[keyof OffersCancelReservationResponses];
+
+export type OrdersPurchaseOptionsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/listings/{id}/purchase-options';
+};
+
+export type OrdersPurchaseOptionsErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such public listing (`listing.not_found`).
+     */
+    404: ApiError;
+};
+
+export type OrdersPurchaseOptionsError = OrdersPurchaseOptionsErrors[keyof OrdersPurchaseOptionsErrors];
+
+export type OrdersPurchaseOptionsResponses = {
+    /**
+     * The options.
+     */
+    200: PurchaseOptions;
+};
+
+export type OrdersPurchaseOptionsResponse = OrdersPurchaseOptionsResponses[keyof OrdersPurchaseOptionsResponses];
+
+export type OrdersCreateData = {
+    body: CreateOrderRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/orders';
+};
+
+export type OrdersCreateErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such public listing (`listing.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Your own listing (`order.own_listing`), reserved for another buyer (`order.listing_reserved`), not for sale (`order.listing_unavailable`), an open order already (`order.already_open`), Secure Pay not offered (`order.secure_pay_unavailable`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+    /**
+     * Razorpay failed (`payout.provider_error`).
+     */
+    502: ApiError;
+    /**
+     * Secure Pay is not configured (`payments.unavailable`).
+     */
+    503: ApiError;
+};
+
+export type OrdersCreateError = OrdersCreateErrors[keyof OrdersCreateErrors];
+
+export type OrdersCreateResponses = {
+    /**
+     * The order.
+     */
+    201: Order;
+};
+
+export type OrdersCreateResponse = OrdersCreateResponses[keyof OrdersCreateResponses];
+
+export type OrdersGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{id}';
+};
+
+export type OrdersGetErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such order, or not yours (`order.not_found`).
+     */
+    404: ApiError;
+};
+
+export type OrdersGetError = OrdersGetErrors[keyof OrdersGetErrors];
+
+export type OrdersGetResponses = {
+    /**
+     * The order.
+     */
+    200: Order;
+};
+
+export type OrdersGetResponse = OrdersGetResponses[keyof OrdersGetResponses];
+
+export type OrdersListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        role?: 'buyer' | 'seller';
+    };
+    url: '/v1/me/orders';
+};
+
+export type OrdersListErrors = {
+    /**
+     * Invalid role, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type OrdersListError = OrdersListErrors[keyof OrdersListErrors];
+
+export type OrdersListResponses = {
+    /**
+     * One page.
+     */
+    200: OrdersPage;
+};
+
+export type OrdersListResponse = OrdersListResponses[keyof OrdersListResponses];
+
+export type OrdersCheckoutSessionData = {
+    body?: never;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{id}/checkout-session';
+};
+
+export type OrdersCheckoutSessionErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Your side of the order cannot do this (`order.not_allowed`).
+     */
+    403: ApiError;
+    /**
+     * No such order, or not yours (`order.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not awaiting payment (`order.invalid_state`) or too late (`order.payment_deadline_passed`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Secure Pay is not configured (`payments.unavailable`).
+     */
+    503: ApiError;
+};
+
+export type OrdersCheckoutSessionError = OrdersCheckoutSessionErrors[keyof OrdersCheckoutSessionErrors];
+
+export type OrdersCheckoutSessionResponses = {
+    /**
+     * The checkout link.
+     */
+    200: CheckoutSession;
+};
+
+export type OrdersCheckoutSessionResponse = OrdersCheckoutSessionResponses[keyof OrdersCheckoutSessionResponses];
+
+export type OrdersHandedOverData = {
+    body?: never;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{id}/handed-over';
+};
+
+export type OrdersHandedOverErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Your side of the order cannot do this (`order.not_allowed`).
+     */
+    403: ApiError;
+    /**
+     * No such order, or not yours (`order.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the order’s current state (`order.invalid_state`), or a support ticket is already open (`support.ticket_open`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OrdersHandedOverError = OrdersHandedOverErrors[keyof OrdersHandedOverErrors];
+
+export type OrdersHandedOverResponses = {
+    /**
+     * The order.
+     */
+    200: Order;
+};
+
+export type OrdersHandedOverResponse = OrdersHandedOverResponses[keyof OrdersHandedOverResponses];
+
+export type OrdersConfirmReceivedData = {
+    body?: never;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{id}/confirm-received';
+};
+
+export type OrdersConfirmReceivedErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Your side of the order cannot do this (`order.not_allowed`).
+     */
+    403: ApiError;
+    /**
+     * No such order, or not yours (`order.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the order’s current state (`order.invalid_state`), or a support ticket is already open (`support.ticket_open`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OrdersConfirmReceivedError = OrdersConfirmReceivedErrors[keyof OrdersConfirmReceivedErrors];
+
+export type OrdersConfirmReceivedResponses = {
+    /**
+     * The order.
+     */
+    200: Order;
+};
+
+export type OrdersConfirmReceivedResponse = OrdersConfirmReceivedResponses[keyof OrdersConfirmReceivedResponses];
+
+export type OrdersDisputeData = {
+    body: DisputeRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{id}/dispute';
+};
+
+export type OrdersDisputeErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Your side of the order cannot do this (`order.not_allowed`).
+     */
+    403: ApiError;
+    /**
+     * No such order, or not yours (`order.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the order’s current state (`order.invalid_state`), or a support ticket is already open (`support.ticket_open`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OrdersDisputeError = OrdersDisputeErrors[keyof OrdersDisputeErrors];
+
+export type OrdersDisputeResponses = {
+    /**
+     * The disputed order.
+     */
+    200: Order;
+};
+
+export type OrdersDisputeResponse = OrdersDisputeResponses[keyof OrdersDisputeResponses];
+
+export type OrdersMarkCompletedData = {
+    body?: never;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{id}/mark-completed';
+};
+
+export type OrdersMarkCompletedErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such order, or not yours (`order.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the order’s current state (`order.invalid_state`), or a support ticket is already open (`support.ticket_open`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OrdersMarkCompletedError = OrdersMarkCompletedErrors[keyof OrdersMarkCompletedErrors];
+
+export type OrdersMarkCompletedResponses = {
+    /**
+     * The order.
+     */
+    200: Order;
+};
+
+export type OrdersMarkCompletedResponse = OrdersMarkCompletedResponses[keyof OrdersMarkCompletedResponses];
+
+export type OrdersReportProblemData = {
+    body: ReportProblemRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{id}/report-problem';
+};
+
+export type OrdersReportProblemErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such order, or not yours (`order.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the order’s current state (`order.invalid_state`), or a support ticket is already open (`support.ticket_open`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OrdersReportProblemError = OrdersReportProblemErrors[keyof OrdersReportProblemErrors];
+
+export type OrdersReportProblemResponses = {
+    /**
+     * The order.
+     */
+    200: Order;
+};
+
+export type OrdersReportProblemResponse = OrdersReportProblemResponses[keyof OrdersReportProblemResponses];
+
+export type OrdersCancelData = {
+    body?: never;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{id}/cancel';
+};
+
+export type OrdersCancelErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such order, or not yours (`order.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not possible in the order’s current state (`order.invalid_state`), or a support ticket is already open (`support.ticket_open`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type OrdersCancelError = OrdersCancelErrors[keyof OrdersCancelErrors];
+
+export type OrdersCancelResponses = {
+    /**
+     * The cancelled order.
+     */
+    200: Order;
+};
+
+export type OrdersCancelResponse = OrdersCancelResponses[keyof OrdersCancelResponses];
+
+export type CheckoutDetailsData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/checkout/{token}';
+};
+
+export type CheckoutDetailsErrors = {
+    /**
+     * Unknown or expired checkout link (`order.checkout_token_invalid`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+    /**
+     * Secure Pay is not configured (`payments.unavailable`).
+     */
+    503: ApiError;
+};
+
+export type CheckoutDetailsError = CheckoutDetailsErrors[keyof CheckoutDetailsErrors];
+
+export type CheckoutDetailsResponses = {
+    /**
+     * The checkout.
+     */
+    200: CheckoutDetails;
+};
+
+export type CheckoutDetailsResponse = CheckoutDetailsResponses[keyof CheckoutDetailsResponses];
+
+export type CheckoutVerifyData = {
+    body: VerifyPaymentRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per action, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        token: string;
+    };
+    query?: never;
+    url: '/v1/checkout/{token}/verify';
+};
+
+export type CheckoutVerifyErrors = {
+    /**
+     * Invalid body or missing `Idempotency-Key`; wrong signature (`order.signature_invalid`); a payment of another order or amount (`order.payment_mismatch`, refunded if captured).
+     */
+    400: ApiError;
+    /**
+     * Unknown or expired checkout link (`order.checkout_token_invalid`).
+     */
+    404: ApiError;
+    /**
+     * The order can no longer be paid (`order.invalid_state`): the payment is refunded.
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+    /**
+     * Razorpay failed (`payout.provider_error`).
+     */
+    502: ApiError;
+    /**
+     * Secure Pay is not configured (`payments.unavailable`).
+     */
+    503: ApiError;
+};
+
+export type CheckoutVerifyError = CheckoutVerifyErrors[keyof CheckoutVerifyErrors];
+
+export type CheckoutVerifyResponses = {
+    /**
+     * Paid.
+     */
+    200: CheckoutDetails;
+};
+
+export type CheckoutVerifyResponse = CheckoutVerifyResponses[keyof CheckoutVerifyResponses];
+
+export type PayoutAccountsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/payout-account';
+};
+
+export type PayoutAccountsGetErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No payout account yet (`payout.not_found`).
+     */
+    404: ApiError;
+};
+
+export type PayoutAccountsGetError = PayoutAccountsGetErrors[keyof PayoutAccountsGetErrors];
+
+export type PayoutAccountsGetResponses = {
+    /**
+     * The account.
+     */
+    200: PayoutAccount;
+};
+
+export type PayoutAccountsGetResponse = PayoutAccountsGetResponses[keyof PayoutAccountsGetResponses];
+
+export type PayoutAccountsUpdateData = {
+    body: UpdatePayoutSettingsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/me/payout-account';
+};
+
+export type PayoutAccountsUpdateErrors = {
+    /**
+     * Invalid body.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No payout account yet (`payout.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not activated by Razorpay yet (`payout.not_activated`).
+     */
+    409: ApiError;
+};
+
+export type PayoutAccountsUpdateError = PayoutAccountsUpdateErrors[keyof PayoutAccountsUpdateErrors];
+
+export type PayoutAccountsUpdateResponses = {
+    /**
+     * The account.
+     */
+    200: PayoutAccount;
+};
+
+export type PayoutAccountsUpdateResponse = PayoutAccountsUpdateResponses[keyof PayoutAccountsUpdateResponses];
+
+export type PayoutAccountsCreateData = {
+    body: CreatePayoutAccountRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/me/payout-account';
+};
+
+export type PayoutAccountsCreateErrors = {
+    /**
+     * Invalid fields, or Razorpay refused them (`payout.invalid_details`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Already set up (`payout.already_exists`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+    /**
+     * Razorpay failed or did not answer (`payout.provider_error`).
+     */
+    502: ApiError;
+    /**
+     * Secure Pay is not configured (`payments.unavailable`).
+     */
+    503: ApiError;
+};
+
+export type PayoutAccountsCreateError = PayoutAccountsCreateErrors[keyof PayoutAccountsCreateErrors];
+
+export type PayoutAccountsCreateResponses = {
+    /**
+     * The account.
+     */
+    201: PayoutAccount;
+};
+
+export type PayoutAccountsCreateResponse = PayoutAccountsCreateResponses[keyof PayoutAccountsCreateResponses];
+
+export type PayoutAccountsRefreshData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/payout-account/refresh';
+};
+
+export type PayoutAccountsRefreshErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No payout account yet (`payout.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+    /**
+     * Razorpay failed or did not answer (`payout.provider_error`).
+     */
+    502: ApiError;
+    /**
+     * Secure Pay is not configured (`payments.unavailable`).
+     */
+    503: ApiError;
+};
+
+export type PayoutAccountsRefreshError = PayoutAccountsRefreshErrors[keyof PayoutAccountsRefreshErrors];
+
+export type PayoutAccountsRefreshResponses = {
+    /**
+     * The account.
+     */
+    200: PayoutAccount;
+};
+
+export type PayoutAccountsRefreshResponse = PayoutAccountsRefreshResponses[keyof PayoutAccountsRefreshResponses];
+
+export type AdminSupportTicketsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        status?: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'closed';
+    };
+    url: '/v1/admin/support-tickets';
+};
+
+export type AdminSupportTicketsListErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Moderators and admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminSupportTicketsListError = AdminSupportTicketsListErrors[keyof AdminSupportTicketsListErrors];
+
+export type AdminSupportTicketsListResponses = {
+    /**
+     * One page.
+     */
+    200: SupportTicketsPage;
+};
+
+export type AdminSupportTicketsListResponse = AdminSupportTicketsListResponses[keyof AdminSupportTicketsListResponses];
+
+export type AdminSupportTicketsResolveData = {
+    body: ResolveTicketRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/support-tickets/{id}/resolve';
+};
+
+export type AdminSupportTicketsResolveErrors = {
+    /**
+     * Invalid body.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Moderators and admins only.
+     */
+    403: ApiError;
+    /**
+     * No such ticket (`support.ticket_not_found`).
+     */
+    404: ApiError;
+    /**
+     * Already resolved, or the order cannot take this outcome (`order.invalid_state`).
+     */
+    409: ApiError;
+    /**
+     * Razorpay failed or did not answer (`payout.provider_error`).
+     */
+    502: ApiError;
+    /**
+     * Secure Pay is not configured (`payments.unavailable`).
+     */
+    503: ApiError;
+};
+
+export type AdminSupportTicketsResolveError = AdminSupportTicketsResolveErrors[keyof AdminSupportTicketsResolveErrors];
+
+export type AdminSupportTicketsResolveResponses = {
+    /**
+     * The resolved ticket.
+     */
+    200: SupportTicket;
+};
+
+export type AdminSupportTicketsResolveResponse = AdminSupportTicketsResolveResponses[keyof AdminSupportTicketsResolveResponses];

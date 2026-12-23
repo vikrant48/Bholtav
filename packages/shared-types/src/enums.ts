@@ -133,8 +133,10 @@ export const DEAL_METHODS = Object.freeze([
  * Lifecycle of an order (created when an offer is accepted or "Buy now" is used).
  *
  * Meet in person: awaiting_meetup → completed | cancelled
- * Secure Pay:     awaiting_payment → paid → completed | disputed → completed | refunded
- *                 awaiting_payment → cancelled
+ * Secure Pay:     awaiting_payment → paid | cancelled
+ *                 paid → completed | disputed | refunded (no hand-over in time)
+ *                 disputed → completed | refunded
+ * Enforced by the database trigger `orders_check_transition` (Step 17).
  */
 export const OrderStatus = Object.freeze({
   /** Meet in person: waiting for both users to mark the deal completed. */
@@ -147,7 +149,7 @@ export const OrderStatus = Object.freeze({
   Disputed: 'disputed',
   /** Deal done. For Secure Pay the money is released to the seller. */
   Completed: 'completed',
-  /** Secure Pay: money returned to the buyer. */
+  /** Secure Pay: money returned to the buyer (in full, including the buyer protection fee). */
   Refunded: 'refunded',
   /** Called off before completion (e.g. the reservation expired before payment). */
   Cancelled: 'cancelled',
@@ -203,12 +205,18 @@ export const MediaPurpose = Object.freeze({
   ListingVideo: 'listing_video',
   /** A profile photo: processed into square WebP sizes. */
   Avatar: 'avatar',
+  /**
+   * A photo sent in a chat (Step 14): processed like a listing photo, but its WebP sizes stay
+   * private (never on the public CDN); only the two chat members get short-lived signed links.
+   */
+  ChatImage: 'chat_image',
 } as const);
 export type MediaPurpose = (typeof MediaPurpose)[keyof typeof MediaPurpose];
 export const MEDIA_PURPOSES = Object.freeze([
   'listing_photo',
   'listing_video',
   'avatar',
+  'chat_image',
 ] as const satisfies readonly MediaPurpose[]);
 
 /** Lifecycle of an uploaded file. */
@@ -232,3 +240,22 @@ export const MEDIA_STATUSES = Object.freeze([
   'failed',
   'deleted',
 ] as const satisfies readonly MediaStatus[]);
+
+/** Kind of a chat message (Step 14). */
+export const MessageType = Object.freeze({
+  /** Plain text written by a chat member. */
+  Text: 'text',
+  /** A photo sent by a chat member (private: shown to the two members only, via signed links). */
+  Image: 'image',
+  /** A live offer card of the bargaining flow (created by the offers service from Step 15). */
+  Offer: 'offer',
+  /** A notice written by the system (e.g. "This item has been sold"); it has no sender. */
+  System: 'system',
+} as const);
+export type MessageType = (typeof MessageType)[keyof typeof MessageType];
+export const MESSAGE_TYPES = Object.freeze([
+  'text',
+  'image',
+  'offer',
+  'system',
+] as const satisfies readonly MessageType[]);

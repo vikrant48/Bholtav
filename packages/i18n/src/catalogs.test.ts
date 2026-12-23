@@ -1,15 +1,33 @@
 import {
   AuthErrorCode,
   CategoryErrorCode,
+  CHAT_OFFER_STATUSES,
+  CHAT_SYSTEM_CODES,
+  ChatErrorCode,
   FavoriteErrorCode,
   itemConditionSchema,
   ListingErrorCode,
   listingStatusSchema,
   MediaErrorCode,
+  NEGOTIATION_CLOSED_REASONS,
+  NEGOTIATION_STATUSES,
+  NOTIFICATION_CATEGORIES,
   NOTIFICATION_TYPES,
+  NotificationErrorCode,
+  OFFER_ACTIONS,
+  OfferErrorCode,
+  ORDER_ACTIONS,
+  ORDER_CANCEL_REASONS,
+  ORDER_NOTIFICATION_EVENTS,
+  OrderErrorCode,
+  orderStatusSchema,
+  PAYOUT_ACCOUNT_STATUSES,
+  REFUND_STATUSES,
   SavedSearchErrorCode,
   SearchErrorCode,
   SELL_STEPS,
+  SUPPORT_TICKET_REASONS,
+  SUPPORT_TICKET_STATUSES,
   SUPPORTED_LANGUAGES,
   ValidationMessage,
 } from '@bholtav/validation';
@@ -50,6 +68,10 @@ describe('shared catalogs', () => {
       ...Object.values(SearchErrorCode),
       ...Object.values(FavoriteErrorCode),
       ...Object.values(SavedSearchErrorCode),
+      ...Object.values(ChatErrorCode),
+      ...Object.values(OfferErrorCode),
+      ...Object.values(OrderErrorCode),
+      ...Object.values(NotificationErrorCode),
       'profile.not_found',
     ];
     for (const code of codes) expect(Object.hasOwn(en, code), code).toBe(true);
@@ -84,14 +106,86 @@ describe('shared catalogs', () => {
         'alerts.saved_search_new_match_one',
       ],
       'favorite.price_drop': ['alerts.price_drop'],
+      'offer.received': ['alerts.offer.received', 'push.offer.received.title'],
+      'offer.countered': ['alerts.offer.countered_by_seller', 'push.offer.countered.title'],
+      'offer.accepted': ['alerts.offer.accepted_buyer', 'push.offer.accepted.title'],
+      'offer.declined': ['alerts.offer.declined', 'push.offer.declined.title'],
+      'offer.withdrawn': ['alerts.offer.withdrawn', 'push.offer.withdrawn.title'],
+      'offer.expired': ['alerts.offer.expired', 'push.offer.expired.title'],
+      'offer.listing_available': [
+        'alerts.offer.listing_available',
+        'push.offer.listing_available.title',
+      ],
+      'offer.reservation_ended': [
+        'alerts.offer.reservation_ended',
+        'push.offer.reservation_ended.title',
+      ],
+      'order.updated': ['alerts.order.updated', 'push.order.updated.title'],
     };
     for (const type of NOTIFICATION_TYPES) {
       for (const key of ALERT_KEYS[type]) expect(Object.hasOwn(en, key), key).toBe(true);
     }
     expect(en['alerts.price_drop']).toContain('{{previous}}');
+    for (const category of NOTIFICATION_CATEGORIES) {
+      for (const part of ['title', 'description']) {
+        const key = `settings.notifications.category.${category}.${part}`;
+        expect(Object.hasOwn(en, key), key).toBe(true);
+      }
+    }
   });
 
   it('really is Hindi (Devanagari) in the Hindi catalog', () => {
     expect(sharedCatalogs.hi['auth.login.title']).toMatch(/[\u0900-\u097F]/);
+  });
+
+  it('has text for every chat system message code and offer card status', () => {
+    for (const code of CHAT_SYSTEM_CODES) {
+      expect(Object.hasOwn(en, `chat.system.${code}`), code).toBe(true);
+    }
+    for (const status of CHAT_OFFER_STATUSES) {
+      expect(Object.hasOwn(en, `chat.offer.status.${status}`), status).toBe(true);
+    }
+  });
+
+  it('has text for every negotiation status, closed reason and offer action', () => {
+    const keys = [
+      ...NEGOTIATION_STATUSES.map((status) => `offer.status.${status}`),
+      ...NEGOTIATION_CLOSED_REASONS.map((reason) => `offer.closed_reason.${reason}`),
+      ...OFFER_ACTIONS.map((action) => `offer.action.${action}`),
+      'offer.action.counter_back',
+      'offer.action.cancel_reservation',
+    ];
+    for (const key of keys) expect(Object.hasOwn(en, key), key).toBe(true);
+    expect(en['offer.make.minimum_hint']).toContain('{{percent}}');
+    expect(en['offer.card.round']).toContain('{{max}}');
+  });
+
+  it('never reveals an automatic decline in texts the buyer sees', () => {
+    // One text for every decline the buyer is told about.
+    expect(en['chat.system.offer.declined']).not.toMatch(/minimum|automatic/i);
+    expect(en['offer.closed_reason.declined']).not.toMatch(/minimum|automatic/i);
+    expect(en['alerts.offer.declined']).not.toMatch(/minimum|automatic/i);
+  });
+
+  it('has text for every order status, action, reason, event and payout status', () => {
+    const keys = [
+      ...orderStatusSchema.options.map((status) => `order.status.${status}`),
+      ...ORDER_ACTIONS.map((action) => `order.action.${action}`),
+      ...ORDER_CANCEL_REASONS.map((reason) => `order.cancel_reason.${reason}`),
+      ...REFUND_STATUSES.map((status) => `order.refund_status.${status}`),
+      ...SUPPORT_TICKET_REASONS.map((reason) => `order.ticket.reason.${reason}`),
+      ...SUPPORT_TICKET_STATUSES.map((status) => `order.ticket.status.${status}`),
+      ...PAYOUT_ACCOUNT_STATUSES.flatMap((status) => [
+        `payout.status.${status}`,
+        `payout.status_help.${status}`,
+      ]),
+      ...ORDER_NOTIFICATION_EVENTS.flatMap((event) => [
+        `alerts.order.${event}.buyer`,
+        `alerts.order.${event}.seller`,
+        `push.order.${event}.title`,
+      ]),
+    ];
+    for (const key of keys) expect(Object.hasOwn(en, key), key).toBe(true);
+    expect(en['buy.fee_breakdown']).toBe('Item {{price}} + buyer protection {{fee}} = {{total}}');
   });
 });

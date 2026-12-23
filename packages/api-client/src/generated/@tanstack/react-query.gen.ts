@@ -4,8 +4,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.js';
-import { authDeleteAccount, authMe, authRefresh, authRegisterWithEmail, authRequestOtp, authSignInWithApple, authSignInWithEmail, authSignInWithGoogle, authSignOut, authSignOutEverywhere, authVerifyOtp, categoriesGet, categoriesList, favoritesList, favoritesRemove, favoritesSave, favoritesStatus, feedHome, healthGetHealth, listingsCreate, listingsDelete, listingsGetPublic, listingsMarkSold, listingsPublish, listingsRenew, listingsUpdate, mediaComplete, mediaCreateUpload, mediaDelete, mediaGet, myListingsGet, myListingsList, notificationsList, notificationsMarkRead, notificationsUnreadCount, type Options, profileGet, profileUpdate, recentlyViewedClear, recentlyViewedList, recentlyViewedRecord, savedSearchesCreate, savedSearchesDelete, savedSearchesList, savedSearchesMarkSeen, savedSearchesUpdate, searchListings, sitemapListings, sitemapShards } from '../sdk.gen.js';
-import type { AuthDeleteAccountData, AuthDeleteAccountError, AuthDeleteAccountResponse, AuthMeData, AuthMeError, AuthMeResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthRegisterWithEmailData, AuthRegisterWithEmailError, AuthRegisterWithEmailResponse, AuthRequestOtpData, AuthRequestOtpError, AuthRequestOtpResponse, AuthSignInWithAppleData, AuthSignInWithAppleError, AuthSignInWithAppleResponse, AuthSignInWithEmailData, AuthSignInWithEmailError, AuthSignInWithEmailResponse, AuthSignInWithGoogleData, AuthSignInWithGoogleError, AuthSignInWithGoogleResponse, AuthSignOutData, AuthSignOutError, AuthSignOutEverywhereData, AuthSignOutEverywhereError, AuthSignOutEverywhereResponse, AuthSignOutResponse, AuthVerifyOtpData, AuthVerifyOtpError, AuthVerifyOtpResponse, CategoriesGetData, CategoriesGetError, CategoriesGetResponse, CategoriesListData, CategoriesListResponse, FavoritesListData, FavoritesListError, FavoritesListResponse, FavoritesRemoveData, FavoritesRemoveError, FavoritesRemoveResponse, FavoritesSaveData, FavoritesSaveError, FavoritesSaveResponse, FavoritesStatusData, FavoritesStatusError, FavoritesStatusResponse, FeedHomeData, FeedHomeError, FeedHomeResponse, HealthGetHealthData, HealthGetHealthError, HealthGetHealthResponse, ListingsCreateData, ListingsCreateError, ListingsCreateResponse, ListingsDeleteData, ListingsDeleteError, ListingsDeleteResponse, ListingsGetPublicData, ListingsGetPublicError, ListingsGetPublicResponse, ListingsMarkSoldData, ListingsMarkSoldError, ListingsMarkSoldResponse, ListingsPublishData, ListingsPublishError, ListingsPublishResponse, ListingsRenewData, ListingsRenewError, ListingsRenewResponse, ListingsUpdateData, ListingsUpdateError, ListingsUpdateResponse, MediaCompleteData, MediaCompleteError, MediaCompleteResponse, MediaCreateUploadData, MediaCreateUploadError, MediaCreateUploadResponse, MediaDeleteData, MediaDeleteError, MediaDeleteResponse, MediaGetData, MediaGetError, MediaGetResponse, MyListingsGetData, MyListingsGetError, MyListingsGetResponse, MyListingsListData, MyListingsListError, MyListingsListResponse, NotificationsListData, NotificationsListError, NotificationsListResponse, NotificationsMarkReadData, NotificationsMarkReadError, NotificationsMarkReadResponse, NotificationsUnreadCountData, NotificationsUnreadCountError, NotificationsUnreadCountResponse, ProfileGetData, ProfileGetError, ProfileGetResponse, ProfileUpdateData, ProfileUpdateError, ProfileUpdateResponse, RecentlyViewedClearData, RecentlyViewedClearError, RecentlyViewedClearResponse, RecentlyViewedListData, RecentlyViewedListError, RecentlyViewedListResponse, RecentlyViewedRecordData, RecentlyViewedRecordError, RecentlyViewedRecordResponse, SavedSearchesCreateData, SavedSearchesCreateError, SavedSearchesCreateResponse, SavedSearchesDeleteData, SavedSearchesDeleteError, SavedSearchesDeleteResponse, SavedSearchesListData, SavedSearchesListError, SavedSearchesListResponse, SavedSearchesMarkSeenData, SavedSearchesMarkSeenError, SavedSearchesMarkSeenResponse, SavedSearchesUpdateData, SavedSearchesUpdateError, SavedSearchesUpdateResponse, SearchListingsData, SearchListingsError, SearchListingsResponse, SitemapListingsData, SitemapListingsError, SitemapListingsResponse, SitemapShardsData, SitemapShardsError, SitemapShardsResponse } from '../types.gen.js';
+import { adminSupportTicketsList, adminSupportTicketsResolve, authDeleteAccount, authMe, authRefresh, authRegisterWithEmail, authRequestOtp, authSignInWithApple, authSignInWithEmail, authSignInWithGoogle, authSignOut, authSignOutEverywhere, authVerifyOtp, categoriesGet, categoriesList, chatGet, chatList, chatMarkRead, chatMessages, chatSend, chatStart, chatUnreadCount, checkoutDetails, checkoutVerify, favoritesList, favoritesRemove, favoritesSave, favoritesStatus, feedHome, healthGetHealth, listingsCreate, listingsDelete, listingsGetPublic, listingsMarkSold, listingsPublish, listingsRelist, listingsRenew, listingsUpdate, marketplaceSettingsGet, mediaComplete, mediaCreateUpload, mediaDelete, mediaGet, myListingsGet, myListingsList, notificationSettingsGet, notificationSettingsUpdate, notificationsList, notificationsMarkRead, notificationsUnreadCount, offersAccept, offersCancelReservation, offersCounter, offersDecline, offersGet, offersList, offersOfferState, offersStart, offersWithdraw, type Options, ordersCancel, ordersCheckoutSession, ordersConfirmReceived, ordersCreate, ordersDispute, ordersGet, ordersHandedOver, ordersList, ordersMarkCompleted, ordersPurchaseOptions, ordersReportProblem, payoutAccountsCreate, payoutAccountsGet, payoutAccountsRefresh, payoutAccountsUpdate, profileGet, profileUpdate, pushTokensRegister, pushTokensUnregister, recentlyViewedClear, recentlyViewedList, recentlyViewedRecord, savedSearchesCreate, savedSearchesDelete, savedSearchesList, savedSearchesMarkSeen, savedSearchesUpdate, searchListings, sitemapListings, sitemapShards } from '../sdk.gen.js';
+import type { AdminSupportTicketsListData, AdminSupportTicketsListError, AdminSupportTicketsListResponse, AdminSupportTicketsResolveData, AdminSupportTicketsResolveError, AdminSupportTicketsResolveResponse, AuthDeleteAccountData, AuthDeleteAccountError, AuthDeleteAccountResponse, AuthMeData, AuthMeError, AuthMeResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthRegisterWithEmailData, AuthRegisterWithEmailError, AuthRegisterWithEmailResponse, AuthRequestOtpData, AuthRequestOtpError, AuthRequestOtpResponse, AuthSignInWithAppleData, AuthSignInWithAppleError, AuthSignInWithAppleResponse, AuthSignInWithEmailData, AuthSignInWithEmailError, AuthSignInWithEmailResponse, AuthSignInWithGoogleData, AuthSignInWithGoogleError, AuthSignInWithGoogleResponse, AuthSignOutData, AuthSignOutError, AuthSignOutEverywhereData, AuthSignOutEverywhereError, AuthSignOutEverywhereResponse, AuthSignOutResponse, AuthVerifyOtpData, AuthVerifyOtpError, AuthVerifyOtpResponse, CategoriesGetData, CategoriesGetError, CategoriesGetResponse, CategoriesListData, CategoriesListResponse, ChatGetData, ChatGetError, ChatGetResponse, ChatListData, ChatListError, ChatListResponse, ChatMarkReadData, ChatMarkReadError, ChatMarkReadResponse, ChatMessagesData, ChatMessagesError, ChatMessagesResponse, ChatSendData, ChatSendError, ChatSendResponse, ChatStartData, ChatStartError, ChatStartResponse, ChatUnreadCountData, ChatUnreadCountError, ChatUnreadCountResponse, CheckoutDetailsData, CheckoutDetailsError, CheckoutDetailsResponse, CheckoutVerifyData, CheckoutVerifyError, CheckoutVerifyResponse, FavoritesListData, FavoritesListError, FavoritesListResponse, FavoritesRemoveData, FavoritesRemoveError, FavoritesRemoveResponse, FavoritesSaveData, FavoritesSaveError, FavoritesSaveResponse, FavoritesStatusData, FavoritesStatusError, FavoritesStatusResponse, FeedHomeData, FeedHomeError, FeedHomeResponse, HealthGetHealthData, HealthGetHealthError, HealthGetHealthResponse, ListingsCreateData, ListingsCreateError, ListingsCreateResponse, ListingsDeleteData, ListingsDeleteError, ListingsDeleteResponse, ListingsGetPublicData, ListingsGetPublicError, ListingsGetPublicResponse, ListingsMarkSoldData, ListingsMarkSoldError, ListingsMarkSoldResponse, ListingsPublishData, ListingsPublishError, ListingsPublishResponse, ListingsRelistData, ListingsRelistError, ListingsRelistResponse, ListingsRenewData, ListingsRenewError, ListingsRenewResponse, ListingsUpdateData, ListingsUpdateError, ListingsUpdateResponse, MarketplaceSettingsGetData, MarketplaceSettingsGetResponse, MediaCompleteData, MediaCompleteError, MediaCompleteResponse, MediaCreateUploadData, MediaCreateUploadError, MediaCreateUploadResponse, MediaDeleteData, MediaDeleteError, MediaDeleteResponse, MediaGetData, MediaGetError, MediaGetResponse, MyListingsGetData, MyListingsGetError, MyListingsGetResponse, MyListingsListData, MyListingsListError, MyListingsListResponse, NotificationSettingsGetData, NotificationSettingsGetError, NotificationSettingsGetResponse, NotificationSettingsUpdateData, NotificationSettingsUpdateError, NotificationSettingsUpdateResponse, NotificationsListData, NotificationsListError, NotificationsListResponse, NotificationsMarkReadData, NotificationsMarkReadError, NotificationsMarkReadResponse, NotificationsUnreadCountData, NotificationsUnreadCountError, NotificationsUnreadCountResponse, OffersAcceptData, OffersAcceptError, OffersAcceptResponse, OffersCancelReservationData, OffersCancelReservationError, OffersCancelReservationResponse, OffersCounterData, OffersCounterError, OffersCounterResponse, OffersDeclineData, OffersDeclineError, OffersDeclineResponse, OffersGetData, OffersGetError, OffersGetResponse, OffersListData, OffersListError, OffersListResponse, OffersOfferStateData, OffersOfferStateError, OffersOfferStateResponse, OffersStartData, OffersStartError, OffersStartResponse, OffersWithdrawData, OffersWithdrawError, OffersWithdrawResponse, OrdersCancelData, OrdersCancelError, OrdersCancelResponse, OrdersCheckoutSessionData, OrdersCheckoutSessionError, OrdersCheckoutSessionResponse, OrdersConfirmReceivedData, OrdersConfirmReceivedError, OrdersConfirmReceivedResponse, OrdersCreateData, OrdersCreateError, OrdersCreateResponse, OrdersDisputeData, OrdersDisputeError, OrdersDisputeResponse, OrdersGetData, OrdersGetError, OrdersGetResponse, OrdersHandedOverData, OrdersHandedOverError, OrdersHandedOverResponse, OrdersListData, OrdersListError, OrdersListResponse, OrdersMarkCompletedData, OrdersMarkCompletedError, OrdersMarkCompletedResponse, OrdersPurchaseOptionsData, OrdersPurchaseOptionsError, OrdersPurchaseOptionsResponse, OrdersReportProblemData, OrdersReportProblemError, OrdersReportProblemResponse, PayoutAccountsCreateData, PayoutAccountsCreateError, PayoutAccountsCreateResponse, PayoutAccountsGetData, PayoutAccountsGetError, PayoutAccountsGetResponse, PayoutAccountsRefreshData, PayoutAccountsRefreshError, PayoutAccountsRefreshResponse, PayoutAccountsUpdateData, PayoutAccountsUpdateError, PayoutAccountsUpdateResponse, ProfileGetData, ProfileGetError, ProfileGetResponse, ProfileUpdateData, ProfileUpdateError, ProfileUpdateResponse, PushTokensRegisterData, PushTokensRegisterError, PushTokensRegisterResponse, PushTokensUnregisterData, PushTokensUnregisterError, PushTokensUnregisterResponse, RecentlyViewedClearData, RecentlyViewedClearError, RecentlyViewedClearResponse, RecentlyViewedListData, RecentlyViewedListError, RecentlyViewedListResponse, RecentlyViewedRecordData, RecentlyViewedRecordError, RecentlyViewedRecordResponse, SavedSearchesCreateData, SavedSearchesCreateError, SavedSearchesCreateResponse, SavedSearchesDeleteData, SavedSearchesDeleteError, SavedSearchesDeleteResponse, SavedSearchesListData, SavedSearchesListError, SavedSearchesListResponse, SavedSearchesMarkSeenData, SavedSearchesMarkSeenError, SavedSearchesMarkSeenResponse, SavedSearchesUpdateData, SavedSearchesUpdateError, SavedSearchesUpdateResponse, SearchListingsData, SearchListingsError, SearchListingsResponse, SitemapListingsData, SitemapListingsError, SitemapListingsResponse, SitemapShardsData, SitemapShardsError, SitemapShardsResponse } from '../types.gen.js';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -481,6 +481,8 @@ export const listingsPublishMutation = (options?: Partial<Options<ListingsPublis
 
 /**
  * Mark your live listing as sold
+ *
+ * For sales outside the order flow. Refused while the listing has an open order (`order.already_open`): the order completes the sale itself.
  */
 export const listingsMarkSoldMutation = (options?: Partial<Options<ListingsMarkSoldData>>): UseMutationOptions<ListingsMarkSoldResponse, ListingsMarkSoldError, Options<ListingsMarkSoldData>> => {
     const mutationOptions: UseMutationOptions<ListingsMarkSoldResponse, ListingsMarkSoldError, Options<ListingsMarkSoldData>> = {
@@ -503,6 +505,25 @@ export const listingsRenewMutation = (options?: Partial<Options<ListingsRenewDat
     const mutationOptions: UseMutationOptions<ListingsRenewResponse, ListingsRenewError, Options<ListingsRenewData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await listingsRenew({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Relist a sold listing whose Secure Pay order was refunded
+ *
+ * A refund never relists a listing by itself. The seller can put it back on sale here once the latest order of the listing ended `refunded`; it is active for a new period.
+ */
+export const listingsRelistMutation = (options?: Partial<Options<ListingsRelistData>>): UseMutationOptions<ListingsRelistResponse, ListingsRelistError, Options<ListingsRelistData>> => {
+    const mutationOptions: UseMutationOptions<ListingsRelistResponse, ListingsRelistError, Options<ListingsRelistData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await listingsRelist({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -1083,6 +1104,905 @@ export const notificationsMarkReadMutation = (options?: Partial<Options<Notifica
     const mutationOptions: UseMutationOptions<NotificationsMarkReadResponse, NotificationsMarkReadError, Options<NotificationsMarkReadData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await notificationsMarkRead({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const notificationSettingsGetQueryKey = (options?: Options<NotificationSettingsGetData>) => createQueryKey('notificationSettingsGet', options);
+
+/**
+ * Your push notification settings (the defaults until you change them)
+ *
+ * One push switch per category and optional quiet hours (off by default). They only affect pushes: the in-app alerts list always shows every alert.
+ */
+export const notificationSettingsGetOptions = (options?: Options<NotificationSettingsGetData>) => queryOptions<NotificationSettingsGetResponse, NotificationSettingsGetError, NotificationSettingsGetResponse, ReturnType<typeof notificationSettingsGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await notificationSettingsGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: notificationSettingsGetQueryKey(options)
+});
+
+/**
+ * Change your push notification settings
+ *
+ * Send only the push switches to change, and/or the whole `quietHours` block (minutes after local midnight, start ≠ end, an IANA timezone). Returns the settings after the change.
+ */
+export const notificationSettingsUpdateMutation = (options?: Partial<Options<NotificationSettingsUpdateData>>): UseMutationOptions<NotificationSettingsUpdateResponse, NotificationSettingsUpdateError, Options<NotificationSettingsUpdateData>> => {
+    const mutationOptions: UseMutationOptions<NotificationSettingsUpdateResponse, NotificationSettingsUpdateError, Options<NotificationSettingsUpdateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await notificationSettingsUpdate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove this device’s push token (nothing happens if there is none)
+ */
+export const pushTokensUnregisterMutation = (options?: Partial<Options<PushTokensUnregisterData>>): UseMutationOptions<PushTokensUnregisterResponse, PushTokensUnregisterError, Options<PushTokensUnregisterData>> => {
+    const mutationOptions: UseMutationOptions<PushTokensUnregisterResponse, PushTokensUnregisterError, Options<PushTokensUnregisterData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await pushTokensUnregister({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Register this device’s Expo push token
+ *
+ * Call after sign-in, on app start and whenever the token changes. A token is active on one device only: registering it here removes it from any other device. Signing out of the device removes it as well.
+ */
+export const pushTokensRegisterMutation = (options?: Partial<Options<PushTokensRegisterData>>): UseMutationOptions<PushTokensRegisterResponse, PushTokensRegisterError, Options<PushTokensRegisterData>> => {
+    const mutationOptions: UseMutationOptions<PushTokensRegisterResponse, PushTokensRegisterError, Options<PushTokensRegisterData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await pushTokensRegister({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const chatListQueryKey = (options?: Options<ChatListData>) => createQueryKey('chatList', options);
+
+/**
+ * Your chats (buyer and seller), newest message first
+ *
+ * Only chats with at least one message.
+ */
+export const chatListOptions = (options?: Options<ChatListData>) => queryOptions<ChatListResponse, ChatListError, ChatListResponse, ReturnType<typeof chatListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await chatList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: chatListQueryKey(options)
+});
+
+export const chatListInfiniteQueryKey = (options?: Options<ChatListData>): QueryKey<Options<ChatListData>> => createQueryKey('chatList', options, true);
+
+/**
+ * Your chats (buyer and seller), newest message first
+ *
+ * Only chats with at least one message.
+ */
+export const chatListInfiniteOptions = (options?: Options<ChatListData>) => {
+    const opts = infiniteQueryOptions<ChatListResponse, ChatListError, InfiniteData<ChatListResponse>, QueryKey<Options<ChatListData>>, string | Pick<QueryKey<Options<ChatListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ChatListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await chatList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: chatListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Open your chat about a listing, as its buyer (created on first use)
+ *
+ * A new chat needs a live listing (active or reserved) that is not yours. Returns your existing chat about the listing if there is one (200), whatever the listing state. A chat without messages is not listed until the first message.
+ */
+export const chatStartMutation = (options?: Partial<Options<ChatStartData>>): UseMutationOptions<ChatStartResponse, ChatStartError, Options<ChatStartData>> => {
+    const mutationOptions: UseMutationOptions<ChatStartResponse, ChatStartError, Options<ChatStartData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await chatStart({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const chatUnreadCountQueryKey = (options?: Options<ChatUnreadCountData>) => createQueryKey('chatUnreadCount', options);
+
+/**
+ * Unread messages over all your chats (for the badge)
+ */
+export const chatUnreadCountOptions = (options?: Options<ChatUnreadCountData>) => queryOptions<ChatUnreadCountResponse, ChatUnreadCountError, ChatUnreadCountResponse, ReturnType<typeof chatUnreadCountQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await chatUnreadCount({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: chatUnreadCountQueryKey(options)
+});
+
+export const chatGetQueryKey = (options: Options<ChatGetData>) => createQueryKey('chatGet', options);
+
+/**
+ * One of your chats
+ */
+export const chatGetOptions = (options: Options<ChatGetData>) => queryOptions<ChatGetResponse, ChatGetError, ChatGetResponse, ReturnType<typeof chatGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await chatGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: chatGetQueryKey(options)
+});
+
+export const chatMessagesQueryKey = (options: Options<ChatMessagesData>) => createQueryKey('chatMessages', options);
+
+/**
+ * Messages of a chat: newest first, or newer than `after` (oldest first)
+ *
+ * Without `after`: newest first, `cursor` pages to older messages. With `after` (an ISO time, e.g. the newest `createdAt` you have): the messages created after it, oldest first; ask again from the newest one while `nextCursor` is not null (resync after a reconnect). Photo links are signed and expire after an hour: do not store them.
+ */
+export const chatMessagesOptions = (options: Options<ChatMessagesData>) => queryOptions<ChatMessagesResponse, ChatMessagesError, ChatMessagesResponse, ReturnType<typeof chatMessagesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await chatMessages({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: chatMessagesQueryKey(options)
+});
+
+export const chatMessagesInfiniteQueryKey = (options: Options<ChatMessagesData>): QueryKey<Options<ChatMessagesData>> => createQueryKey('chatMessages', options, true);
+
+/**
+ * Messages of a chat: newest first, or newer than `after` (oldest first)
+ *
+ * Without `after`: newest first, `cursor` pages to older messages. With `after` (an ISO time, e.g. the newest `createdAt` you have): the messages created after it, oldest first; ask again from the newest one while `nextCursor` is not null (resync after a reconnect). Photo links are signed and expire after an hour: do not store them.
+ */
+export const chatMessagesInfiniteOptions = (options: Options<ChatMessagesData>) => {
+    const opts = infiniteQueryOptions<ChatMessagesResponse, ChatMessagesError, InfiniteData<ChatMessagesResponse>, QueryKey<Options<ChatMessagesData>>, string | Pick<QueryKey<Options<ChatMessagesData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ChatMessagesData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await chatMessages({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: chatMessagesInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Send a text or a photo
+ *
+ * A photo is uploaded first (`POST /v1/media/uploads` with purpose `chat_image`) and sent once it is `ready`. Until a deal is accepted, text with a phone number, UPI ID or email address is refused (`chat.contact_details_blocked`) and nothing is saved. Retries with the same `Idempotency-Key` return the message already sent.
+ */
+export const chatSendMutation = (options?: Partial<Options<ChatSendData>>): UseMutationOptions<ChatSendResponse, ChatSendError, Options<ChatSendData>> => {
+    const mutationOptions: UseMutationOptions<ChatSendResponse, ChatSendError, Options<ChatSendData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await chatSend({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Mark the chat read up to a message (read receipts, unread badge)
+ *
+ * Your read time only moves forward. The other member gets a `chat:read` event.
+ */
+export const chatMarkReadMutation = (options?: Partial<Options<ChatMarkReadData>>): UseMutationOptions<ChatMarkReadResponse, ChatMarkReadError, Options<ChatMarkReadData>> => {
+    const mutationOptions: UseMutationOptions<ChatMarkReadResponse, ChatMarkReadError, Options<ChatMarkReadData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await chatMarkRead({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const marketplaceSettingsGetQueryKey = (options?: Options<MarketplaceSettingsGetData>) => createQueryKey('marketplaceSettingsGet', options);
+
+/**
+ * Offer rules: minimum offer %, proposals, expiry, reservation, cooldown, limits
+ */
+export const marketplaceSettingsGetOptions = (options?: Options<MarketplaceSettingsGetData>) => queryOptions<MarketplaceSettingsGetResponse, DefaultError, MarketplaceSettingsGetResponse, ReturnType<typeof marketplaceSettingsGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await marketplaceSettingsGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: marketplaceSettingsGetQueryKey(options)
+});
+
+export const offersOfferStateQueryKey = (options: Options<OffersOfferStateData>) => createQueryKey('offersOfferState', options);
+
+/**
+ * What you can do about offers on a listing
+ *
+ * Whether you can make an offer now (or why not, with `retryAt` for the cooldown and the rolling limit), the lowest minimum and the asking price for the offer form, your open negotiation, and the reservation state (reserved for you, or reserved: backup offers).
+ */
+export const offersOfferStateOptions = (options: Options<OffersOfferStateData>) => queryOptions<OffersOfferStateResponse, OffersOfferStateError, OffersOfferStateResponse, ReturnType<typeof offersOfferStateQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await offersOfferState({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: offersOfferStateQueryKey(options)
+});
+
+/**
+ * Make an offer: a price range (the first proposal of a negotiation)
+ *
+ * The range must be within the asking price and at least the minimum offer % of it. The offer appears as a card in your chat with the seller (created if needed). While the listing is reserved for another buyer it is a backup offer. The answer may already be `declined`. Until a deal is accepted, a note with contact details is refused.
+ */
+export const offersStartMutation = (options?: Partial<Options<OffersStartData>>): UseMutationOptions<OffersStartResponse, OffersStartError, Options<OffersStartData>> => {
+    const mutationOptions: UseMutationOptions<OffersStartResponse, OffersStartError, Options<OffersStartData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await offersStart({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const offersGetQueryKey = (options: Options<OffersGetData>) => createQueryKey('offersGet', options);
+
+/**
+ * One of your negotiations (as buyer or seller)
+ */
+export const offersGetOptions = (options: Options<OffersGetData>) => queryOptions<OffersGetResponse, OffersGetError, OffersGetResponse, ReturnType<typeof offersGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await offersGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: offersGetQueryKey(options)
+});
+
+/**
+ * Accept: the seller picks a price in the buyer range; the buyer accepts the counter
+ *
+ * Seller: `{ "pricePaise": … }` inside the pending range. Buyer: `{}` accepts the seller counter. The listing is then reserved for the buyer, and contact details may be shared in the chat. Refused while the listing is reserved (backup offers).
+ */
+export const offersAcceptMutation = (options?: Partial<Options<OffersAcceptData>>): UseMutationOptions<OffersAcceptResponse, OffersAcceptError, Options<OffersAcceptData>> => {
+    const mutationOptions: UseMutationOptions<OffersAcceptResponse, OffersAcceptError, Options<OffersAcceptData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await offersAccept({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Counter: the seller names one price; the buyer answers with a new range
+ *
+ * Seller: `{ "pricePaise": … }` above the buyer maximum and at most the asking price. Buyer: `{ "minPaise", "maxPaise", "message"? }` with the same rules as a first offer, while proposals remain. The answer may already be `declined`.
+ */
+export const offersCounterMutation = (options?: Partial<Options<OffersCounterData>>): UseMutationOptions<OffersCounterResponse, OffersCounterError, Options<OffersCounterData>> => {
+    const mutationOptions: UseMutationOptions<OffersCounterResponse, OffersCounterError, Options<OffersCounterData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await offersCounter({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Decline the buyer’s pending offer (seller)
+ */
+export const offersDeclineMutation = (options?: Partial<Options<OffersDeclineData>>): UseMutationOptions<OffersDeclineResponse, OffersDeclineError, Options<OffersDeclineData>> => {
+    const mutationOptions: UseMutationOptions<OffersDeclineResponse, OffersDeclineError, Options<OffersDeclineData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await offersDecline({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Withdraw your offer (buyer), while the negotiation is open
+ */
+export const offersWithdrawMutation = (options?: Partial<Options<OffersWithdrawData>>): UseMutationOptions<OffersWithdrawResponse, OffersWithdrawError, Options<OffersWithdrawData>> => {
+    const mutationOptions: UseMutationOptions<OffersWithdrawResponse, OffersWithdrawError, Options<OffersWithdrawData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await offersWithdraw({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const offersListQueryKey = (options?: Options<OffersListData>) => createQueryKey('offersList', options);
+
+/**
+ * Your negotiations, recently changed first
+ *
+ * `role=buyer|seller` (both when absent), `open=true|false`. Sellers can count open offers per listing from `role=seller&open=true`.
+ */
+export const offersListOptions = (options?: Options<OffersListData>) => queryOptions<OffersListResponse, OffersListError, OffersListResponse, ReturnType<typeof offersListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await offersList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: offersListQueryKey(options)
+});
+
+export const offersListInfiniteQueryKey = (options?: Options<OffersListData>): QueryKey<Options<OffersListData>> => createQueryKey('offersList', options, true);
+
+/**
+ * Your negotiations, recently changed first
+ *
+ * `role=buyer|seller` (both when absent), `open=true|false`. Sellers can count open offers per listing from `role=seller&open=true`.
+ */
+export const offersListInfiniteOptions = (options?: Options<OffersListData>) => {
+    const opts = infiniteQueryOptions<OffersListResponse, OffersListError, InfiniteData<OffersListResponse>, QueryKey<Options<OffersListData>>, string | Pick<QueryKey<Options<OffersListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<OffersListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await offersList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: offersListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Cancel the reservation (its buyer or the seller)
+ *
+ * The listing is active again; buyers with open (backup) offers are told in their chat.
+ */
+export const offersCancelReservationMutation = (options?: Partial<Options<OffersCancelReservationData>>): UseMutationOptions<OffersCancelReservationResponse, OffersCancelReservationError, Options<OffersCancelReservationData>> => {
+    const mutationOptions: UseMutationOptions<OffersCancelReservationResponse, OffersCancelReservationError, Options<OffersCancelReservationData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await offersCancelReservation({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const ordersPurchaseOptionsQueryKey = (options: Options<OrdersPurchaseOptionsData>) => createQueryKey('ordersPurchaseOptions', options);
+
+/**
+ * What you can do to buy a listing (Buy now / complete purchase, Secure Pay, fee)
+ */
+export const ordersPurchaseOptionsOptions = (options: Options<OrdersPurchaseOptionsData>) => queryOptions<OrdersPurchaseOptionsResponse, OrdersPurchaseOptionsError, OrdersPurchaseOptionsResponse, ReturnType<typeof ordersPurchaseOptionsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await ordersPurchaseOptions({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: ordersPurchaseOptionsQueryKey(options)
+});
+
+/**
+ * Start an order: Buy now, or complete the purchase of your reservation
+ *
+ * On an active listing this is Buy now at the asking price (the listing is reserved for you); on a listing reserved for you it uses the agreed price. `meet_in_person` is free; `secure_pay` adds the buyer protection fee and needs the seller to offer Secure Pay — then pay through `checkout-session` before `paymentDeadlineAt`.
+ */
+export const ordersCreateMutation = (options?: Partial<Options<OrdersCreateData>>): UseMutationOptions<OrdersCreateResponse, OrdersCreateError, Options<OrdersCreateData>> => {
+    const mutationOptions: UseMutationOptions<OrdersCreateResponse, OrdersCreateError, Options<OrdersCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ordersCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const ordersGetQueryKey = (options: Options<OrdersGetData>) => createQueryKey('ordersGet', options);
+
+/**
+ * One of your orders (as buyer or seller)
+ */
+export const ordersGetOptions = (options: Options<OrdersGetData>) => queryOptions<OrdersGetResponse, OrdersGetError, OrdersGetResponse, ReturnType<typeof ordersGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await ordersGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: ordersGetQueryKey(options)
+});
+
+export const ordersListQueryKey = (options?: Options<OrdersListData>) => createQueryKey('ordersList', options);
+
+/**
+ * Your orders as buyer (default) or seller, newest first
+ */
+export const ordersListOptions = (options?: Options<OrdersListData>) => queryOptions<OrdersListResponse, OrdersListError, OrdersListResponse, ReturnType<typeof ordersListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await ordersList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: ordersListQueryKey(options)
+});
+
+export const ordersListInfiniteQueryKey = (options?: Options<OrdersListData>): QueryKey<Options<OrdersListData>> => createQueryKey('ordersList', options, true);
+
+/**
+ * Your orders as buyer (default) or seller, newest first
+ */
+export const ordersListInfiniteOptions = (options?: Options<OrdersListData>) => {
+    const opts = infiniteQueryOptions<OrdersListResponse, OrdersListError, InfiniteData<OrdersListResponse>, QueryKey<Options<OrdersListData>>, string | Pick<QueryKey<Options<OrdersListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<OrdersListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await ordersList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: ordersListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * A short-lived link to the website checkout page (buyer, Secure Pay, unpaid)
+ *
+ * Open `url` on the website (the app opens it in a browser). The link works without a website session and expires at `expiresAt`.
+ */
+export const ordersCheckoutSessionMutation = (options?: Partial<Options<OrdersCheckoutSessionData>>): UseMutationOptions<OrdersCheckoutSessionResponse, OrdersCheckoutSessionError, Options<OrdersCheckoutSessionData>> => {
+    const mutationOptions: UseMutationOptions<OrdersCheckoutSessionResponse, OrdersCheckoutSessionError, Options<OrdersCheckoutSessionData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ordersCheckoutSession({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Seller: the item was handed over (Secure Pay, paid)
+ *
+ * Starts the escrow clock: the money is released to you when it runs out.
+ */
+export const ordersHandedOverMutation = (options?: Partial<Options<OrdersHandedOverData>>): UseMutationOptions<OrdersHandedOverResponse, OrdersHandedOverError, Options<OrdersHandedOverData>> => {
+    const mutationOptions: UseMutationOptions<OrdersHandedOverResponse, OrdersHandedOverError, Options<OrdersHandedOverData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ordersHandedOver({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Buyer: received (Secure Pay, paid) — the money is released to the seller
+ *
+ * Normally `completed` at once. If Razorpay is unavailable the order stays `paid` with `releaseAt` now, and the release is retried within minutes.
+ */
+export const ordersConfirmReceivedMutation = (options?: Partial<Options<OrdersConfirmReceivedData>>): UseMutationOptions<OrdersConfirmReceivedResponse, OrdersConfirmReceivedError, Options<OrdersConfirmReceivedData>> => {
+    const mutationOptions: UseMutationOptions<OrdersConfirmReceivedResponse, OrdersConfirmReceivedError, Options<OrdersConfirmReceivedData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ordersConfirmReceived({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Buyer: open a dispute (Secure Pay, paid, before the money is released)
+ *
+ * The money stays held; support resolves it (refund or release).
+ */
+export const ordersDisputeMutation = (options?: Partial<Options<OrdersDisputeData>>): UseMutationOptions<OrdersDisputeResponse, OrdersDisputeError, Options<OrdersDisputeData>> => {
+    const mutationOptions: UseMutationOptions<OrdersDisputeResponse, OrdersDisputeError, Options<OrdersDisputeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ordersDispute({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Meet in person: mark the deal completed (either side)
+ *
+ * The second mark completes the order. After the first, the other side has until `autoCompleteAt` to confirm or report a problem.
+ */
+export const ordersMarkCompletedMutation = (options?: Partial<Options<OrdersMarkCompletedData>>): UseMutationOptions<OrdersMarkCompletedResponse, OrdersMarkCompletedError, Options<OrdersMarkCompletedData>> => {
+    const mutationOptions: UseMutationOptions<OrdersMarkCompletedResponse, OrdersMarkCompletedError, Options<OrdersMarkCompletedData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ordersMarkCompleted({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Meet in person: report a problem after the other side marked it completed
+ *
+ * Stops the automatic completion and opens a support ticket.
+ */
+export const ordersReportProblemMutation = (options?: Partial<Options<OrdersReportProblemData>>): UseMutationOptions<OrdersReportProblemResponse, OrdersReportProblemError, Options<OrdersReportProblemData>> => {
+    const mutationOptions: UseMutationOptions<OrdersReportProblemResponse, OrdersReportProblemError, Options<OrdersReportProblemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ordersReportProblem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Cancel: meet in person before completion, Secure Pay before payment (either side)
+ *
+ * The listing is active again; buyers with backup offers are told.
+ */
+export const ordersCancelMutation = (options?: Partial<Options<OrdersCancelData>>): UseMutationOptions<OrdersCancelResponse, OrdersCancelError, Options<OrdersCancelData>> => {
+    const mutationOptions: UseMutationOptions<OrdersCancelResponse, OrdersCancelError, Options<OrdersCancelData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await ordersCancel({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const checkoutDetailsQueryKey = (options: Options<CheckoutDetailsData>) => createQueryKey('checkoutDetails', options);
+
+/**
+ * What the checkout page needs to open Razorpay Checkout
+ */
+export const checkoutDetailsOptions = (options: Options<CheckoutDetailsData>) => queryOptions<CheckoutDetailsResponse, CheckoutDetailsError, CheckoutDetailsResponse, ReturnType<typeof checkoutDetailsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await checkoutDetails({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: checkoutDetailsQueryKey(options)
+});
+
+/**
+ * Confirm a payment with what Razorpay Checkout returned
+ *
+ * The signature is checked on the server and the payment fetched from Razorpay. Answers the checkout with `status: paid`. Webhooks confirm the payment as well, so a lost answer loses nothing.
+ */
+export const checkoutVerifyMutation = (options?: Partial<Options<CheckoutVerifyData>>): UseMutationOptions<CheckoutVerifyResponse, CheckoutVerifyError, Options<CheckoutVerifyData>> => {
+    const mutationOptions: UseMutationOptions<CheckoutVerifyResponse, CheckoutVerifyError, Options<CheckoutVerifyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await checkoutVerify({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const payoutAccountsGetQueryKey = (options?: Options<PayoutAccountsGetData>) => createQueryKey('payoutAccountsGet', options);
+
+/**
+ * Your payout account (status, masked details, Secure Pay switch)
+ */
+export const payoutAccountsGetOptions = (options?: Options<PayoutAccountsGetData>) => queryOptions<PayoutAccountsGetResponse, PayoutAccountsGetError, PayoutAccountsGetResponse, ReturnType<typeof payoutAccountsGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await payoutAccountsGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: payoutAccountsGetQueryKey(options)
+});
+
+/**
+ * Switch Secure Pay on or off for your listings
+ */
+export const payoutAccountsUpdateMutation = (options?: Partial<Options<PayoutAccountsUpdateData>>): UseMutationOptions<PayoutAccountsUpdateResponse, PayoutAccountsUpdateError, Options<PayoutAccountsUpdateData>> => {
+    const mutationOptions: UseMutationOptions<PayoutAccountsUpdateResponse, PayoutAccountsUpdateError, Options<PayoutAccountsUpdateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await payoutAccountsUpdate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Set up Secure Pay payouts (KYC: PAN, address, bank account)
+ *
+ * Creates your Razorpay Route linked account. The full PAN and bank account number are sent to Razorpay and never stored. If a step fails, send the form again to continue. Razorpay reviews the account: switch Secure Pay on once it is `activated`.
+ */
+export const payoutAccountsCreateMutation = (options?: Partial<Options<PayoutAccountsCreateData>>): UseMutationOptions<PayoutAccountsCreateResponse, PayoutAccountsCreateError, Options<PayoutAccountsCreateData>> => {
+    const mutationOptions: UseMutationOptions<PayoutAccountsCreateResponse, PayoutAccountsCreateError, Options<PayoutAccountsCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await payoutAccountsCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Read the account status from Razorpay again
+ */
+export const payoutAccountsRefreshMutation = (options?: Partial<Options<PayoutAccountsRefreshData>>): UseMutationOptions<PayoutAccountsRefreshResponse, PayoutAccountsRefreshError, Options<PayoutAccountsRefreshData>> => {
+    const mutationOptions: UseMutationOptions<PayoutAccountsRefreshResponse, PayoutAccountsRefreshError, Options<PayoutAccountsRefreshData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await payoutAccountsRefresh({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const adminSupportTicketsListQueryKey = (options?: Options<AdminSupportTicketsListData>) => createQueryKey('adminSupportTicketsList', options);
+
+/**
+ * Support tickets, newest first (optionally of one status)
+ */
+export const adminSupportTicketsListOptions = (options?: Options<AdminSupportTicketsListData>) => queryOptions<AdminSupportTicketsListResponse, AdminSupportTicketsListError, AdminSupportTicketsListResponse, ReturnType<typeof adminSupportTicketsListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminSupportTicketsList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminSupportTicketsListQueryKey(options)
+});
+
+export const adminSupportTicketsListInfiniteQueryKey = (options?: Options<AdminSupportTicketsListData>): QueryKey<Options<AdminSupportTicketsListData>> => createQueryKey('adminSupportTicketsList', options, true);
+
+/**
+ * Support tickets, newest first (optionally of one status)
+ */
+export const adminSupportTicketsListInfiniteOptions = (options?: Options<AdminSupportTicketsListData>) => {
+    const opts = infiniteQueryOptions<AdminSupportTicketsListResponse, AdminSupportTicketsListError, InfiniteData<AdminSupportTicketsListResponse>, QueryKey<Options<AdminSupportTicketsListData>>, string | Pick<QueryKey<Options<AdminSupportTicketsListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<AdminSupportTicketsListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await adminSupportTicketsList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: adminSupportTicketsListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Resolve an order dispute: refund the buyer in full, or release the money to the seller
+ */
+export const adminSupportTicketsResolveMutation = (options?: Partial<Options<AdminSupportTicketsResolveData>>): UseMutationOptions<AdminSupportTicketsResolveResponse, AdminSupportTicketsResolveError, Options<AdminSupportTicketsResolveData>> => {
+    const mutationOptions: UseMutationOptions<AdminSupportTicketsResolveResponse, AdminSupportTicketsResolveError, Options<AdminSupportTicketsResolveData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminSupportTicketsResolve({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

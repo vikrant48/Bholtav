@@ -1,9 +1,13 @@
 import type {
   AuthErrorCode,
   CategoryErrorCode,
+  ChatErrorCode,
   FavoriteErrorCode,
   ListingErrorCode,
   MediaErrorCode,
+  NotificationErrorCode,
+  OfferErrorCode,
+  OrderErrorCode,
   SavedSearchErrorCode,
   SearchErrorCode,
   SupportedLanguage,
@@ -30,6 +34,10 @@ type ServerCode =
   | SearchErrorCode
   | FavoriteErrorCode
   | SavedSearchErrorCode
+  | ChatErrorCode
+  | OfferErrorCode
+  | OrderErrorCode
+  | NotificationErrorCode
   | 'profile.not_found';
 type MissingServerCodes = Exclude<ServerCode, MessageKey>;
 type MustBeEmpty<T extends never> = T;

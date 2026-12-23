@@ -3,7 +3,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { AuthDeleteAccountData, AuthDeleteAccountErrors, AuthDeleteAccountResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterWithEmailData, AuthRegisterWithEmailErrors, AuthRegisterWithEmailResponses, AuthRequestOtpData, AuthRequestOtpErrors, AuthRequestOtpResponses, AuthSignInWithAppleData, AuthSignInWithAppleErrors, AuthSignInWithAppleResponses, AuthSignInWithEmailData, AuthSignInWithEmailErrors, AuthSignInWithEmailResponses, AuthSignInWithGoogleData, AuthSignInWithGoogleErrors, AuthSignInWithGoogleResponses, AuthSignOutData, AuthSignOutErrors, AuthSignOutEverywhereData, AuthSignOutEverywhereErrors, AuthSignOutEverywhereResponses, AuthSignOutResponses, AuthVerifyOtpData, AuthVerifyOtpErrors, AuthVerifyOtpResponses, CategoriesGetData, CategoriesGetErrors, CategoriesGetResponses, CategoriesListData, CategoriesListResponses, FavoritesListData, FavoritesListErrors, FavoritesListResponses, FavoritesRemoveData, FavoritesRemoveErrors, FavoritesRemoveResponses, FavoritesSaveData, FavoritesSaveErrors, FavoritesSaveResponses, FavoritesStatusData, FavoritesStatusErrors, FavoritesStatusResponses, FeedHomeData, FeedHomeErrors, FeedHomeResponses, HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses, ListingsCreateData, ListingsCreateErrors, ListingsCreateResponses, ListingsDeleteData, ListingsDeleteErrors, ListingsDeleteResponses, ListingsGetPublicData, ListingsGetPublicErrors, ListingsGetPublicResponses, ListingsMarkSoldData, ListingsMarkSoldErrors, ListingsMarkSoldResponses, ListingsPublishData, ListingsPublishErrors, ListingsPublishResponses, ListingsRenewData, ListingsRenewErrors, ListingsRenewResponses, ListingsUpdateData, ListingsUpdateErrors, ListingsUpdateResponses, MediaCompleteData, MediaCompleteErrors, MediaCompleteResponses, MediaCreateUploadData, MediaCreateUploadErrors, MediaCreateUploadResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MyListingsGetData, MyListingsGetErrors, MyListingsGetResponses, MyListingsListData, MyListingsListErrors, MyListingsListResponses, NotificationsListData, NotificationsListErrors, NotificationsListResponses, NotificationsMarkReadData, NotificationsMarkReadErrors, NotificationsMarkReadResponses, NotificationsUnreadCountData, NotificationsUnreadCountErrors, NotificationsUnreadCountResponses, ProfileGetData, ProfileGetErrors, ProfileGetResponses, ProfileUpdateData, ProfileUpdateErrors, ProfileUpdateResponses, RecentlyViewedClearData, RecentlyViewedClearErrors, RecentlyViewedClearResponses, RecentlyViewedListData, RecentlyViewedListErrors, RecentlyViewedListResponses, RecentlyViewedRecordData, RecentlyViewedRecordErrors, RecentlyViewedRecordResponses, SavedSearchesCreateData, SavedSearchesCreateErrors, SavedSearchesCreateResponses, SavedSearchesDeleteData, SavedSearchesDeleteErrors, SavedSearchesDeleteResponses, SavedSearchesListData, SavedSearchesListErrors, SavedSearchesListResponses, SavedSearchesMarkSeenData, SavedSearchesMarkSeenErrors, SavedSearchesMarkSeenResponses, SavedSearchesUpdateData, SavedSearchesUpdateErrors, SavedSearchesUpdateResponses, SearchListingsData, SearchListingsErrors, SearchListingsResponses, SitemapListingsData, SitemapListingsErrors, SitemapListingsResponses, SitemapShardsData, SitemapShardsErrors, SitemapShardsResponses } from './types.gen.js';
+import type { AdminSupportTicketsListData, AdminSupportTicketsListErrors, AdminSupportTicketsListResponses, AdminSupportTicketsResolveData, AdminSupportTicketsResolveErrors, AdminSupportTicketsResolveResponses, AuthDeleteAccountData, AuthDeleteAccountErrors, AuthDeleteAccountResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterWithEmailData, AuthRegisterWithEmailErrors, AuthRegisterWithEmailResponses, AuthRequestOtpData, AuthRequestOtpErrors, AuthRequestOtpResponses, AuthSignInWithAppleData, AuthSignInWithAppleErrors, AuthSignInWithAppleResponses, AuthSignInWithEmailData, AuthSignInWithEmailErrors, AuthSignInWithEmailResponses, AuthSignInWithGoogleData, AuthSignInWithGoogleErrors, AuthSignInWithGoogleResponses, AuthSignOutData, AuthSignOutErrors, AuthSignOutEverywhereData, AuthSignOutEverywhereErrors, AuthSignOutEverywhereResponses, AuthSignOutResponses, AuthVerifyOtpData, AuthVerifyOtpErrors, AuthVerifyOtpResponses, CategoriesGetData, CategoriesGetErrors, CategoriesGetResponses, CategoriesListData, CategoriesListResponses, ChatGetData, ChatGetErrors, ChatGetResponses, ChatListData, ChatListErrors, ChatListResponses, ChatMarkReadData, ChatMarkReadErrors, ChatMarkReadResponses, ChatMessagesData, ChatMessagesErrors, ChatMessagesResponses, ChatSendData, ChatSendErrors, ChatSendResponses, ChatStartData, ChatStartErrors, ChatStartResponses, ChatUnreadCountData, ChatUnreadCountErrors, ChatUnreadCountResponses, CheckoutDetailsData, CheckoutDetailsErrors, CheckoutDetailsResponses, CheckoutVerifyData, CheckoutVerifyErrors, CheckoutVerifyResponses, FavoritesListData, FavoritesListErrors, FavoritesListResponses, FavoritesRemoveData, FavoritesRemoveErrors, FavoritesRemoveResponses, FavoritesSaveData, FavoritesSaveErrors, FavoritesSaveResponses, FavoritesStatusData, FavoritesStatusErrors, FavoritesStatusResponses, FeedHomeData, FeedHomeErrors, FeedHomeResponses, HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses, ListingsCreateData, ListingsCreateErrors, ListingsCreateResponses, ListingsDeleteData, ListingsDeleteErrors, ListingsDeleteResponses, ListingsGetPublicData, ListingsGetPublicErrors, ListingsGetPublicResponses, ListingsMarkSoldData, ListingsMarkSoldErrors, ListingsMarkSoldResponses, ListingsPublishData, ListingsPublishErrors, ListingsPublishResponses, ListingsRelistData, ListingsRelistErrors, ListingsRelistResponses, ListingsRenewData, ListingsRenewErrors, ListingsRenewResponses, ListingsUpdateData, ListingsUpdateErrors, ListingsUpdateResponses, MarketplaceSettingsGetData, MarketplaceSettingsGetResponses, MediaCompleteData, MediaCompleteErrors, MediaCompleteResponses, MediaCreateUploadData, MediaCreateUploadErrors, MediaCreateUploadResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MyListingsGetData, MyListingsGetErrors, MyListingsGetResponses, MyListingsListData, MyListingsListErrors, MyListingsListResponses, NotificationSettingsGetData, NotificationSettingsGetErrors, NotificationSettingsGetResponses, NotificationSettingsUpdateData, NotificationSettingsUpdateErrors, NotificationSettingsUpdateResponses, NotificationsListData, NotificationsListErrors, NotificationsListResponses, NotificationsMarkReadData, NotificationsMarkReadErrors, NotificationsMarkReadResponses, NotificationsUnreadCountData, NotificationsUnreadCountErrors, NotificationsUnreadCountResponses, OffersAcceptData, OffersAcceptErrors, OffersAcceptResponses, OffersCancelReservationData, OffersCancelReservationErrors, OffersCancelReservationResponses, OffersCounterData, OffersCounterErrors, OffersCounterResponses, OffersDeclineData, OffersDeclineErrors, OffersDeclineResponses, OffersGetData, OffersGetErrors, OffersGetResponses, OffersListData, OffersListErrors, OffersListResponses, OffersOfferStateData, OffersOfferStateErrors, OffersOfferStateResponses, OffersStartData, OffersStartErrors, OffersStartResponses, OffersWithdrawData, OffersWithdrawErrors, OffersWithdrawResponses, OrdersCancelData, OrdersCancelErrors, OrdersCancelResponses, OrdersCheckoutSessionData, OrdersCheckoutSessionErrors, OrdersCheckoutSessionResponses, OrdersConfirmReceivedData, OrdersConfirmReceivedErrors, OrdersConfirmReceivedResponses, OrdersCreateData, OrdersCreateErrors, OrdersCreateResponses, OrdersDisputeData, OrdersDisputeErrors, OrdersDisputeResponses, OrdersGetData, OrdersGetErrors, OrdersGetResponses, OrdersHandedOverData, OrdersHandedOverErrors, OrdersHandedOverResponses, OrdersListData, OrdersListErrors, OrdersListResponses, OrdersMarkCompletedData, OrdersMarkCompletedErrors, OrdersMarkCompletedResponses, OrdersPurchaseOptionsData, OrdersPurchaseOptionsErrors, OrdersPurchaseOptionsResponses, OrdersReportProblemData, OrdersReportProblemErrors, OrdersReportProblemResponses, PayoutAccountsCreateData, PayoutAccountsCreateErrors, PayoutAccountsCreateResponses, PayoutAccountsGetData, PayoutAccountsGetErrors, PayoutAccountsGetResponses, PayoutAccountsRefreshData, PayoutAccountsRefreshErrors, PayoutAccountsRefreshResponses, PayoutAccountsUpdateData, PayoutAccountsUpdateErrors, PayoutAccountsUpdateResponses, ProfileGetData, ProfileGetErrors, ProfileGetResponses, ProfileUpdateData, ProfileUpdateErrors, ProfileUpdateResponses, PushTokensRegisterData, PushTokensRegisterErrors, PushTokensRegisterResponses, PushTokensUnregisterData, PushTokensUnregisterErrors, PushTokensUnregisterResponses, RecentlyViewedClearData, RecentlyViewedClearErrors, RecentlyViewedClearResponses, RecentlyViewedListData, RecentlyViewedListErrors, RecentlyViewedListResponses, RecentlyViewedRecordData, RecentlyViewedRecordErrors, RecentlyViewedRecordResponses, SavedSearchesCreateData, SavedSearchesCreateErrors, SavedSearchesCreateResponses, SavedSearchesDeleteData, SavedSearchesDeleteErrors, SavedSearchesDeleteResponses, SavedSearchesListData, SavedSearchesListErrors, SavedSearchesListResponses, SavedSearchesMarkSeenData, SavedSearchesMarkSeenErrors, SavedSearchesMarkSeenResponses, SavedSearchesUpdateData, SavedSearchesUpdateErrors, SavedSearchesUpdateResponses, SearchListingsData, SearchListingsErrors, SearchListingsResponses, SitemapListingsData, SitemapListingsErrors, SitemapListingsResponses, SitemapShardsData, SitemapShardsErrors, SitemapShardsResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -274,6 +274,8 @@ export const listingsPublish = <ThrowOnError extends boolean = false>(options: O
 
 /**
  * Mark your live listing as sold
+ *
+ * For sales outside the order flow. Refused while the listing has an open order (`order.already_open`): the order completes the sale itself.
  */
 export const listingsMarkSold = <ThrowOnError extends boolean = false>(options: Options<ListingsMarkSoldData, ThrowOnError>): RequestResult<ListingsMarkSoldResponses, ListingsMarkSoldErrors, ThrowOnError> => (options.client ?? client).post<ListingsMarkSoldResponses, ListingsMarkSoldErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -287,6 +289,17 @@ export const listingsMarkSold = <ThrowOnError extends boolean = false>(options: 
 export const listingsRenew = <ThrowOnError extends boolean = false>(options: Options<ListingsRenewData, ThrowOnError>): RequestResult<ListingsRenewResponses, ListingsRenewErrors, ThrowOnError> => (options.client ?? client).post<ListingsRenewResponses, ListingsRenewErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/listings/{id}/renew',
+    ...options
+});
+
+/**
+ * Relist a sold listing whose Secure Pay order was refunded
+ *
+ * A refund never relists a listing by itself. The seller can put it back on sale here once the latest order of the listing ended `refunded`; it is active for a new period.
+ */
+export const listingsRelist = <ThrowOnError extends boolean = false>(options: Options<ListingsRelistData, ThrowOnError>): RequestResult<ListingsRelistResponses, ListingsRelistErrors, ThrowOnError> => (options.client ?? client).post<ListingsRelistResponses, ListingsRelistErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings/{id}/relist',
     ...options
 });
 
@@ -496,6 +509,469 @@ export const notificationsUnreadCount = <ThrowOnError extends boolean = false>(o
 export const notificationsMarkRead = <ThrowOnError extends boolean = false>(options: Options<NotificationsMarkReadData, ThrowOnError>): RequestResult<NotificationsMarkReadResponses, NotificationsMarkReadErrors, ThrowOnError> => (options.client ?? client).post<NotificationsMarkReadResponses, NotificationsMarkReadErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/me/notifications/read',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Your push notification settings (the defaults until you change them)
+ *
+ * One push switch per category and optional quiet hours (off by default). They only affect pushes: the in-app alerts list always shows every alert.
+ */
+export const notificationSettingsGet = <ThrowOnError extends boolean = false>(options?: Options<NotificationSettingsGetData, ThrowOnError>): RequestResult<NotificationSettingsGetResponses, NotificationSettingsGetErrors, ThrowOnError> => (options?.client ?? client).get<NotificationSettingsGetResponses, NotificationSettingsGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/notification-settings',
+    ...options
+});
+
+/**
+ * Change your push notification settings
+ *
+ * Send only the push switches to change, and/or the whole `quietHours` block (minutes after local midnight, start ≠ end, an IANA timezone). Returns the settings after the change.
+ */
+export const notificationSettingsUpdate = <ThrowOnError extends boolean = false>(options: Options<NotificationSettingsUpdateData, ThrowOnError>): RequestResult<NotificationSettingsUpdateResponses, NotificationSettingsUpdateErrors, ThrowOnError> => (options.client ?? client).put<NotificationSettingsUpdateResponses, NotificationSettingsUpdateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/notification-settings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove this device’s push token (nothing happens if there is none)
+ */
+export const pushTokensUnregister = <ThrowOnError extends boolean = false>(options?: Options<PushTokensUnregisterData, ThrowOnError>): RequestResult<PushTokensUnregisterResponses, PushTokensUnregisterErrors, ThrowOnError> => (options?.client ?? client).delete<PushTokensUnregisterResponses, PushTokensUnregisterErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/devices/current/push-token',
+    ...options
+});
+
+/**
+ * Register this device’s Expo push token
+ *
+ * Call after sign-in, on app start and whenever the token changes. A token is active on one device only: registering it here removes it from any other device. Signing out of the device removes it as well.
+ */
+export const pushTokensRegister = <ThrowOnError extends boolean = false>(options: Options<PushTokensRegisterData, ThrowOnError>): RequestResult<PushTokensRegisterResponses, PushTokensRegisterErrors, ThrowOnError> => (options.client ?? client).put<PushTokensRegisterResponses, PushTokensRegisterErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/devices/current/push-token',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Your chats (buyer and seller), newest message first
+ *
+ * Only chats with at least one message.
+ */
+export const chatList = <ThrowOnError extends boolean = false>(options?: Options<ChatListData, ThrowOnError>): RequestResult<ChatListResponses, ChatListErrors, ThrowOnError> => (options?.client ?? client).get<ChatListResponses, ChatListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/conversations',
+    ...options
+});
+
+/**
+ * Open your chat about a listing, as its buyer (created on first use)
+ *
+ * A new chat needs a live listing (active or reserved) that is not yours. Returns your existing chat about the listing if there is one (200), whatever the listing state. A chat without messages is not listed until the first message.
+ */
+export const chatStart = <ThrowOnError extends boolean = false>(options: Options<ChatStartData, ThrowOnError>): RequestResult<ChatStartResponses, ChatStartErrors, ThrowOnError> => (options.client ?? client).post<ChatStartResponses, ChatStartErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/conversations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Unread messages over all your chats (for the badge)
+ */
+export const chatUnreadCount = <ThrowOnError extends boolean = false>(options?: Options<ChatUnreadCountData, ThrowOnError>): RequestResult<ChatUnreadCountResponses, ChatUnreadCountErrors, ThrowOnError> => (options?.client ?? client).get<ChatUnreadCountResponses, ChatUnreadCountErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/conversations/unread-count',
+    ...options
+});
+
+/**
+ * One of your chats
+ */
+export const chatGet = <ThrowOnError extends boolean = false>(options: Options<ChatGetData, ThrowOnError>): RequestResult<ChatGetResponses, ChatGetErrors, ThrowOnError> => (options.client ?? client).get<ChatGetResponses, ChatGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/conversations/{id}',
+    ...options
+});
+
+/**
+ * Messages of a chat: newest first, or newer than `after` (oldest first)
+ *
+ * Without `after`: newest first, `cursor` pages to older messages. With `after` (an ISO time, e.g. the newest `createdAt` you have): the messages created after it, oldest first; ask again from the newest one while `nextCursor` is not null (resync after a reconnect). Photo links are signed and expire after an hour: do not store them.
+ */
+export const chatMessages = <ThrowOnError extends boolean = false>(options: Options<ChatMessagesData, ThrowOnError>): RequestResult<ChatMessagesResponses, ChatMessagesErrors, ThrowOnError> => (options.client ?? client).get<ChatMessagesResponses, ChatMessagesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/conversations/{id}/messages',
+    ...options
+});
+
+/**
+ * Send a text or a photo
+ *
+ * A photo is uploaded first (`POST /v1/media/uploads` with purpose `chat_image`) and sent once it is `ready`. Until a deal is accepted, text with a phone number, UPI ID or email address is refused (`chat.contact_details_blocked`) and nothing is saved. Retries with the same `Idempotency-Key` return the message already sent.
+ */
+export const chatSend = <ThrowOnError extends boolean = false>(options: Options<ChatSendData, ThrowOnError>): RequestResult<ChatSendResponses, ChatSendErrors, ThrowOnError> => (options.client ?? client).post<ChatSendResponses, ChatSendErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/conversations/{id}/messages',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Mark the chat read up to a message (read receipts, unread badge)
+ *
+ * Your read time only moves forward. The other member gets a `chat:read` event.
+ */
+export const chatMarkRead = <ThrowOnError extends boolean = false>(options: Options<ChatMarkReadData, ThrowOnError>): RequestResult<ChatMarkReadResponses, ChatMarkReadErrors, ThrowOnError> => (options.client ?? client).post<ChatMarkReadResponses, ChatMarkReadErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/conversations/{id}/read',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Offer rules: minimum offer %, proposals, expiry, reservation, cooldown, limits
+ */
+export const marketplaceSettingsGet = <ThrowOnError extends boolean = false>(options?: Options<MarketplaceSettingsGetData, ThrowOnError>): RequestResult<MarketplaceSettingsGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<MarketplaceSettingsGetResponses, unknown, ThrowOnError>({ url: '/v1/settings/marketplace', ...options });
+
+/**
+ * What you can do about offers on a listing
+ *
+ * Whether you can make an offer now (or why not, with `retryAt` for the cooldown and the rolling limit), the lowest minimum and the asking price for the offer form, your open negotiation, and the reservation state (reserved for you, or reserved: backup offers).
+ */
+export const offersOfferState = <ThrowOnError extends boolean = false>(options: Options<OffersOfferStateData, ThrowOnError>): RequestResult<OffersOfferStateResponses, OffersOfferStateErrors, ThrowOnError> => (options.client ?? client).get<OffersOfferStateResponses, OffersOfferStateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings/{id}/offer-state',
+    ...options
+});
+
+/**
+ * Make an offer: a price range (the first proposal of a negotiation)
+ *
+ * The range must be within the asking price and at least the minimum offer % of it. The offer appears as a card in your chat with the seller (created if needed). While the listing is reserved for another buyer it is a backup offer. The answer may already be `declined`. Until a deal is accepted, a note with contact details is refused.
+ */
+export const offersStart = <ThrowOnError extends boolean = false>(options: Options<OffersStartData, ThrowOnError>): RequestResult<OffersStartResponses, OffersStartErrors, ThrowOnError> => (options.client ?? client).post<OffersStartResponses, OffersStartErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings/{id}/negotiations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One of your negotiations (as buyer or seller)
+ */
+export const offersGet = <ThrowOnError extends boolean = false>(options: Options<OffersGetData, ThrowOnError>): RequestResult<OffersGetResponses, OffersGetErrors, ThrowOnError> => (options.client ?? client).get<OffersGetResponses, OffersGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/negotiations/{id}',
+    ...options
+});
+
+/**
+ * Accept: the seller picks a price in the buyer range; the buyer accepts the counter
+ *
+ * Seller: `{ "pricePaise": … }` inside the pending range. Buyer: `{}` accepts the seller counter. The listing is then reserved for the buyer, and contact details may be shared in the chat. Refused while the listing is reserved (backup offers).
+ */
+export const offersAccept = <ThrowOnError extends boolean = false>(options: Options<OffersAcceptData, ThrowOnError>): RequestResult<OffersAcceptResponses, OffersAcceptErrors, ThrowOnError> => (options.client ?? client).post<OffersAcceptResponses, OffersAcceptErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/negotiations/{id}/accept',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Counter: the seller names one price; the buyer answers with a new range
+ *
+ * Seller: `{ "pricePaise": … }` above the buyer maximum and at most the asking price. Buyer: `{ "minPaise", "maxPaise", "message"? }` with the same rules as a first offer, while proposals remain. The answer may already be `declined`.
+ */
+export const offersCounter = <ThrowOnError extends boolean = false>(options: Options<OffersCounterData, ThrowOnError>): RequestResult<OffersCounterResponses, OffersCounterErrors, ThrowOnError> => (options.client ?? client).post<OffersCounterResponses, OffersCounterErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/negotiations/{id}/counter',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Decline the buyer’s pending offer (seller)
+ */
+export const offersDecline = <ThrowOnError extends boolean = false>(options: Options<OffersDeclineData, ThrowOnError>): RequestResult<OffersDeclineResponses, OffersDeclineErrors, ThrowOnError> => (options.client ?? client).post<OffersDeclineResponses, OffersDeclineErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/negotiations/{id}/decline',
+    ...options
+});
+
+/**
+ * Withdraw your offer (buyer), while the negotiation is open
+ */
+export const offersWithdraw = <ThrowOnError extends boolean = false>(options: Options<OffersWithdrawData, ThrowOnError>): RequestResult<OffersWithdrawResponses, OffersWithdrawErrors, ThrowOnError> => (options.client ?? client).post<OffersWithdrawResponses, OffersWithdrawErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/negotiations/{id}/withdraw',
+    ...options
+});
+
+/**
+ * Your negotiations, recently changed first
+ *
+ * `role=buyer|seller` (both when absent), `open=true|false`. Sellers can count open offers per listing from `role=seller&open=true`.
+ */
+export const offersList = <ThrowOnError extends boolean = false>(options?: Options<OffersListData, ThrowOnError>): RequestResult<OffersListResponses, OffersListErrors, ThrowOnError> => (options?.client ?? client).get<OffersListResponses, OffersListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/negotiations',
+    ...options
+});
+
+/**
+ * Cancel the reservation (its buyer or the seller)
+ *
+ * The listing is active again; buyers with open (backup) offers are told in their chat.
+ */
+export const offersCancelReservation = <ThrowOnError extends boolean = false>(options: Options<OffersCancelReservationData, ThrowOnError>): RequestResult<OffersCancelReservationResponses, OffersCancelReservationErrors, ThrowOnError> => (options.client ?? client).post<OffersCancelReservationResponses, OffersCancelReservationErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/reservations/{id}/cancel',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * What you can do to buy a listing (Buy now / complete purchase, Secure Pay, fee)
+ */
+export const ordersPurchaseOptions = <ThrowOnError extends boolean = false>(options: Options<OrdersPurchaseOptionsData, ThrowOnError>): RequestResult<OrdersPurchaseOptionsResponses, OrdersPurchaseOptionsErrors, ThrowOnError> => (options.client ?? client).get<OrdersPurchaseOptionsResponses, OrdersPurchaseOptionsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/listings/{id}/purchase-options',
+    ...options
+});
+
+/**
+ * Start an order: Buy now, or complete the purchase of your reservation
+ *
+ * On an active listing this is Buy now at the asking price (the listing is reserved for you); on a listing reserved for you it uses the agreed price. `meet_in_person` is free; `secure_pay` adds the buyer protection fee and needs the seller to offer Secure Pay — then pay through `checkout-session` before `paymentDeadlineAt`.
+ */
+export const ordersCreate = <ThrowOnError extends boolean = false>(options: Options<OrdersCreateData, ThrowOnError>): RequestResult<OrdersCreateResponses, OrdersCreateErrors, ThrowOnError> => (options.client ?? client).post<OrdersCreateResponses, OrdersCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One of your orders (as buyer or seller)
+ */
+export const ordersGet = <ThrowOnError extends boolean = false>(options: Options<OrdersGetData, ThrowOnError>): RequestResult<OrdersGetResponses, OrdersGetErrors, ThrowOnError> => (options.client ?? client).get<OrdersGetResponses, OrdersGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{id}',
+    ...options
+});
+
+/**
+ * Your orders as buyer (default) or seller, newest first
+ */
+export const ordersList = <ThrowOnError extends boolean = false>(options?: Options<OrdersListData, ThrowOnError>): RequestResult<OrdersListResponses, OrdersListErrors, ThrowOnError> => (options?.client ?? client).get<OrdersListResponses, OrdersListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/orders',
+    ...options
+});
+
+/**
+ * A short-lived link to the website checkout page (buyer, Secure Pay, unpaid)
+ *
+ * Open `url` on the website (the app opens it in a browser). The link works without a website session and expires at `expiresAt`.
+ */
+export const ordersCheckoutSession = <ThrowOnError extends boolean = false>(options: Options<OrdersCheckoutSessionData, ThrowOnError>): RequestResult<OrdersCheckoutSessionResponses, OrdersCheckoutSessionErrors, ThrowOnError> => (options.client ?? client).post<OrdersCheckoutSessionResponses, OrdersCheckoutSessionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{id}/checkout-session',
+    ...options
+});
+
+/**
+ * Seller: the item was handed over (Secure Pay, paid)
+ *
+ * Starts the escrow clock: the money is released to you when it runs out.
+ */
+export const ordersHandedOver = <ThrowOnError extends boolean = false>(options: Options<OrdersHandedOverData, ThrowOnError>): RequestResult<OrdersHandedOverResponses, OrdersHandedOverErrors, ThrowOnError> => (options.client ?? client).post<OrdersHandedOverResponses, OrdersHandedOverErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{id}/handed-over',
+    ...options
+});
+
+/**
+ * Buyer: received (Secure Pay, paid) — the money is released to the seller
+ *
+ * Normally `completed` at once. If Razorpay is unavailable the order stays `paid` with `releaseAt` now, and the release is retried within minutes.
+ */
+export const ordersConfirmReceived = <ThrowOnError extends boolean = false>(options: Options<OrdersConfirmReceivedData, ThrowOnError>): RequestResult<OrdersConfirmReceivedResponses, OrdersConfirmReceivedErrors, ThrowOnError> => (options.client ?? client).post<OrdersConfirmReceivedResponses, OrdersConfirmReceivedErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{id}/confirm-received',
+    ...options
+});
+
+/**
+ * Buyer: open a dispute (Secure Pay, paid, before the money is released)
+ *
+ * The money stays held; support resolves it (refund or release).
+ */
+export const ordersDispute = <ThrowOnError extends boolean = false>(options: Options<OrdersDisputeData, ThrowOnError>): RequestResult<OrdersDisputeResponses, OrdersDisputeErrors, ThrowOnError> => (options.client ?? client).post<OrdersDisputeResponses, OrdersDisputeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{id}/dispute',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Meet in person: mark the deal completed (either side)
+ *
+ * The second mark completes the order. After the first, the other side has until `autoCompleteAt` to confirm or report a problem.
+ */
+export const ordersMarkCompleted = <ThrowOnError extends boolean = false>(options: Options<OrdersMarkCompletedData, ThrowOnError>): RequestResult<OrdersMarkCompletedResponses, OrdersMarkCompletedErrors, ThrowOnError> => (options.client ?? client).post<OrdersMarkCompletedResponses, OrdersMarkCompletedErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{id}/mark-completed',
+    ...options
+});
+
+/**
+ * Meet in person: report a problem after the other side marked it completed
+ *
+ * Stops the automatic completion and opens a support ticket.
+ */
+export const ordersReportProblem = <ThrowOnError extends boolean = false>(options: Options<OrdersReportProblemData, ThrowOnError>): RequestResult<OrdersReportProblemResponses, OrdersReportProblemErrors, ThrowOnError> => (options.client ?? client).post<OrdersReportProblemResponses, OrdersReportProblemErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{id}/report-problem',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Cancel: meet in person before completion, Secure Pay before payment (either side)
+ *
+ * The listing is active again; buyers with backup offers are told.
+ */
+export const ordersCancel = <ThrowOnError extends boolean = false>(options: Options<OrdersCancelData, ThrowOnError>): RequestResult<OrdersCancelResponses, OrdersCancelErrors, ThrowOnError> => (options.client ?? client).post<OrdersCancelResponses, OrdersCancelErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{id}/cancel',
+    ...options
+});
+
+/**
+ * What the checkout page needs to open Razorpay Checkout
+ */
+export const checkoutDetails = <ThrowOnError extends boolean = false>(options: Options<CheckoutDetailsData, ThrowOnError>): RequestResult<CheckoutDetailsResponses, CheckoutDetailsErrors, ThrowOnError> => (options.client ?? client).get<CheckoutDetailsResponses, CheckoutDetailsErrors, ThrowOnError>({ url: '/v1/checkout/{token}', ...options });
+
+/**
+ * Confirm a payment with what Razorpay Checkout returned
+ *
+ * The signature is checked on the server and the payment fetched from Razorpay. Answers the checkout with `status: paid`. Webhooks confirm the payment as well, so a lost answer loses nothing.
+ */
+export const checkoutVerify = <ThrowOnError extends boolean = false>(options: Options<CheckoutVerifyData, ThrowOnError>): RequestResult<CheckoutVerifyResponses, CheckoutVerifyErrors, ThrowOnError> => (options.client ?? client).post<CheckoutVerifyResponses, CheckoutVerifyErrors, ThrowOnError>({
+    url: '/v1/checkout/{token}/verify',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Your payout account (status, masked details, Secure Pay switch)
+ */
+export const payoutAccountsGet = <ThrowOnError extends boolean = false>(options?: Options<PayoutAccountsGetData, ThrowOnError>): RequestResult<PayoutAccountsGetResponses, PayoutAccountsGetErrors, ThrowOnError> => (options?.client ?? client).get<PayoutAccountsGetResponses, PayoutAccountsGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/payout-account',
+    ...options
+});
+
+/**
+ * Switch Secure Pay on or off for your listings
+ */
+export const payoutAccountsUpdate = <ThrowOnError extends boolean = false>(options: Options<PayoutAccountsUpdateData, ThrowOnError>): RequestResult<PayoutAccountsUpdateResponses, PayoutAccountsUpdateErrors, ThrowOnError> => (options.client ?? client).patch<PayoutAccountsUpdateResponses, PayoutAccountsUpdateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/payout-account',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Set up Secure Pay payouts (KYC: PAN, address, bank account)
+ *
+ * Creates your Razorpay Route linked account. The full PAN and bank account number are sent to Razorpay and never stored. If a step fails, send the form again to continue. Razorpay reviews the account: switch Secure Pay on once it is `activated`.
+ */
+export const payoutAccountsCreate = <ThrowOnError extends boolean = false>(options: Options<PayoutAccountsCreateData, ThrowOnError>): RequestResult<PayoutAccountsCreateResponses, PayoutAccountsCreateErrors, ThrowOnError> => (options.client ?? client).post<PayoutAccountsCreateResponses, PayoutAccountsCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/payout-account',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read the account status from Razorpay again
+ */
+export const payoutAccountsRefresh = <ThrowOnError extends boolean = false>(options?: Options<PayoutAccountsRefreshData, ThrowOnError>): RequestResult<PayoutAccountsRefreshResponses, PayoutAccountsRefreshErrors, ThrowOnError> => (options?.client ?? client).post<PayoutAccountsRefreshResponses, PayoutAccountsRefreshErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/payout-account/refresh',
+    ...options
+});
+
+/**
+ * Support tickets, newest first (optionally of one status)
+ */
+export const adminSupportTicketsList = <ThrowOnError extends boolean = false>(options?: Options<AdminSupportTicketsListData, ThrowOnError>): RequestResult<AdminSupportTicketsListResponses, AdminSupportTicketsListErrors, ThrowOnError> => (options?.client ?? client).get<AdminSupportTicketsListResponses, AdminSupportTicketsListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/support-tickets',
+    ...options
+});
+
+/**
+ * Resolve an order dispute: refund the buyer in full, or release the money to the seller
+ */
+export const adminSupportTicketsResolve = <ThrowOnError extends boolean = false>(options: Options<AdminSupportTicketsResolveData, ThrowOnError>): RequestResult<AdminSupportTicketsResolveResponses, AdminSupportTicketsResolveErrors, ThrowOnError> => (options.client ?? client).post<AdminSupportTicketsResolveResponses, AdminSupportTicketsResolveErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/support-tickets/{id}/resolve',
     ...options,
     headers: {
         'Content-Type': 'application/json',

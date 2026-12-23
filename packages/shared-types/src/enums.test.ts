@@ -14,6 +14,8 @@ import {
   MEDIA_STATUSES,
   MediaPurpose,
   MediaStatus,
+  MESSAGE_TYPES,
+  MessageType,
   OFFER_STATUSES,
   ORDER_STATUSES,
   OfferStatus,
@@ -33,6 +35,7 @@ const enums = [
   ['DevicePlatform', DevicePlatform, DEVICE_PLATFORMS],
   ['MediaPurpose', MediaPurpose, MEDIA_PURPOSES],
   ['MediaStatus', MediaStatus, MEDIA_STATUSES],
+  ['MessageType', MessageType, MESSAGE_TYPES],
 ] as const;
 
 describe.each(enums)('%s', (_name, enumObject, values) => {
@@ -70,5 +73,10 @@ describe('domain values', () => {
     expect(OfferStatus.AwaitingSeller).toBe('awaiting_seller');
     expect(OrderStatus.Paid).toBe('paid');
     expect(DealMethod.SecurePay).toBe('secure_pay');
+  });
+
+  it('has the chat message types and the private chat photo purpose', () => {
+    expect([...MESSAGE_TYPES]).toEqual(['text', 'image', 'offer', 'system']);
+    expect(MediaPurpose.ChatImage).toBe('chat_image');
   });
 });
