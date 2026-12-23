@@ -1,10 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   type Database,
+  dropExpiredPartitions,
   ensureMonthlyPartitions,
   MONTHLY_PARTITIONED_TABLES,
   type PartitionMaintenanceResult,
 } from '@bholtav/db';
+import { ENV, type Env } from '../config/env.js';
 import { DATABASE } from '../database/database.module.js';
 
 /** Months of partitions kept ready after the current one (UTC). */
@@ -18,7 +20,10 @@ export interface PartitionReport extends PartitionMaintenanceResult {
 export class PartitionMaintenanceService {
   private readonly logger = new Logger('Partitions');
 
-  constructor(@Inject(DATABASE) private readonly database: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly database: Database,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
 
   /** Keeps monthly partitions ready for every partitioned table. */
   async ensurePartitions(): Promise<PartitionReport[]> {
@@ -40,5 +45,19 @@ export class PartitionMaintenanceService {
       reports.push({ table, ...result });
     }
     return reports;
+  }
+
+  /**
+   * Drops the monthly partitions of `notifications` entirely older than
+   * NOTIFICATION_RETENTION_DAYS (Step 16). audit_logs and messages are never dropped.
+   */
+  async dropExpiredPartitions(): Promise<readonly string[]> {
+    const { dropped } = await dropExpiredPartitions(
+      this.database.primary,
+      'notifications',
+      this.env.NOTIFICATION_RETENTION_DAYS,
+    );
+    if (dropped.length > 0) this.logger.log(`notifications: dropped ${dropped.join(', ')}`);
+    return dropped;
   }
 }

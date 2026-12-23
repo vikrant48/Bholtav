@@ -52,6 +52,17 @@ describe('MediaCleanupService', () => {
     expect(mux.deleteAsset).not.toHaveBeenCalled();
   });
 
+  it('deletes the private sizes of a chat photo', async () => {
+    const { service, storage } = setup({ ...image, purpose: 'chat_image' });
+    await expect(service.discard(ID)).resolves.toBe('removed');
+    expect(storage.delete).toHaveBeenCalledWith([
+      `uploads/${ID}`,
+      `private/chat-images/${ID}/thumb.webp`,
+      `private/chat-images/${ID}/medium.webp`,
+      `private/chat-images/${ID}/large.webp`,
+    ]);
+  });
+
   it('ignores stale events for media that is in use', async () => {
     const { service, storage } = setup({ ...image, status: 'ready' });
     await expect(service.discard(ID)).resolves.toBe('skipped');
@@ -62,6 +73,10 @@ describe('MediaCleanupService', () => {
     const { service, storage } = setup(undefined);
     await expect(service.discard(ID)).resolves.toBe('removed');
     expect(storage.delete).toHaveBeenCalledOnce();
+    // Its purpose is unknown: both the public and the private sizes go.
+    expect(storage.delete).toHaveBeenCalledWith(
+      expect.arrayContaining([`images/${ID}/thumb.webp`, `private/chat-images/${ID}/thumb.webp`]),
+    );
   });
 
   it('deletes the Mux asset of a video, or cancels its unused upload', async () => {

@@ -1,4 +1,5 @@
 import type { Env } from '../config/env.js';
+import type { NotificationDispatcher } from '../notifications/notification-dispatcher.service.js';
 import type { ClaimedMatch } from './alert-data.js';
 import type {
   AlertsRepository,
@@ -40,7 +41,7 @@ function setup(
     dismissPendingMatches: vi.fn().mockResolvedValue(1),
     hasAvailablePendingMatches: vi.fn().mockResolvedValue(options.available ?? true),
     claimAvailablePendingMatches: vi.fn().mockResolvedValue(options.matches ?? []),
-    insertNotifications: vi.fn().mockResolvedValue(undefined),
+    insertNotifications: vi.fn().mockResolvedValue([]),
     markAlerted: vi.fn().mockResolvedValue(undefined),
     searchesWithPendingMatches: vi.fn(() => Promise.resolve(options.pending?.[page++] ?? [])),
   };
@@ -49,6 +50,7 @@ function setup(
     env,
     repository as unknown as AlertsRepository,
     scheduler as unknown as SavedSearchAlertScheduler,
+    { notifySaved: vi.fn().mockResolvedValue(undefined) } as unknown as NotificationDispatcher,
   );
   return { tx, repository, scheduler, service };
 }

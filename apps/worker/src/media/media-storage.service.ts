@@ -18,6 +18,14 @@ export class ObjectTooLargeError extends Error {
 
 /** Processed images never change (new upload = new media ID), so CDNs may keep them forever. */
 const IMMUTABLE = 'public, max-age=31536000, immutable';
+/**
+ * Private images (chat photos) are read through presigned links only: browsers may keep them, no
+ * shared cache (CDN, proxy) may.
+ */
+const PRIVATE_IMMUTABLE = 'private, max-age=86400, immutable';
+
+/** `public`: served by the CDN (`images/`). `private`: signed links only (`private/`). */
+export type ImageVisibility = 'public' | 'private';
 
 /** The media bucket, as the worker uses it: read uploads, write processed images, delete files. */
 @Injectable()
@@ -74,14 +82,23 @@ export class MediaStorageService implements OnApplicationShutdown {
     return Buffer.concat(chunks, size);
   }
 
-  async writeImage(key: string, data: Buffer): Promise<void> {
+  async writeImage(
+    key: string,
+    data: Buffer,
+    visibility: ImageVisibility = 'public',
+  ): Promise<void> {
+    const isPublicKey = key.startsWith('images/');
+    if (isPublicKey !== (visibility === 'public')) {
+      // A private image under the public prefix would be readable by anyone (and vice versa).
+      throw new Error(`${visibility} image cannot be stored at ${key}`);
+    }
     await this.client.send(
       new PutObjectCommand({
         Bucket: this.bucket,
         Key: key,
         Body: data,
         ContentType: 'image/webp',
-        CacheControl: IMMUTABLE,
+        CacheControl: visibility === 'public' ? IMMUTABLE : PRIVATE_IMMUTABLE,
       }),
     );
   }

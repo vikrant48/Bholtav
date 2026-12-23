@@ -1,7 +1,6 @@
 // Integration test: needs the PostgreSQL and Redis from docker-compose.yml.
 import { randomBytes } from 'node:crypto';
 import {
-  createDatabase,
   type Database,
   enqueueOutboxEvent,
   eq,
@@ -16,6 +15,7 @@ import type { Env } from '../src/config/env.js';
 import { OutboxRelayService } from '../src/outbox/outbox-relay.service.js';
 import { OutboxRepository } from '../src/outbox/outbox.repository.js';
 import { QueueService } from '../src/queue/queue.service.js';
+import { openTestDatabase } from './support/test-database.js';
 import { testEnv } from './support/test-env.js';
 
 const SEARCH = 'search-indexing';
@@ -41,7 +41,7 @@ function relayWith(queueService: QueueService, overrides: Partial<Env> = {}): Ou
 
 beforeAll(async () => {
   database = await createTestDatabase({ migrate: true });
-  db = createDatabase({ url: database.url, applicationName: 'bholtav-worker-test' });
+  db = openTestDatabase(database.url, 'bholtav-worker-test');
   env = testEnv({ DATABASE_URL: database.url, OUTBOX_BATCH_SIZE: '5', OUTBOX_MAX_ATTEMPTS: '3' });
   queues = new QueueService(env);
   relay = relayWith(queues);

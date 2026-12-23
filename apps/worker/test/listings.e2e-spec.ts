@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import {
   and,
   categories,
-  createDatabase,
   type Database,
   eq,
   LISTING_VIEWS_FLUSHING_KEY,
@@ -31,6 +30,7 @@ import {
 } from '../src/listings/listing-moderation.service.js';
 import { ListingViewsService } from '../src/listings/listing-views.service.js';
 import { ListingsRepository } from '../src/listings/listings.repository.js';
+import { openTestDatabase } from './support/test-database.js';
 import { testEnv } from './support/test-env.js';
 
 let database: TestDatabase;
@@ -47,7 +47,7 @@ const DAY_MS = 24 * 3600_000;
 
 beforeAll(async () => {
   database = await createTestDatabase({ migrate: true });
-  db = createDatabase({ url: database.url, applicationName: 'bholtav-worker-listings-test' });
+  db = openTestDatabase(database.url, 'bholtav-worker-listings-test');
   env = testEnv({ DATABASE_URL: database.url, LISTING_ACTIVE_DAYS: '30' });
   redis = new Redis(env.REDIS_URL, { keyPrefix: env.REDIS_KEY_PREFIX });
   const repository = new ListingsRepository(db);

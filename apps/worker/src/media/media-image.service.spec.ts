@@ -67,6 +67,32 @@ describe('MediaImageService', () => {
     expect(storage.delete).toHaveBeenCalledWith([`uploads/${ID}`]);
   });
 
+  it('stores chat photos privately, never under the public prefix', async () => {
+    const input = await jpeg();
+    const { service, media, storage, written } = setup({ ...photo, purpose: 'chat_image' }, () =>
+      Promise.resolve(input),
+    );
+    await expect(service.process(ID)).resolves.toBe('ready');
+
+    expect([...written.keys()].sort()).toEqual([
+      `private/chat-images/${ID}/large.webp`,
+      `private/chat-images/${ID}/medium.webp`,
+      `private/chat-images/${ID}/thumb.webp`,
+    ]);
+    for (const call of storage.writeImage.mock.calls as unknown as [string, Buffer, string][]) {
+      expect(call[2]).toBe('private');
+    }
+    expect(media.markImageReady).toHaveBeenCalledWith(
+      ID,
+      expect.objectContaining({
+        variants: expect.objectContaining({
+          thumb: { key: `private/chat-images/${ID}/thumb.webp`, width: 64, height: 48 },
+        }) as unknown,
+      }),
+    );
+    expect(storage.delete).toHaveBeenCalledWith([`uploads/${ID}`]);
+  });
+
   it('skips media that is not processing (already done, deleted, or a video)', async () => {
     for (const row of [
       undefined,

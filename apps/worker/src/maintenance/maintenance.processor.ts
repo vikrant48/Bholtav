@@ -18,7 +18,8 @@ const DAILY_JOB_OPTIONS = {
 
 /**
  * Creates upcoming monthly partitions daily at 00:30 UTC, and once at start-up (`immediately`),
- * so a fresh deployment never writes into the DEFAULT partition. Cleans up old alert data daily at
+ * so a fresh deployment never writes into the DEFAULT partition; the same job drops notification
+ * partitions older than NOTIFICATION_RETENTION_DAYS (Step 16). Cleans up old alert data daily at
  * 01:15 UTC.
  */
 @Injectable()
@@ -33,7 +34,11 @@ export class MaintenanceProcessor implements OnApplicationBootstrap {
     this.queues.createWorker(
       MAINTENANCE_QUEUE,
       async (job) => {
-        if (job.name === ENSURE_PARTITIONS_JOB) return this.partitions.ensurePartitions();
+        if (job.name === ENSURE_PARTITIONS_JOB) {
+          const created = await this.partitions.ensurePartitions();
+          const dropped = await this.partitions.dropExpiredPartitions();
+          return { created, dropped };
+        }
         if (job.name === CLEANUP_ALERT_DATA_JOB) return this.cleanup.run();
         throw new Error(`Unknown job ${job.name}`);
       },

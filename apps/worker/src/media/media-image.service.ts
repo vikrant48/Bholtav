@@ -1,5 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { imageVariantKey, mediaUploadKey, type StoredImageVariants } from '@bholtav/db';
+import {
+  imageVariantKeyFor,
+  isPrivateMediaPurpose,
+  mediaUploadKey,
+  type StoredImageVariants,
+} from '@bholtav/db';
 import {
   IMAGE_VARIANTS,
   MAX_IMAGE_BYTES,
@@ -18,7 +23,8 @@ export type ImageJobResult =
   | 'rejected';
 
 /**
- * Turns an uploaded original into the public WebP sizes:
+ * Turns an uploaded original into the WebP sizes (public; for chat photos private, under
+ * `private/chat-images/`, served only through short-lived signed links):
  * read (bounded) → verify the real type → re-encode without metadata → store → mark ready →
  * delete the original. Safe to run twice for the same media (at-least-once delivery).
  */
@@ -55,12 +61,13 @@ export class MediaImageService {
       return this.reject(mediaId, MediaErrorCode.UnsupportedType, error.message);
     }
 
+    const visibility = isPrivateMediaPurpose(purpose) ? 'private' : 'public';
     const variants = {} as Record<ImageVariant, StoredImageVariants[ImageVariant]>;
     await Promise.all(
       IMAGE_VARIANTS.map(async (variant) => {
         const output = image.variants[variant];
-        const key = imageVariantKey(mediaId, variant);
-        await this.storage.writeImage(key, output.data);
+        const key = imageVariantKeyFor(purpose, mediaId, variant);
+        await this.storage.writeImage(key, output.data, visibility);
         variants[variant] = { key, width: output.width, height: output.height };
       }),
     );
@@ -74,7 +81,7 @@ export class MediaImageService {
       // Deleted while we worked: its cleanup may already have run, so remove what we wrote.
       await this.storage.delete([
         mediaUploadKey(mediaId),
-        ...IMAGE_VARIANTS.map((variant) => imageVariantKey(mediaId, variant)),
+        ...IMAGE_VARIANTS.map((variant) => imageVariantKeyFor(purpose, mediaId, variant)),
       ]);
       return 'skipped';
     }

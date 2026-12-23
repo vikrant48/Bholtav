@@ -331,7 +331,10 @@ export class AlertsRepository {
 
   // ── Notifications ─────────────────────────────────────────────────────
 
-  /** Writes in-app alerts (one row each). */
+  /**
+   * Writes in-app alerts (one row each); returns each row's ID with its user. Callers write at most
+   * one alert per user per call, so the user identifies the row.
+   */
   async insertNotifications(
     tx: Tx,
     rows: readonly {
@@ -339,10 +342,11 @@ export class AlertsRepository {
       readonly type: NotificationTypeValue;
       readonly data: Readonly<Record<string, unknown>>;
     }[],
-  ): Promise<void> {
-    if (rows.length === 0) return;
-    await tx
+  ): Promise<{ id: string; userId: string }[]> {
+    if (rows.length === 0) return [];
+    return tx
       .insert(notifications)
-      .values(rows.map((row) => ({ userId: row.userId, type: row.type, data: { ...row.data } })));
+      .values(rows.map((row) => ({ userId: row.userId, type: row.type, data: { ...row.data } })))
+      .returning({ id: notifications.id, userId: notifications.userId });
   }
 }

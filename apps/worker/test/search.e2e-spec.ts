@@ -3,7 +3,6 @@
 import { randomUUID } from 'node:crypto';
 import {
   categories,
-  createDatabase,
   type Database,
   eq,
   type Listing,
@@ -30,6 +29,7 @@ import {
   ReindexAlreadyRunningError,
 } from '../src/search/listing-reindex.service.js';
 import { SearchRepository } from '../src/search/search.repository.js';
+import { openTestDatabase } from './support/test-database.js';
 import { dropTestSearchIndices, testEnv } from './support/test-env.js';
 
 let database: TestDatabase;
@@ -48,7 +48,7 @@ const DAY_MS = 24 * 3600_000;
 
 beforeAll(async () => {
   database = await createTestDatabase({ migrate: true });
-  db = createDatabase({ url: database.url, applicationName: 'bholtav-worker-search-test' });
+  db = openTestDatabase(database.url, 'bholtav-worker-search-test');
   env = testEnv({ DATABASE_URL: database.url, SEARCH_REINDEX_BATCH_SIZE: '10' });
   redis = new Redis(env.REDIS_URL, { keyPrefix: env.REDIS_KEY_PREFIX });
   client = createSearchClient({ url: env.OPENSEARCH_URL });

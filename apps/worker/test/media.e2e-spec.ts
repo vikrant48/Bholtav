@@ -1,16 +1,13 @@
 // Integration test: needs the PostgreSQL and MinIO from docker-compose.yml.
 import { randomUUID } from 'node:crypto';
-import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import {
-  createDatabase,
-  type Database,
-  eq,
-  media,
-  mediaUploadKey,
-  outboxEvents,
-  sql,
-  users,
-} from '@bholtav/db';
+  GetObjectCommand,
+  HeadObjectCommand,
+  NotFound,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { type Database, eq, media, mediaUploadKey, outboxEvents, sql, users } from '@bholtav/db';
 import { createTestDatabase, type TestDatabase } from '@bholtav/db/testing';
 import sharp from 'sharp';
 import type { Env } from '../src/config/env.js';
@@ -20,6 +17,7 @@ import { MediaStorageService } from '../src/media/media-storage.service.js';
 import { MediaVideoService } from '../src/media/media-video.service.js';
 import { MediaRepository } from '../src/media/media.repository.js';
 import type { MuxApi, MuxClipInput } from '../src/media/mux-api.js';
+import { openTestDatabase } from './support/test-database.js';
 import { testEnv } from './support/test-env.js';
 
 let database: TestDatabase;
@@ -50,7 +48,7 @@ const mux = {
 
 beforeAll(async () => {
   database = await createTestDatabase({ migrate: true });
-  db = createDatabase({ url: database.url, applicationName: 'bholtav-worker-test' });
+  db = openTestDatabase(database.url, 'bholtav-worker-test');
   env = testEnv({ DATABASE_URL: database.url });
   s3 = new S3Client({
     region: env.S3_REGION,
@@ -90,7 +88,11 @@ async function exists(key: string): Promise<boolean> {
 }
 
 /** A media row whose original was uploaded and completed (as the API leaves it). */
-async function uploaded(body: Buffer, contentType: string): Promise<string> {
+async function uploaded(
+  body: Buffer,
+  contentType: string,
+  purpose: 'listing_photo' | 'chat_image' = 'listing_photo',
+): Promise<string> {
   const id = randomUUID();
   await s3.send(
     new PutObjectCommand({
@@ -103,7 +105,7 @@ async function uploaded(body: Buffer, contentType: string): Promise<string> {
   await db.primary.insert(media).values({
     id,
     ownerId,
-    purpose: 'listing_photo',
+    purpose,
     status: 'processing',
     contentType,
     byteSize: body.length,
@@ -163,6 +165,48 @@ describe('media processing', () => {
       .where(eq(media.id, id));
     await expect(cleanup.discard(id)).resolves.toBe('removed');
     expect(await exists(`images/${id}/large.webp`)).toBe(false);
+  });
+
+  it('keeps chat photos private: no public URL, no GPS data, private cache headers', async () => {
+    const photo = await sharp({
+      create: { width: 1200, height: 900, channels: 3, background: '#2255aa' },
+    })
+      .jpeg()
+      .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '19/1 7/1 3000/100' } })
+      .toBuffer();
+    const id = await uploaded(photo, 'image/jpeg', 'chat_image');
+
+    await expect(images.process(id)).resolves.toBe('ready');
+    const ready = await row(id);
+    expect(ready?.variants?.medium.key).toBe(`private/chat-images/${id}/medium.webp`);
+    expect(ready?.variants?.thumb.key).toBe(`private/chat-images/${id}/thumb.webp`);
+    expect(await exists(`private/chat-images/${id}/medium.webp`)).toBe(true);
+    expect(await exists(`images/${id}/medium.webp`)).toBe(false);
+    expect(await exists(mediaUploadKey(id))).toBe(false);
+
+    // Not readable without credentials (the MinIO policy exposes images/ only).
+    const anonymous = await fetch(
+      `${env.MEDIA_PUBLIC_BASE_URL}/private/chat-images/${id}/medium.webp`,
+    );
+    expect(anonymous.status).toBe(403);
+
+    const stored = await s3.send(
+      new GetObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: `private/chat-images/${id}/medium.webp`,
+      }),
+    );
+    expect(stored.CacheControl).toMatch(/^private/);
+    const body = await stored.Body?.transformToByteArray();
+    const bytes = Buffer.from(body ?? new Uint8Array());
+    expect((await sharp(bytes).metadata()).exif).toBeUndefined();
+
+    await db.primary
+      .update(media)
+      .set({ status: 'deleted', deletedAt: sql`now()` })
+      .where(eq(media.id, id));
+    await expect(cleanup.discard(id)).resolves.toBe('removed');
+    expect(await exists(`private/chat-images/${id}/medium.webp`)).toBe(false);
   });
 
   it('fails a file that is not really an image and schedules its removal', async () => {

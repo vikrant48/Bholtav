@@ -3,7 +3,6 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { Test } from '@nestjs/testing';
 import {
   auditLogs,
-  createDatabase,
   type Database,
   enqueueOutboxEvent,
   eq,
@@ -23,6 +22,7 @@ import {
 import { OUTBOX_RELAY_QUEUE } from '../src/outbox/outbox-relay.processor.js';
 import { OUTBOX_ROUTES_TOKEN } from '../src/outbox/outbox.routes.js';
 import { QueueService } from '../src/queue/queue.service.js';
+import { openTestDatabase } from './support/test-database.js';
 import { dropTestSearchIndices, testEnv } from './support/test-env.js';
 
 const CONSUMER_QUEUE = 'e2e-consumer';
@@ -45,7 +45,7 @@ describe('Worker (e2e)', () => {
 
   beforeAll(async () => {
     database = await createTestDatabase({ migrate: true });
-    db = createDatabase({ url: database.url, applicationName: 'bholtav-worker-e2e' });
+    db = openTestDatabase(database.url, 'bholtav-worker-e2e');
     // Drop next month's partitions, so the start-up maintenance run has something to create.
     const next = new Date();
     next.setUTCDate(1);

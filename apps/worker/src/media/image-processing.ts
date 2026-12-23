@@ -52,6 +52,12 @@ export const VARIANT_SPECS: Readonly<
     medium: { size: 800, fit: 'inside' },
     large: { size: 1600, fit: 'inside' },
   },
+  // Chat photos (Step 14): sized like listing photos; stored privately.
+  chat_image: {
+    thumb: { size: 320, fit: 'inside' },
+    medium: { size: 800, fit: 'inside' },
+    large: { size: 1600, fit: 'inside' },
+  },
   avatar: {
     thumb: { size: 96, fit: 'cover' },
     medium: { size: 256, fit: 'cover' },

@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { databaseEnvShape, storageEnvShape } from '@bholtav/db';
+import { assertTestModeKey, razorpayEnvShape, refineRazorpayEnv } from '@bholtav/payments';
 import { searchEnvShape } from '@bholtav/search';
-import { DEFAULT_LISTING_ACTIVE_DAYS } from '@bholtav/validation';
+import { DEFAULT_LISTING_ACTIVE_DAYS, NOTIFICATION_RETENTION_DAYS } from '@bholtav/validation';
 import { z } from 'zod';
 
 export const envSchema = z
@@ -72,11 +73,71 @@ export const envSchema = z
     SAVED_SEARCH_MATCH_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     /** Rows deleted per statement by the daily clean-up (short transactions, no long locks). */
     CLEANUP_BATCH_SIZE: z.coerce.number().int().min(100).max(50_000).default(5_000),
+    /**
+     * Conversations that get a system message ("This item has been sold.") per transaction
+     * (Step 14). A listing's chats are handled in batches of this size.
+     */
+    CHAT_SYSTEM_MESSAGE_BATCH_SIZE: z.coerce.number().int().min(10).max(5_000).default(500),
+    /**
+     * Bargaining (Step 15): due offers / reservations read per batch by the expiry sweeps, and
+     * open negotiations closed per transaction when a listing is sold or removed. The bargaining
+     * rules themselves (expiry hours, …) are in the database (`marketplace_settings`).
+     */
+    OFFER_EXPIRY_BATCH_SIZE: z.coerce.number().int().min(1).max(5_000).default(100),
+    /**
+     * Push notifications (Step 16, Expo). Access token of the Expo project when "enhanced push
+     * security" is on (a secret: never logged). Unset: pushes are sent without it.
+     */
+    EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    /**
+     * Most pushes per user per hour (fixed window). Deals (`offer.accepted`) and order updates are
+     * always sent. Pushes over the cap are dropped; the notification center keeps every row.
+     */
+    PUSH_MAX_PER_USER_PER_HOUR: z.coerce.number().int().min(1).max(1_000).default(20),
+    /**
+     * Chat pushes are batched per recipient and conversation: the first message waits this many
+     * seconds, messages arriving meanwhile go into the same push ("3 new messages").
+     */
+    CHAT_PUSH_DELAY_SECONDS: z.coerce.number().int().min(0).max(600).default(15),
+    /** Expo push receipts are checked this many minutes after sending (dead tokens are removed). */
+    PUSH_RECEIPT_DELAY_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 60)
+      .default(15),
+    /**
+     * A user is online (chat pushes skipped) while one of their sockets sent a heartbeat in the last
+     * this many seconds. Must match the realtime service's PRESENCE_STALE_SECONDS.
+     */
+    PRESENCE_STALE_SECONDS: z.coerce.number().int().min(10).max(3_600).default(75),
+    /**
+     * Days notification center rows are kept: monthly partitions of `notifications` entirely older
+     * than this are dropped by the daily partition job. The API lists the last
+     * NOTIFICATION_RETENTION_DAYS (90) days, so keep at least that.
+     */
+    NOTIFICATION_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(NOTIFICATION_RETENTION_DAYS)
+      .max(3_650)
+      .default(NOTIFICATION_RETENTION_DAYS),
+    /**
+     * Orders (Step 17): due orders read per batch by each timer of the `order-timers` job. The
+     * deadlines themselves are in the database (`marketplace_settings`).
+     */
+    ORDER_TIMER_BATCH_SIZE: z.coerce.number().int().min(1).max(5_000).default(100),
     ...databaseEnvShape,
     ...storageEnvShape,
     ...searchEnvShape,
+    /**
+     * Razorpay (Step 17): escrow release and refunds of the order timers. Optional: without keys
+     * Secure Pay is unavailable. Only test-mode keys (rzp_test_) outside production.
+     */
+    ...razorpayEnvShape,
   })
   .superRefine((env, ctx) => {
+    refineRazorpayEnv(env, ctx);
     if ((env.S3_ACCESS_KEY_ID === undefined) !== (env.S3_SECRET_ACCESS_KEY === undefined)) {
       ctx.addIssue({
         code: 'custom',
@@ -124,5 +185,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env, envFile = '.env
   if (!result.success) {
     throw new Error(`Invalid environment configuration:\n${z.prettifyError(result.error)}`);
   }
+  // A live Razorpay key outside production could move real money.
+  assertTestModeKey(result.data.RAZORPAY_KEY_ID, result.data.NODE_ENV);
   return result.data;
 }

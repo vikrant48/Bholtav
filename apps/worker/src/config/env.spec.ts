@@ -15,6 +15,8 @@ describe('loadEnv', () => {
     expect(env.OUTBOX_POLL_INTERVAL_MS).toBe(1_000);
     expect(env.OUTBOX_BATCH_SIZE).toBe(100);
     expect(env.OUTBOX_MAX_ATTEMPTS).toBe(10);
+    expect(env.CHAT_SYSTEM_MESSAGE_BATCH_SIZE).toBe(500);
+    expect(env.OFFER_EXPIRY_BATCH_SIZE).toBe(100);
     expect(env.DATABASE_POOL_MAX).toBe(10);
     expect(env.S3_BUCKET).toBe('bholtav-media');
     expect(env.MEDIA_PUBLIC_BASE_URL).toBe('http://localhost:9000/bholtav-media');
@@ -30,6 +32,12 @@ describe('loadEnv', () => {
     expect(env.PRICE_DROP_ALERT_BATCH_SIZE).toBe(1_000);
     expect(env.SAVED_SEARCH_MATCH_RETENTION_DAYS).toBe(30);
     expect(env.CLEANUP_BATCH_SIZE).toBe(5_000);
+    expect(env.EXPO_ACCESS_TOKEN).toBeUndefined();
+    expect(env.PUSH_MAX_PER_USER_PER_HOUR).toBe(20);
+    expect(env.CHAT_PUSH_DELAY_SECONDS).toBe(15);
+    expect(env.PUSH_RECEIPT_DELAY_MINUTES).toBe(15);
+    expect(env.PRESENCE_STALE_SECONDS).toBe(75);
+    expect(env.NOTIFICATION_RETENTION_DAYS).toBe(90);
   });
 
   it('validates the alert settings', () => {

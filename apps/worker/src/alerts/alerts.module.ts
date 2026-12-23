@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { SearchModule } from '../search/search.module.js';
 import { AlertsProcessor } from './alerts.processor.js';
 import { AlertsRepository } from './alerts.repository.js';
@@ -9,10 +10,11 @@ import { SavedSearchMatchingService } from './saved-search-matching.service.js';
 
 /**
  * In-app alerts (Step 13): new listings matching saved searches (batched per saved search) and
- * price drops on saved listings. Each alert is a `notifications` row; push comes in Step 16.
+ * price drops on saved listings. Each alert is a `notifications` row, announced and pushed through
+ * the NotificationDispatcher (Step 16).
  */
 @Module({
-  imports: [SearchModule],
+  imports: [SearchModule, NotificationsModule],
   providers: [
     AlertsRepository,
     SavedSearchAlertScheduler,

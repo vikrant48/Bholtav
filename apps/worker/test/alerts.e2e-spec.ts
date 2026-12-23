@@ -5,7 +5,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   and,
   categories,
-  createDatabase,
   type Database,
   eq,
   favorites,
@@ -37,6 +36,7 @@ import { SavedSearchAlertScheduler } from '../src/alerts/saved-search-alert-sche
 import { SavedSearchAlertsService } from '../src/alerts/saved-search-alerts.service.js';
 import { SavedSearchMatchingService } from '../src/alerts/saved-search-matching.service.js';
 import type { Env } from '../src/config/env.js';
+import type { NotificationDispatcher } from '../src/notifications/notification-dispatcher.service.js';
 import { QueueService } from '../src/queue/queue.service.js';
 import { SavedSearchIndexRepository } from '../src/search/saved-search-index.repository.js';
 import { SavedSearchIndexer } from '../src/search/saved-search-indexer.service.js';
@@ -45,6 +45,7 @@ import {
   SavedSearchesIndexGuard,
 } from '../src/search/saved-search-indexing.processor.js';
 import { SearchRepository } from '../src/search/search.repository.js';
+import { openTestDatabase } from './support/test-database.js';
 import { dropTestSearchIndices, testEnv } from './support/test-env.js';
 
 let database: TestDatabase;
@@ -76,7 +77,7 @@ async function user(): Promise<string> {
 
 beforeAll(async () => {
   database = await createTestDatabase({ migrate: true });
-  db = createDatabase({ url: database.url, applicationName: 'bholtav-worker-alerts-test' });
+  db = openTestDatabase(database.url, 'bholtav-worker-alerts-test');
   env = testEnv({ DATABASE_URL: database.url, PRICE_DROP_ALERT_BATCH_SIZE: '10' });
   client = createSearchClient({ url: env.OPENSEARCH_URL });
   queues = new QueueService(env);
@@ -94,8 +95,12 @@ beforeAll(async () => {
     scheduler,
     new SavedSearchesIndexGuard(client, env, queues),
   );
-  alerts = new SavedSearchAlertsService(env, repository, scheduler);
-  priceDrops = new PriceDropAlertsService(env, repository);
+  // Push is covered by notifications.e2e-spec.ts; here only the rows count.
+  const dispatcher = {
+    notifySaved: () => Promise.resolve(),
+  } as unknown as NotificationDispatcher;
+  alerts = new SavedSearchAlertsService(env, repository, scheduler, dispatcher);
+  priceDrops = new PriceDropAlertsService(env, repository, dispatcher);
 
   sellerId = await user();
   buyerId = await user();

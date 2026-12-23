@@ -1,5 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { SavedSearchNewMatchesData } from '@bholtav/validation';
 import { ENV, type Env } from '../config/env.js';
+import { NotificationDispatcher } from '../notifications/notification-dispatcher.service.js';
+import type { SavedCenterNotification } from '../notifications/notifications.repository.js';
 import { newMatchesData } from './alert-data.js';
 import { AlertsRepository } from './alerts.repository.js';
 import { SavedSearchAlertScheduler } from './saved-search-alert-scheduler.js';
@@ -8,6 +11,13 @@ export type SavedSearchAlertResult =
   | { readonly outcome: 'alerted'; readonly count: number }
   | { readonly outcome: 'rescheduled'; readonly delayMs: number }
   | { readonly outcome: 'skipped'; readonly reason: string; readonly dismissed: number };
+
+function savedAlert(
+  row: { readonly id: string; readonly userId: string },
+  data: SavedSearchNewMatchesData,
+): SavedCenterNotification {
+  return { id: row.id, userId: row.userId, content: { type: 'saved_search.new_matches', data } };
+}
 
 /** Saved searches read per sweep query. */
 const SWEEP_BATCH_SIZE = 1_000;
@@ -28,12 +38,15 @@ export class SavedSearchAlertsService {
     @Inject(ENV) private readonly env: Env,
     private readonly repository: AlertsRepository,
     private readonly scheduler: SavedSearchAlertScheduler,
+    private readonly dispatcher: NotificationDispatcher,
   ) {}
 
   async send(savedSearchId: string): Promise<SavedSearchAlertResult> {
     const windowMinutes = this.env.SAVED_SEARCH_ALERT_WINDOW_MINUTES;
+    let alert: SavedCenterNotification | undefined;
     const result = await this.repository.primary.transaction(
       async (tx): Promise<SavedSearchAlertResult> => {
+        alert = undefined;
         const search = await this.repository.lockSavedSearch(tx, savedSearchId, windowMinutes);
         // Deleted: its matches went with it.
         if (search === undefined) {
@@ -55,10 +68,11 @@ export class SavedSearchAlertsService {
         const matches = await this.repository.claimAvailablePendingMatches(tx, search.id);
         const data = newMatchesData(search, matches);
         if (data === null) return { outcome: 'skipped', reason: 'no new matches', dismissed };
-        await this.repository.insertNotifications(tx, [
+        const [row] = await this.repository.insertNotifications(tx, [
           { userId: search.userId, type: 'saved_search.new_matches', data },
         ]);
         await this.repository.markAlerted(tx, search.id);
+        if (row !== undefined) alert = savedAlert(row, data);
         return { outcome: 'alerted', count: data.count };
       },
     );
@@ -67,8 +81,9 @@ export class SavedSearchAlertsService {
       // Added while this job runs: BullMQ keeps it and starts it once this job has finished.
       await this.scheduler.schedule(savedSearchId, result.delayMs);
     }
-    // TODO(Step 16): send a push notification (Expo) for the new alert, honouring the user's
-    // notification settings.
+    // After the commit: the live unread badge and the push (Step 16; the push respects the user's
+    // "saved searches" switch, quiet hours and hourly cap).
+    if (alert !== undefined) await this.dispatcher.notifySaved([alert]);
     return result;
   }
 

@@ -1,4 +1,5 @@
 import type { Env } from '../config/env.js';
+import type { NotificationDispatcher } from '../notifications/notification-dispatcher.service.js';
 import type {
   AlertsRepository,
   PriceDropCandidate,
@@ -31,13 +32,17 @@ function fakeRepository(
     primary: { transaction: vi.fn(<T>(work: (t: unknown) => Promise<T>) => work(tx)) },
     findListing: vi.fn().mockResolvedValue(found),
     lockPriceDropBatch: vi.fn(() => Promise.resolve(batches[call++] ?? [])),
-    insertNotifications: vi.fn().mockResolvedValue(undefined),
+    insertNotifications: vi.fn().mockResolvedValue([]),
     markPriceAlerted: vi.fn().mockResolvedValue(undefined),
   };
   return {
     repository,
     tx,
-    service: new PriceDropAlertsService(env, repository as unknown as AlertsRepository),
+    service: new PriceDropAlertsService(
+      env,
+      repository as unknown as AlertsRepository,
+      { notifySaved: vi.fn().mockResolvedValue(undefined) } as unknown as NotificationDispatcher,
+    ),
   };
 }
 

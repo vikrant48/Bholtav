@@ -16,9 +16,9 @@ export interface AlertDataCleanupResult {
  * RECENTLY_VIEWED_RETENTION_DAYS (user decision: kept 90 days), and saved-search matches that were
  * alerted about more than SAVED_SEARCH_MATCH_RETENTION_DAYS ago.
  *
- * Old notifications are not deleted here: the table is partitioned by month and its old partitions
- * are to be dropped instead (TODO(Step 16) in packages/db partitions.ts); reads filter on the
- * 90-day retention meanwhile.
+ * Old notifications are not deleted here: the table is partitioned by month and the daily
+ * partition job drops partitions older than NOTIFICATION_RETENTION_DAYS (Step 16); reads filter on
+ * the 90-day retention, so rows of a partially expired month are never listed.
  */
 @Injectable()
 export class AlertDataCleanupService {
