@@ -392,6 +392,142 @@ the decision applies.
   (`PRICE_DROP_ALERT_MIN_INTERVAL_HOURS`).
 - Recently viewed is stored on the account: the last 50 listings, kept 90 days, can be cleared,
   deleted with the account (user decision).
-- Open items: push (Step 16); dropping notification partitions older than 90 days (Step 16);
-  alert timings editable in the admin panel (Step 20); include the new data in the DPDP data
-  export when it is built.
+- Open items: alert timings editable in the admin panel (Step 20); include the new data in the
+  DPDP data export when it is built.
+
+### 8.19 Chat (Step 14, 2026-12-23)
+
+- Tables: `conversations` (one per listing + buyer; only the buyer starts one) and `messages`
+  (partitioned by month). Message types: text, image, offer card (created from Step 15), system
+  (e.g. "This item has been sold", posted by the worker).
+- Messages are saved by the API first (`POST /v1/conversations/{id}/messages`, `Idempotency-Key`
+  header required, using the `idempotency_keys` table), then broadcast through Redis
+  (`@socket.io/redis-emitter`) to the realtime service. The API, worker and realtime service must
+  share `REDIS_KEY_PREFIX`. Missed messages are fetched again after a reconnect (`?after=`).
+- Realtime service: Socket.IO + Redis adapter; the access token is checked on connect (same rules
+  and session blocklist as the API); each socket joins only its own user room. Typing events go
+  through the realtime service to the other member only; read receipts are saved by the API.
+- Contact details: before a deal is accepted (`conversations.deal_accepted_at`, set from Step 15)
+  the API refuses messages containing phone numbers, UPI IDs or email addresses
+  (`chat.contact_details_blocked`); the apps run the same check first (user decision).
+- Chat photos are private: same upload pipeline (EXIF/GPS removed), stored under
+  `private/chat-images/`, shown only to the two members through signed links valid 1 hour (user
+  decision).
+- Settings: `NEXT_PUBLIC_REALTIME_URL` (web), `EXPO_PUBLIC_REALTIME_URL` (mobile).
+- Open items: move the copied token check into a shared package
+  (Step 23); a signed-out socket keeps receiving messages until its token expires (max 15 min);
+  unsent chat photos are not cleaned up (same gap as 8.14); include chats in the DPDP data export.
+
+### 8.20 Offers / bargaining (Step 15, 2026-12-23)
+
+- The bargaining values from 8.4 (and the escrow auto-release time and buyer protection fee from
+  8.3) live in a one-row `marketplace_settings` table; the API and worker read it (cached ≤ 60 s).
+  Admin editing comes with Step 20.
+- Tables: `negotiations` (one open per buyer + listing, a partial unique index), `offers` (each
+  buyer range or seller counter) and `reservations` (one active per listing). Database triggers
+  allow only the valid state changes. The rules are pure functions in packages/validation
+  (`bargaining.ts`), shared by the API, worker and apps.
+- Every action is one transaction: lock the listing, then the negotiation, then the active
+  reservation (`SELECT … FOR UPDATE`, always in this order), check everything again, then write.
+  `Idempotency-Key` is required on every offer POST.
+- A seller counter must be above the buyer's maximum and at most the asking price. A seller accept
+  picks a price inside the buyer's range.
+- Auto-decline (buyer maximum below the hidden minimum) shows the buyer a plain "declined", the same
+  as a manual decline; only the seller sees "declined automatically". A buyer counter back below
+  the hidden minimum is auto-declined the same way.
+- A listing can be marked "not open to offers"; then offers are refused (`offer.not_open_to_offers`).
+  The reserved buyer cannot start another negotiation on that listing.
+- Accepting reserves the listing (active → reserved) and sets the chat's `deal_accepted_at`, so
+  contact details can then be shared. Either the buyer or the seller can cancel a reservation.
+  When it ends without a sale, the listing becomes active again and backup buyers get a chat
+  notice. Marking a reserved listing sold completes the reservation and declines the other open
+  negotiations. Reserve/unreserve writes `listing.updated` so search drops or re-adds the listing.
+- The worker expires offers and reservations every minute.
+- Offer cards in chat are built per viewer with their allowed actions and update live through the
+  realtime `offer:updated` event.
+- Open items: admin editing of the settings (Step 20); a listing removed by
+  moderation records its reservation as "cancelled by seller" (Step 19); the generated api-client
+  types drop `null` from nullable enums (`Negotiation.closedReason`, `ListingOfferState.reason`),
+  so apps use the shared Zod types for these; the chat's reservation banner appears only when the
+  deal's offer card is among the loaded messages.
+
+### 8.21 Notifications (Step 16, 2026-12-23)
+
+- Push goes through the Expo push service (which delivers via FCM and APNs), sent only by the
+  worker (`push-notifications` queue); receipts are checked 15 min later and tokens Expo reports
+  as not registered are removed. The website has no push; it has the notification center and the
+  settings.
+- Device tokens: `PUT`/`DELETE /v1/me/devices/current/push-token` sets the Expo token on the
+  caller's current device (removed from any other device; cleared when a device signs out).
+- Notification center = the Step 13 alerts (`notifications` table), now also with offer updates
+  and order updates (`order.updated` is prepared; Step 17 sends it). Chat messages are push only,
+  never in the center; the Chats tab keeps its unread badge (user decision). The unread badge
+  updates live through the realtime `notification:created` event.
+- Settings (`GET`/`PUT /v1/me/notification-settings`, table `notification_settings`, defaults when
+  no row): a push switch per category (messages, offers, saved searches, price drops, orders) and
+  quiet hours, off by default, 22:00–08:00 in the user's timezone when turned on (default
+  Asia/Kolkata). Pushes during quiet hours are dropped, not delayed; the center rows still appear
+  (user decision).
+- Anti-spam: chat pushes are batched per chat (`CHAT_PUSH_DELAY_SECONDS`, one push with the unread
+  count) and skipped while the recipient is online (Redis presence kept by the realtime service)
+  or has read the chat (user decision); at most `PUSH_MAX_PER_USER_PER_HOUR` (20) pushes per user
+  per hour, except offer accepted and order updates; saved-search and price-drop limits from 8.18
+  stay. A redelivered outbox event never notifies twice.
+- Push and center texts are rendered in the user's language (packages/i18n); they never contain
+  the hidden minimum price, exact location or phone numbers.
+- Notification partitions older than `NOTIFICATION_RETENTION_DAYS` (90) are dropped by the daily
+  partition job (audit_logs and messages are kept).
+- Mobile: `expo-notifications` + `expo-device`; permission is asked once with a short explanation
+  and from settings; Android channels messages / offers / alerts / orders; tapping a push opens
+  its chat, item or alerts screen.
+- Open items: EAS project ID (`EXPO_PUBLIC_EAS_PROJECT_ID`) plus FCM/APNs credentials in EAS
+  (Step 24, push is skipped without them); Android monochrome notification icon (Step 24);
+  notification settings in the DPDP data export.
+
+### 8.22 Orders + payments (Step 17, 2026-12-24)
+
+- An order starts from "Buy now" at the asking price (this also reserves the listing for the
+  buyer) or from the reserved buyer's accepted offer: `POST /v1/orders` (`Idempotency-Key`). One
+  open order per listing. Methods: meet in person (free) or Secure Pay (buyer pays the price + the
+  buyer protection fee). The order state machine is a pure function in packages/validation
+  (`orders.ts`) and a database trigger; actions lock listing → negotiation → reservation → order.
+- Secure Pay needs the seller's Razorpay Route linked account. Seller KYC is an in-app form (legal
+  name, email, PAN, address, bank account + IFSC); the server creates the linked account,
+  stakeholder and Route settlement through Razorpay. Only IDs, status and masked PAN / account
+  (last 4) are stored, never the full numbers (user decision). The seller then switches Secure Pay
+  on. Razorpay code lives in **packages/payments** (REST client, signatures, payload sanitiser).
+- Payment: the server creates the Razorpay order with a Route transfer to the seller, held
+  (`on_hold`). Both apps pay on the website page `/pay/<orderId>?token=…` (a short-lived token,
+  only its hash in Redis; the mobile app opens it in an in-app browser and returns via
+  `bholtav://orders/<id>`). The checkout signature is verified on the server, and the payment is
+  fetched and checked (amount, currency) before the order is marked paid. Webhooks
+  (`POST /v1/webhooks/razorpay`) are signature-checked and deduplicated by event ID in
+  `webhook_events`. A payment for a cancelled order, or with a wrong amount, is refunded at once.
+- Listing becomes Sold when a Secure Pay payment is captured, or when a meetup order completes
+  (user decision). A refund does not relist; the seller can relist a sold listing whose order was
+  refunded (`POST /v1/listings/{id}/relist`).
+- Escrow: after payment the seller marks "handed over"; the buyer confirms received (money released
+  to the seller) or opens a dispute within `escrow_auto_release_hours` (48), after which the money
+  is released automatically. If the seller does not hand over within `handover_days` (7), the buyer
+  is refunded in full, fee included (user decision).
+- Meet in person: when one side marks completed, the other has `meetup_confirm_hours` (72) to
+  confirm or report a problem, else the order completes; if nobody marks anything within
+  `meetup_days` (7), the order is cancelled and the listing becomes active (user decision). These
+  values are in `marketplace_settings`.
+- Disputes and reported problems open a `support_tickets` row; admins/moderators resolve a dispute
+  with a full refund or a release (`/v1/admin/support-tickets`, UI in Step 20).
+- `payment_events` is an append-only log of every payment step (sanitised: no card, UPI, email,
+  phone, bank or PAN data).
+- Razorpay test mode: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (API and
+  worker); live keys (`rzp_live_`) are refused outside production. Without keys Secure Pay is
+  unavailable and meet in person still works.
+- The worker runs the order timers every minute (unpaid orders, meetup auto-complete and timeout,
+  escrow release, hand-over refund) and sends `order.updated` notifications.
+- Account deletion is refused while the user has an open order.
+- Open items: admin resolution for meetup problems, admin UI for tickets and settings, seller
+  notice when the payout account is activated or needs clarification, resubmitting fields Razorpay
+  asks to clarify (Step 20); alerts on repeated failed releases/refunds (Step 22); Razorpay calls
+  run while the order rows are locked, and a Razorpay success followed by a failed database commit
+  relies on webhooks and the worker to reconcile (review at the test checkpoint); not yet tried
+  against real Razorpay test-mode traffic; the Android return link may open a second order screen
+  (Step 24); include orders and payout accounts in the DPDP data export.

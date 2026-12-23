@@ -279,6 +279,72 @@ details → photos → video → price → location → preview → publish**, w
     each stays far below 50,000 URLs), with photos.
     Listing sitemaps read the search index through `GET /v1/seo/sitemap/listings[/{shard}]`.
 
+## Chat (realtime)
+
+- Buyers start a chat from a product page ("Chat"); the chat list and chat screen are at `/chats`
+  on the web and in the Chats tab of the app. Messages: text, photos, offer cards (Step 15) and
+  system notices.
+- The API saves every message, then broadcasts it through Redis to the realtime service
+  (`apps/realtime`, Socket.IO, port 4001 locally). Each socket signs in with the access token and
+  joins only its own room. Typing indicators and read receipts are live.
+- Before a deal is accepted, messages with phone numbers, UPI IDs or email addresses are refused.
+- Chat photos are private (signed links valid 1 hour, only for the two members).
+- Settings: the API, worker and realtime service must use the same `REDIS_KEY_PREFIX`;
+  `NEXT_PUBLIC_REALTIME_URL` (web) and `EXPO_PUBLIC_REALTIME_URL` (mobile, e.g.
+  `http://<your computer's Wi-Fi IP>:4001` on a phone) point the apps at the realtime service.
+- After pulling Step 14: `pnpm db:migrate` (migration 0013).
+
+## Offers (bargaining)
+
+- Buyers tap "Make offer" on a product page and send a price range (min–max) with an optional
+  note. The negotiation then lives in the chat as live offer cards: the seller accepts (at a price
+  inside the range), counters or declines; the buyer accepts the counter, counters back with a new
+  range or withdraws. Accepting reserves the listing for the buyer; other buyers can still send
+  backup offers.
+- The rules (minimum offer %, rounds, expiry, reservation time, cooldown, limits) come from the
+  `marketplace_settings` table (one row, defaults from the brief §8.4); admin editing comes with
+  Step 20.
+- The API checks every action again after locking the listing, the negotiation and the reservation
+  (`SELECT … FOR UPDATE`, always in that order); database triggers refuse invalid state changes.
+  Every POST needs an `Idempotency-Key` header.
+- The worker expires offers and reservations every minute and closes open negotiations when a
+  listing is sold, archived or expires.
+- Endpoints: `GET /v1/settings/marketplace`, `GET /v1/listings/{id}/offer-state`,
+  `POST /v1/listings/{id}/negotiations`, `POST /v1/negotiations/{id}/accept|counter|decline|withdraw`,
+  `GET /v1/negotiations/{id}`, `GET /v1/me/negotiations`, `POST /v1/reservations/{id}/cancel`.
+- After pulling Step 15: `pnpm db:migrate` (migration 0014).
+
+## Notifications
+
+- The worker sends push notifications through the Expo push service for chat messages, offer
+  updates, saved-search matches, price drops and (from Step 17) order updates. The same alerts
+  (except chat messages) appear in the in-app Alerts list on the web and in the app.
+- Users choose a push switch per category and optional quiet hours (web
+  `/settings/notifications`, and the settings screen in the app).
+- Chat pushes are batched per chat (`CHAT_PUSH_DELAY_SECONDS`) and skipped while the person is
+  online; every user gets at most `PUSH_MAX_PER_USER_PER_HOUR` pushes per hour.
+- Push on a real phone needs a development build with an EAS project ID
+  (`EXPO_PUBLIC_EAS_PROJECT_ID`) and FCM/APNs credentials in EAS (Step 24). Without them the app
+  skips push registration; the Alerts list still works. `EXPO_ACCESS_TOKEN` (worker, optional) is
+  used when the Expo account requires access tokens for push.
+- After pulling Step 16: `pnpm install` and `pnpm db:migrate` (migration 0015).
+
+## Orders and payments
+
+- "Buy now" or the reserved buyer's "Complete purchase" creates an order: meet in person (free,
+  both mark completed) or Secure Pay (escrow through Razorpay Route; the buyer pays the price +
+  the buyer protection fee). My orders: `/orders` on the web, "My orders" in the app.
+- Payment happens on the website page `/pay/<orderId>`; the app opens it in an in-app browser.
+  The money is held until the buyer confirms receipt, or 48 h after the seller marks it handed
+  over; disputes open a support ticket.
+- Sellers turn on Secure Pay at `/settings/secure-pay` (web) or "Secure Pay setup" (app) after
+  KYC (PAN + bank account, sent to Razorpay; only the last 4 digits are stored).
+- Razorpay test mode: put test keys (`rzp_test_…`) in `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`
+  in `apps/api/.env` and `apps/worker/.env`, and the webhook secret in `RAZORPAY_WEBHOOK_SECRET`.
+  For webhooks locally, expose `POST /v1/webhooks/razorpay` through a tunnel (e.g. cloudflared)
+  and add that URL in the Razorpay dashboard (test mode). Without keys only meet in person works.
+- After pulling Step 17: `pnpm install` and `pnpm db:migrate` (migration 0016).
+
 ## Search indexing
 
 Buyers browse and search listings in OpenSearch; PostgreSQL stays the source of truth (brief §4).
