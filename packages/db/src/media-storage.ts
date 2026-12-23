@@ -1,3 +1,4 @@
+import type { MediaPurpose } from '@bholtav/shared-types';
 import { z } from 'zod';
 import type { StoredImageVariants } from './schema/media.js';
 
@@ -5,11 +6,13 @@ import type { StoredImageVariants } from './schema/media.js';
  * Where media files live, shared by the API (issues upload URLs, builds public URLs) and the worker
  * (reads uploads, writes processed images). One bucket:
  *
- *   uploads/<mediaId>             original upload: private, deleted after processing
- *   images/<mediaId>/<size>.webp  processed image: public (CDN), no EXIF/GPS metadata
+ *   uploads/<mediaId>                           original upload: private, deleted after processing
+ *   images/<mediaId>/<size>.webp                processed image: public (CDN), no EXIF/GPS metadata
+ *   private/chat-images/<mediaId>/<size>.webp   processed chat photo (Step 14): private, served
+ *                                               only through short-lived presigned GET URLs
  *
  * Only `images/` is ever readable without credentials (CloudFront in production, a MinIO anonymous
- * download policy locally).
+ * download policy locally). Never expose `private/` through the CDN or a bucket policy.
  */
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -94,6 +97,33 @@ export function mediaUploadKey(mediaId: string): string {
 /** Object key of a processed image size (public). */
 export function imageVariantKey(mediaId: string, variant: keyof StoredImageVariants): string {
   return `images/${mediaId}/${variant}.webp`;
+}
+
+/** Key prefix of processed images that are never public (chat photos). */
+export const PRIVATE_IMAGE_PREFIX = 'private/chat-images/';
+
+/** Media purposes whose processed images stay private (presigned GET URLs, members only). */
+export function isPrivateMediaPurpose(purpose: MediaPurpose): boolean {
+  return purpose === 'chat_image';
+}
+
+/** Object key of a processed chat photo size (private). */
+export function privateImageVariantKey(
+  mediaId: string,
+  variant: keyof StoredImageVariants,
+): string {
+  return `${PRIVATE_IMAGE_PREFIX}${mediaId}/${variant}.webp`;
+}
+
+/** Object key of a processed image size: public, or private for chat photos. */
+export function imageVariantKeyFor(
+  purpose: MediaPurpose,
+  mediaId: string,
+  variant: keyof StoredImageVariants,
+): string {
+  return isPrivateMediaPurpose(purpose)
+    ? privateImageVariantKey(mediaId, variant)
+    : imageVariantKey(mediaId, variant);
 }
 
 /** Public URL of a processed image. */

@@ -40,7 +40,7 @@ caches categories in Redis for 10 minutes, so changes can take that long to show
 
 ## Media (Step 7)
 
-- `media`: one row per uploaded file (listing photo, listing video, avatar) with its owner,
+- `media`: one row per uploaded file (listing photo, listing video, avatar, chat photo) with its owner,
   `purpose`, `status` (`pending_upload` → `processing` → `ready`, or `failed` / `deleted`), the
   private upload key (images only), the processed WebP sizes (`variants`: `{ thumb, medium, large:
 { key, width, height } }`) or the Mux IDs, playback ID and duration (videos). Checks keep each
@@ -106,11 +106,114 @@ listing_id)`); `notified_at` is set once it was alerted about (or never can be).
   `data` an object (`notificationSchema` in `@bholtav/validation`), `read_at`. Primary key
   `(id, created_at)`; no foreign key to `users` (like `audit_logs`), so account deletion removes the
   rows explicitly. Unlike `audit_logs`, rows can be updated (marked read) and deleted.
+  Step 16 (migration 0015) added the types `offer.received`, `offer.countered`, `offer.accepted`,
+  `offer.declined`, `offer.withdrawn`, `offer.expired`, `offer.listing_available`,
+  `offer.reservation_ended` and `order.updated` (`NOTIFICATION_TYPE_VALUES`; a compile-time check
+  keeps it equal to `NOTIFICATION_TYPES` in `@bholtav/validation`). Chat messages are push only and
+  never a row.
+- `notification_settings` (Step 16): one row per user (`user_id` primary key, cascade): a push
+  switch per category (`push_messages`, `push_offers`, `push_saved_searches`, `push_price_drops`,
+  `push_orders`, all on by default) and quiet hours (`quiet_hours_enabled` off by default,
+  `quiet_start_minute` 1320 / `quiet_end_minute` 480 = 22:00–08:00, `timezone` `Asia/Kolkata`).
+  No row = every default; the API creates the row on the first change.
 - `saved-search-events.ts`: `saved_search.created` / `.updated` / `.deleted` outbox events
   (`enqueueSavedSearchEvent`, payload `{ savedSearchId, userId }`).
 
 Accounts are anonymised, not deleted, so the `ON DELETE CASCADE` foreign keys to `users` do not fire
 on account deletion: the API deletes the user's rows of these tables itself.
+
+## Chat (Step 14)
+
+Migration 0013 (`0013_chat`):
+
+- `conversations`: one per listing and buyer (`UNIQUE (listing_id, buyer_id)`), `buyer_id <>
+seller_id`, and a trigger (`conversations_seller_check`) requires `seller_id` to be the listing's
+  seller. It keeps what the chat list needs: the newest message (`last_message_at`, `_id`,
+  `_sender_id` (null for system messages), `_type`, `_preview`: the first 120 characters of a text
+  message, null for other types), each member's `*_last_read_at` (read receipts) and
+  `*_unread_count`. `deal_accepted_at` (Step 15) allows sharing contact details. Deleted with the
+  listing. `updated_at` kept by the `set_updated_at` trigger. Indexed by
+  `(buyer_id | seller_id, last_message_at DESC, id DESC)` (chat lists) and `listing_id`.
+- `messages`: partitioned by month on `created_at` (in `MONTHLY_PARTITIONED_TABLES`), primary key
+  `(id, created_at)`, indexed by `(conversation_id, created_at DESC, id DESC)`. `type` `text`
+  (`body` 1–2000 characters, trimmed), `image` (`media_id`, a `chat_image` media that cannot be
+  removed while used), `offer` / `system` (`data` object). Only system messages have no
+  `sender_id`. Deleted with the conversation. Queries must filter on `created_at` (at least the
+  conversation's `created_at`) so partitions are pruned.
+- `media_purpose` gains `chat_image`. Chat photos are processed like listing photos but their sizes
+  are stored under `private/chat-images/<id>/<size>.webp` (`privateImageVariantKey`,
+  `imageVariantKeyFor`), never under the public `images/` prefix: clients get presigned GET URLs.
+  Rolling 0013 back recreates the enum without `chat_image` and refuses while chat photos exist.
+- `chat-events.ts`: the `chat.message_created` outbox event (`enqueueChatEvent`, payload
+  `{ conversationId, messageId, senderId, recipientId, type }`, never the text).
+
+Deleted accounts keep their conversations and messages (the other member still sees the chat).
+
+## Offers / bargaining (Step 15)
+
+Migration 0014 (`0014_offers`):
+
+- `marketplace_settings`: one row (`id = 1`, inserted by the migration, cannot be deleted) with the
+  configurable numbers of brief §8.3/§8.4: `min_offer_percent` (40), `max_buyer_proposals` (3),
+  `offer_expiry_hours` (24), `reservation_hours` (24), `negotiation_cooldown_hours` (6),
+  `max_negotiations_per_window` (2) per `negotiation_window_days` (7), `escrow_auto_release_hours`
+  (48), `buyer_protection_fee_bps` (200 = 2%). Edited from the admin panel in Step 20.
+- `negotiations`: one buyer + the seller on one listing, linked to their chat (`conversation_id`).
+  `status` `awaiting_seller` | `awaiting_buyer` (open) | `accepted` | `declined` | `expired` |
+  `withdrawn` (final). CHECKs tie `closed_at`, `agreed_price_paise` (accepted), `decline_reason`
+  (`by_seller`, `below_minimum` (seller-only), `listing_sold`, `listing_unavailable`) and
+  `expires_at` (open) to the status. One open negotiation per listing and buyer (partial unique
+  index `negotiations_open_listing_buyer_key`). Trigger `negotiations_check_transition` enforces
+  the state machine and the proposal count (+1 only on a buyer counter, at most
+  `max_buyer_proposals`); `negotiations_check_members` checks the seller and the conversation.
+  `current_offer_id` must be one of its own offers (composite foreign key).
+- `offers`: each buyer range (`min_paise`..`max_paise`, optional `message` ≤ 500) and seller counter
+  (`price_paise`), whole rupees. At most one `pending` offer per negotiation; only a pending offer
+  changes (status, `accepted_price_paise`, `responded_at`, `expires_at`): trigger
+  `offers_check_transition`.
+- `reservations`: a listing held for the buyer of an accepted negotiation. One active reservation
+  per listing (`reservations_active_listing_key`), one per negotiation. `active` → `completed` |
+  `expired` | `cancelled` (`cancelled_by` buyer/seller) only (trigger
+  `reservations_check_transition`).
+- `offer-events.ts`: `offer.negotiation_started`, `offer.countered`, `offer.accepted`,
+  `offer.negotiation_closed`, `offer.reservation_ended` outbox events (`enqueueOfferEvent`,
+  payload `{ negotiationId, listingId, buyerId, sellerId, status, ... }`, never the hidden minimum).
+
+## Orders + payments (Step 17)
+
+Migration 0016 (`0016_orders`):
+
+- `marketplace_settings` gains `handover_days` (7), `meetup_confirm_hours` (72) and `meetup_days`
+  (7).
+- `reservations.negotiation_id` is nullable: a "Buy now" reservation (`source = 'buy_now'`) has no
+  negotiation (`reservations_source_check`). `reservations_check_transition` is replaced
+  accordingly.
+- `listings_check_status_transition` also allows `sold → active` (relist after a refunded order;
+  the API checks that condition).
+- `orders`: one deal per reservation (`orders_reservation_key`), at most one open order per listing
+  (`orders_open_listing_key`). `method` `meet_in_person` (free, no Razorpay columns) or `secure_pay`
+  (`buyer_fee_paise`, `fee_bps` snapshot, `total = price + fee`). CHECKs tie the timestamps to the
+  status (paid ⇔ `paid_at` + `razorpay_payment_id`, completed ⇔ `completed_at`, …). Trigger
+  `orders_check_transition`: created `awaiting_meetup` / `awaiting_payment`; awaiting_meetup →
+  completed | cancelled; awaiting_payment → paid | cancelled; paid → completed | disputed |
+  refunded; disputed → completed | refunded; final statuses only change `refund_status`,
+  `refund_id`, `razorpay_transfer_id`. Members must match the listing, reservation and chat.
+  Partial indexes per worker timer (payment deadline, auto-complete, meetup deadline, release,
+  hand-over deadline).
+- `seller_payout_accounts`: the seller's Razorpay Route linked account (IDs, status,
+  `requirements`, legal name, email, `pan_last4`, `bank_account_last4`, IFSC,
+  `secure_pay_enabled`). The full PAN and bank account number are never stored.
+- `payment_events`: append-only (trigger `payment_events_append_only` refuses UPDATE/DELETE) log
+  of payment activity; `details` holds sanitised data only.
+- `support_tickets`: `order_dispute` / `meetup_problem`, one open (`open` / `in_review`) ticket per
+  order.
+- Razorpay webhook deliveries are deduplicated in `webhook_events` (provider `razorpay`).
+- `order-events.ts`: `order.created`, `order.paid`, `order.payment_failed`, `order.handed_over`,
+  `order.marked_completed`, `order.completed`, `order.disputed`, `order.refunded`,
+  `order.cancelled` (`enqueueOrderEvent`, payload `{ orderId, listingId, buyerId, sellerId, status,
+by }`) and `payout_account.updated` (`enqueuePayoutAccountEvent`).
+
+The rollback refuses while "Buy now" reservations exist.
 
 ## Commands
 
@@ -214,6 +317,11 @@ event ID). An event type with no route is marked failed; so is an event Redis re
 `DEFAULT` partition and the partitions for the current month and the next three. The worker's daily
 maintenance job (and one run at start-up) keeps three months ready (`ensureMonthlyPartitions`). It logs a warning if rows
 land in the `DEFAULT` partition: those must be moved before their month's partition can be created.
+
+`dropExpiredPartitions(db, 'notifications', days)` detaches and drops the monthly partitions of
+`notifications` whose whole month is older than `days` (NOTIFICATION_RETENTION_DAYS, 90), called
+by the same daily job. The `DEFAULT` partition is never dropped, and `audit_logs` and `messages`
+are not in `RETENTION_PARTITIONED_TABLES`: they are never dropped by age.
 
 ## Tests
 

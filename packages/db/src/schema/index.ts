@@ -13,3 +13,7 @@ export * from './favorites.js';
 export * from './saved-searches.js';
 export * from './recently-viewed.js';
 export * from './notifications.js';
+export * from './notification-settings.js';
+export * from './chat.js';
+export * from './offers.js';
+export * from './orders.js';

@@ -16,8 +16,19 @@ export {
   toOutboxEventMessage,
 } from './outbox.js';
 export type { OutboxEventInput, OutboxEventMessage } from './outbox.js';
-export { ensureMonthlyPartitions, MONTHLY_PARTITIONED_TABLES } from './partitions.js';
-export type { MonthlyPartitionedTable, PartitionMaintenanceResult } from './partitions.js';
+export {
+  dropExpiredPartitions,
+  ensureMonthlyPartitions,
+  expiredPartitionNames,
+  MONTHLY_PARTITIONED_TABLES,
+  RETENTION_PARTITIONED_TABLES,
+} from './partitions.js';
+export type {
+  MonthlyPartitionedTable,
+  PartitionMaintenanceResult,
+  PartitionRetentionResult,
+  RetentionPartitionedTable,
+} from './partitions.js';
 export { SEED_ACCOUNTS, seedDevelopmentData } from './seed.js';
 export { seedCategories, type CategorySeedResult } from './seed-categories.js';
 export { CATEGORY_TREE, type SeedCategory, type SeedSubCategory } from './category-data.js';
@@ -62,12 +73,37 @@ export {
   type SavedSearchOutboxEventType,
 } from './saved-search-events.js';
 export {
+  ChatOutboxEvent,
+  enqueueChatEvent,
+  type ChatMessageCreatedPayload,
+  type ChatOutboxEventType,
+} from './chat-events.js';
+export {
+  enqueueOfferEvent,
+  OfferOutboxEvent,
+  type OfferEventPayload,
+  type OfferOutboxEventType,
+} from './offer-events.js';
+export {
+  enqueueOrderEvent,
+  enqueuePayoutAccountEvent,
+  OrderOutboxEvent,
+  type OrderEventActor,
+  type OrderEventPayload,
+  type OrderOutboxEventType,
+  type PayoutAccountEventPayload,
+} from './order-events.js';
+export {
   imageVariantKey,
+  imageVariantKeyFor,
+  isPrivateMediaPurpose,
   MediaOutboxEvent,
   type MediaOutboxEventType,
   mediaUploadKey,
   muxStreamUrl,
   muxThumbnailUrl,
+  PRIVATE_IMAGE_PREFIX,
+  privateImageVariantKey,
   publicMediaUrl,
   storageEnvSchema,
   storageEnvShape,

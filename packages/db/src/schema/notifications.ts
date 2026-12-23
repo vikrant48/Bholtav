@@ -1,19 +1,43 @@
 import { sql } from 'drizzle-orm';
 import { check, index, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import type { NotificationType } from '@bholtav/validation';
 import { timestamptz } from './columns.js';
 
-/** Notification types (the `notifications_type_check` constraint lists the same values). */
-export type NotificationTypeValue = 'saved_search.new_matches' | 'favorite.price_drop';
+/**
+ * Notification types (`NOTIFICATION_TYPES` in @bholtav/validation; the `notifications_type_check`
+ * constraint lists the same values). Chat messages are push only (user decision): never a row.
+ */
+export const NOTIFICATION_TYPE_VALUES = [
+  'saved_search.new_matches',
+  'favorite.price_drop',
+  'offer.received',
+  'offer.countered',
+  'offer.accepted',
+  'offer.declined',
+  'offer.withdrawn',
+  'offer.expired',
+  'offer.listing_available',
+  'offer.reservation_ended',
+  'order.updated',
+] as const;
+export type NotificationTypeValue = (typeof NOTIFICATION_TYPE_VALUES)[number];
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+type MustBeTrue<T extends true> = T;
+/** Fails to compile if the database list and the API contract (`NotificationType`) differ. */
+export type NotificationTypesInSync = MustBeTrue<Same<NotificationTypeValue, NotificationType>>;
 
 /**
- * In-app alerts (Step 13): one row per alert, shown in the user's Alerts list. Step 16 sends push
- * notifications for the same rows. `data` holds the values the clients render with their own
- * translated texts (`notificationSchema` in @bholtav/validation): never sentences.
+ * In-app alerts (Step 13): one row per alert, shown in the user's Alerts list (the notification
+ * center). Step 16 added the offer and order types and sends a push notification for each row
+ * (apps/worker/src/notifications), subject to `notification_settings`. `data` holds the values the
+ * clients render with their own translated texts (`notificationSchema` in @bholtav/validation): never sentences.
  *
  * Partitioned by month on `created_at` like audit_logs (brief §4): the migration creates the table
  * with `PARTITION BY RANGE (created_at)`, a default partition and monthly partitions; the worker's
  * maintenance job creates upcoming months. Reads always filter on `created_at` (retention window),
- * so only recent partitions are scanned. `user_id` has no foreign key, like audit_logs: account
+ * so only recent partitions are scanned; partitions older than NOTIFICATION_RETENTION_DAYS are
+ * dropped (`dropExpiredPartitions`). `user_id` has no foreign key, like audit_logs: account
  * deletion removes the user's rows explicitly.
  */
 export const notifications = pgTable(
@@ -39,7 +63,7 @@ export const notifications = pgTable(
       .where(sql`${t.readAt} IS NULL`),
     check(
       'notifications_type_check',
-      sql`${t.type} IN ('saved_search.new_matches', 'favorite.price_drop')`,
+      sql`${t.type} IN (${sql.raw(NOTIFICATION_TYPE_VALUES.map((type) => `'${type}'`).join(', '))})`,
     ),
     check('notifications_data_check', sql`jsonb_typeof(${t.data}) = 'object'`),
   ],

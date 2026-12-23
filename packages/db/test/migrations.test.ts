@@ -90,6 +90,13 @@ describe('migrations on a fresh database', { timeout: MIGRATION_CYCLE_TIMEOUT_MS
         'public.recently_viewed (r)',
         'public.notifications (p)',
         'public.notifications_default (r)',
+        'public.conversations (r)',
+        'public.messages (p)',
+        'public.messages_default (r)',
+        'public.marketplace_settings (r)',
+        'public.negotiations (r)',
+        'public.offers (r)',
+        'public.reservations (r)',
       ]),
     );
     expect(migrated.extensions).toEqual(expect.arrayContaining(['citext', 'postgis']));

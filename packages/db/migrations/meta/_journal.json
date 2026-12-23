@@ -92,6 +92,34 @@
       "when": 1797952487853,
       "tag": "0012_categories_name_check",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798038741908,
+      "tag": "0013_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798042557779,
+      "tag": "0014_offers",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798045878877,
+      "tag": "0015_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798048169334,
+      "tag": "0016_orders",
+      "breakpoints": true
     }
   ]
 }

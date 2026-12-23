@@ -182,8 +182,9 @@ describe('listings', () => {
     await setListing(listing.id, { status: 'active' });
     const [sold] = await setListing(listing.id, { status: 'sold', soldAt: new Date() });
     expect(sold?.status).toBe('sold');
-    // Sold is final, except deleting it from "My listings".
-    expect(await failure(setListing(listing.id, { status: 'active' }))).toEqual({
+    // Sold only goes back to active (relist after a refunded order, Step 17; the API checks the
+    // order) or to archived (deleted from "My listings").
+    expect(await failure(setListing(listing.id, { status: 'reserved' }))).toEqual({
       code: CHECK_VIOLATION,
       constraint: 'listings_status_transition_check',
     });
