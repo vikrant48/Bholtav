@@ -21,6 +21,10 @@ import { FavoritesModule } from './favorites/favorites.module.js';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module.js';
 import { RecentlyViewedModule } from './recently-viewed/recently-viewed.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { ChatModule } from './chat/chat.module.js';
+import { OffersModule } from './offers/offers.module.js';
+import { OrdersModule } from './orders/orders.module.js';
+import { IdempotencyModule } from './idempotency/idempotency.module.js';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { RateLimitedExceptionFilter } from './rate-limit/rate-limited-exception.filter.js';
@@ -36,6 +40,7 @@ export class AppModule {
         DatabaseModule,
         RedisModule,
         RateLimitModule,
+        IdempotencyModule,
         HealthModule,
         AuthModule,
         ProfileModule,
@@ -47,6 +52,9 @@ export class AppModule {
         SavedSearchesModule,
         RecentlyViewedModule,
         NotificationsModule,
+        ChatModule,
+        OffersModule,
+        OrdersModule,
       ],
       providers: [
         { provide: ENV, useValue: env },

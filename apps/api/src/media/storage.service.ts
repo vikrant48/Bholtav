@@ -1,5 +1,12 @@
-import { HeadObjectCommand, NotFound, S3Client, type S3ClientConfig } from '@aws-sdk/client-s3';
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  NotFound,
+  S3Client,
+  type S3ClientConfig,
+} from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
 
@@ -57,6 +64,19 @@ export class StorageService implements OnApplicationShutdown {
       Fields: { 'Content-Type': contentType },
       Expires: expiresIn,
     });
+  }
+
+  /**
+   * A short-lived download link to a private object (chat photos, Step 14). Signed with the
+   * endpoint clients can reach. Made locally (no request to storage), so it is cheap to make one
+   * per response; never cache it in a shared cache.
+   */
+  presignDownload(key: string, expiresIn: number): Promise<string> {
+    return getSignedUrl(
+      this.publicClient,
+      new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
+      { expiresIn },
+    );
   }
 
   /** Size of an uploaded object, or undefined if there is none. */

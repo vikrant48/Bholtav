@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
   Post,
@@ -85,6 +86,8 @@ export class MediaController {
   }
 
   @Get(':id')
+  // Private to the owner; chat photos carry signed links: never in a shared cache.
+  @Header('Cache-Control', 'private, no-store')
   @SerializeOptions({ schema: mediaSchema })
   @ApiOperation({ summary: 'One of your media items, with its processed URLs once ready' })
   @ApiOkResponse({ description: 'The media item.', standardSchema: mediaSchema })

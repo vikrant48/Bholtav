@@ -24,6 +24,6 @@ import { StorageService } from './storage.service.js';
           : null,
     },
   ],
-  exports: [MediaRepository],
+  exports: [MediaRepository, StorageService],
 })
 export class MediaModule {}

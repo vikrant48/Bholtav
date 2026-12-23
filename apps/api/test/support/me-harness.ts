@@ -1,5 +1,5 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import { categories, createDatabase, type Database, eq, type Listing, listings } from '@bholtav/db';
 import { createTestDatabase, type TestDatabase } from '@bholtav/db/testing';
 import type { AuthSession } from '@bholtav/validation';
@@ -31,7 +31,13 @@ export class MeHarness {
     private readonly phonePrefix: string,
   ) {}
 
-  async start(overrides: Record<string, string> = {}): Promise<void> {
+  /**
+   * `configure` may replace more providers (e.g. the payment gateway with a test implementation).
+   */
+  async start(
+    overrides: Record<string, string> = {},
+    configure: (builder: TestingModuleBuilder) => TestingModuleBuilder = (builder) => builder,
+  ): Promise<void> {
     this.database = await createTestDatabase({ migrate: true });
     this.cleanups.push(() => this.database.drop());
     this.db = createDatabase({
@@ -47,10 +53,11 @@ export class MeHarness {
     if (category === undefined) throw new Error('no category');
     this.categoryId = category.id;
 
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule.register(this.env)] })
-      .overrideProvider(SMS_PROVIDER)
-      .useValue(this.sms)
-      .compile();
+    const moduleRef = await configure(
+      Test.createTestingModule({ imports: [AppModule.register(this.env)] })
+        .overrideProvider(SMS_PROVIDER)
+        .useValue(this.sms),
+    ).compile();
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
     this.app = moduleRef.createNestApplication<NestFastifyApplication>(createFastifyAdapter(), {
       rawBody: true,

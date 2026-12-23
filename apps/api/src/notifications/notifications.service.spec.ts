@@ -2,6 +2,7 @@ import type { Notification as NotificationRow } from '@bholtav/db';
 import type { RateLimiter } from '../rate-limit/rate-limiter.service.js';
 import { timeKeysetCursor } from '../common/keyset.js';
 import type { NotificationsRepository } from './notifications.repository.js';
+import type { NotificationSettingsService } from './notification-settings.service.js';
 import { NotificationsService, toNotification } from './notifications.service.js';
 
 const USER = '0193f1a2-0000-7000-8000-000000000b01';
@@ -64,6 +65,7 @@ describe('NotificationsService', () => {
     const service = new NotificationsService(
       repository as unknown as NotificationsRepository,
       limiter as unknown as RateLimiter,
+      {} as unknown as NotificationSettingsService,
     );
     return { service, repository, limiter };
   }

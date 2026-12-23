@@ -7,8 +7,16 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { listingMedia, mediaUploadKey, eq } from '@bholtav/db';
 import {
+  eq,
+  isPrivateMediaPurpose,
+  listingMedia,
+  type Media as MediaRow,
+  mediaUploadKey,
+  messages,
+} from '@bholtav/db';
+import {
+  CHAT_IMAGE_URL_TTL_SECONDS,
   type CreateMediaUploadRequest,
   isVideoPurpose,
   MAX_IMAGE_BYTES,
@@ -27,7 +35,7 @@ import {
   VIDEO_UPLOAD_URL_TTL_SECONDS,
 } from './media.constants.js';
 import { MediaRepository } from './media.repository.js';
-import { toMedia } from './media.view.js';
+import { type PrivateImageUrls, toMedia } from './media.view.js';
 import { MUX_CLIENT, type MuxClient } from './mux.client.js';
 import { StorageService } from './storage.service.js';
 
@@ -150,10 +158,33 @@ export class MediaService {
     if (row === undefined || row.status === 'deleted') {
       throw new NotFoundException(MediaErrorCode.NotFound);
     }
-    return toMedia(row, this.env.MEDIA_PUBLIC_BASE_URL);
+    return toMedia(row, this.env.MEDIA_PUBLIC_BASE_URL, await this.privateUrls(row));
   }
 
-  /** Deletes the owner's media unless a listing uses it; its files are removed by the worker. */
+  /**
+   * Signed links to a ready private image (a chat photo, Step 14), for its owner only. Undefined
+   * for public media and unprocessed uploads.
+   */
+  private async privateUrls(row: MediaRow): Promise<PrivateImageUrls | undefined> {
+    if (!isPrivateMediaPurpose(row.purpose) || row.status !== 'ready' || row.variants === null) {
+      return undefined;
+    }
+    const { thumb, medium, large } = row.variants;
+    const [thumbUrl, mediumUrl, largeUrl] = await Promise.all(
+      [thumb, medium, large].map((variant) =>
+        this.storage.presignDownload(variant.key, CHAT_IMAGE_URL_TTL_SECONDS),
+      ),
+    );
+    if (thumbUrl === undefined || mediumUrl === undefined || largeUrl === undefined) {
+      return undefined;
+    }
+    return { thumb: thumbUrl, medium: mediumUrl, large: largeUrl };
+  }
+
+  /**
+   * Deletes the owner's media unless a listing or a chat message uses it; its files are removed by
+   * the worker.
+   */
   async delete(ownerId: string, id: string): Promise<void> {
     await this.repository.primary.transaction(async (tx) => {
       const row = await this.repository.lockOwned(tx, ownerId, id);
@@ -166,6 +197,15 @@ export class MediaService {
         .where(eq(listingMedia.mediaId, id))
         .limit(1);
       if (used !== undefined) throw new ConflictException(MediaErrorCode.InUse);
+      // A photo sent in a chat belongs to that conversation now (the other member sees it).
+      if (row.purpose === 'chat_image') {
+        const [sent] = await tx
+          .select({ id: messages.id })
+          .from(messages)
+          .where(eq(messages.mediaId, id))
+          .limit(1);
+        if (sent !== undefined) throw new ConflictException(MediaErrorCode.InUse);
+      }
       await this.repository.markDeleted(tx, [id]);
     });
     this.logger.log(`Media ${id} deleted by its owner`);

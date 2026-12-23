@@ -10,6 +10,7 @@ import {
 import { type Database, type Tx, type User } from '@bholtav/db';
 import {
   AuthErrorCode,
+  OrderErrorCode,
   type AuthSession,
   type AuthUser,
   type DeviceInfo,
@@ -21,6 +22,7 @@ import { FavoritesService } from '../favorites/favorites.service.js';
 import { ListingsService } from '../listings/listings.service.js';
 import { MediaRepository } from '../media/media.repository.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { hasOpenOrders } from '../orders/order-records.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.service.js';
 import { RecentlyViewedService } from '../recently-viewed/recently-viewed.service.js';
 import { SavedSearchesService } from '../saved-searches/saved-searches.service.js';
@@ -378,6 +380,11 @@ export class AuthService {
       if (user === undefined || user.status === 'deleted') {
         throw new UnauthorizedException(AuthErrorCode.Unauthenticated);
       }
+      // Step 17: orders in progress (unpaid, money held in escrow, disputes) must end first: the
+      // other member and the payment provider still need this account.
+      if (await hasOpenOrders(tx, auth.userId)) {
+        throw new ConflictException(OrderErrorCode.OpenOrdersExist);
+      }
       const families = await this.sessions.revokeTokens(
         tx,
         { userId: auth.userId },
@@ -390,12 +397,16 @@ export class AuthService {
       const ended = await this.listings.endAllOfSeller(tx, auth.userId);
       await this.media.markDeleted(tx, await this.media.liveIdsOf(tx, auth.userId));
       // Step 13 data: favourites, saved searches (each with an outbox event, so the worker drops
-      // it from the percolator index), recently viewed and alerts.
+      // it from the percolator index), recently viewed and alerts; Step 16 notification settings
+      // with the alerts (push tokens were cleared by revokeDevices above).
       // TODO(DPDP export): the data export (not built yet) must include these as well.
       await this.favorites.deleteAllOf(tx, auth.userId);
       await this.savedSearches.deleteAllOf(tx, auth.userId);
       await this.recentlyViewed.deleteAllOf(tx, auth.userId);
       await this.notifications.deleteAllOf(tx, auth.userId);
+      // Step 14 chats are kept for the other member: the anonymised account shows as a deleted
+      // user (no profile), and its chat photos are removed with the rest of its media above, so
+      // those messages are left out of the chat. TODO(DPDP export): include the user's messages.
       await this.audit.record(tx, { action: 'account.deleted', userId: auth.userId, meta });
       return { families, listings: ended };
     });

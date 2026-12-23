@@ -16,7 +16,9 @@
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/s3-presigned-post": "3.1194.0",
+    "@aws-sdk/s3-request-presigner": "3.1194.0",
     "@bholtav/db": "workspace:*",
+    "@bholtav/payments": "workspace:*",
     "@bholtav/search": "workspace:*",
     "@bholtav/shared-types": "workspace:*",
     "@bholtav/validation": "workspace:*",
@@ -27,6 +29,7 @@
     "@nestjs/platform-fastify": "catalog:",
     "@nestjs/swagger": "12.1.3",
     "@node-rs/argon2": "2.2.2",
+    "@socket.io/redis-emitter": "5.1.0",
     "fastify": "5.12.10",
     "ioredis": "catalog:",
     "jose": "6.3.1",

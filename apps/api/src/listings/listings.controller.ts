@@ -143,9 +143,18 @@ export class ListingsController {
   @HttpCode(200)
   @ApiBearerAuth()
   @SerializeOptions({ schema: myListingSchema })
-  @ApiOperation({ summary: 'Mark your live listing as sold' })
+  @ApiOperation({
+    summary: 'Mark your live listing as sold',
+    description:
+      'For sales outside the order flow. Refused while the listing has an open order ' +
+      '(`order.already_open`): the order completes the sale itself.',
+  })
   @ApiOkResponse({ description: 'Sold.', standardSchema: myListingSchema })
-  @ApiConflictResponse(invalidStateDoc)
+  @ApiConflictResponse({
+    description:
+      'Not possible in the current status (`listing.invalid_state`), or an open order (`order.already_open`).',
+    ...errorDoc,
+  })
   @ApiNotFoundResponse(notFoundDoc)
   markSold(
     @CurrentAuth() auth: AuthContext,
@@ -173,6 +182,31 @@ export class ListingsController {
     @Param('id', { schema: listingIdSchema }) id: string,
   ): Promise<MyListing> {
     return this.listings.renew(auth.userId, id.toLowerCase());
+  }
+
+  @Post(':id/relist')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @SerializeOptions({ schema: myListingSchema })
+  @ApiOperation({
+    summary: 'Relist a sold listing whose Secure Pay order was refunded',
+    description:
+      'A refund never relists a listing by itself. The seller can put it back on sale here once ' +
+      'the latest order of the listing ended `refunded`; it is active for a new period.',
+  })
+  @ApiOkResponse({ description: 'Active again.', standardSchema: myListingSchema })
+  @ApiConflictResponse({
+    description:
+      'Not sold (`listing.invalid_state`), or its latest order did not end refunded ' +
+      '(`order.relist_not_allowed`).',
+    ...errorDoc,
+  })
+  @ApiNotFoundResponse(notFoundDoc)
+  relist(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', { schema: listingIdSchema }) id: string,
+  ): Promise<MyListing> {
+    return this.listings.relist(auth.userId, id.toLowerCase());
   }
 
   @Delete(':id')

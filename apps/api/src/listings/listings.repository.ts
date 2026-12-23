@@ -13,6 +13,8 @@ import {
   media,
   type Media as MediaRow,
   type NewListing,
+  type OrderRow,
+  orders,
   profiles,
   sql,
   type Tx,
@@ -154,6 +156,17 @@ export class ListingsRepository {
       .returning();
     if (row === undefined) throw new Error(`listing ${id} vanished`);
     return row;
+  }
+
+  /** Status of the listing's newest order (Step 17: relisting needs a refunded one). */
+  async latestOrderStatus(tx: Tx, listingId: string): Promise<OrderRow['status'] | undefined> {
+    const [row] = await tx
+      .select({ status: orders.status })
+      .from(orders)
+      .where(eq(orders.listingId, listingId))
+      .orderBy(desc(orders.createdAt), desc(orders.id))
+      .limit(1);
+    return row?.status;
   }
 
   /** Whether the seller has set up a profile (buyers see the seller's name). */

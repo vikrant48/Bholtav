@@ -236,6 +236,11 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Account deleted.' })
   @ApiUnauthorizedResponse({ description: 'Not signed in.', ...errorDoc })
   @ApiForbiddenResponse({ description: 'Sign in again first.', ...errorDoc })
+  @ApiConflictResponse({
+    description:
+      'Orders in progress as buyer or seller (`order.open_orders_exist`): finish or cancel them first.',
+    ...errorDoc,
+  })
   async deleteAccount(
     @CurrentAuth() auth: AuthContext,
     @RequestInfo() meta: RequestMeta,

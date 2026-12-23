@@ -10,6 +10,6 @@ import { ListingsService } from './listings.service.js';
   imports: [CategoriesModule, MediaModule],
   controllers: [ListingsController, MyListingsController],
   providers: [ListingsRepository, ListingsCache, ListingsService],
-  exports: [ListingsService],
+  exports: [ListingsService, ListingsCache],
 })
 export class ListingsModule {}

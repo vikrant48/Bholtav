@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { databaseEnvShape, storageEnvShape } from '@bholtav/db';
+import { assertTestModeKey, razorpayEnvShape, refineRazorpayEnv } from '@bholtav/payments';
 import { searchEnvShape } from '@bholtav/search';
 import { DEFAULT_LISTING_ACTIVE_DAYS } from '@bholtav/validation';
 import { z } from 'zod';
@@ -28,9 +29,12 @@ export const envSchema = z
     SWAGGER_ENABLED: booleanFromString.default(false),
     ...databaseEnvShape,
 
-    /** Redis: rate limits, OTP challenges, revoked sessions. */
+    /** Redis: rate limits, OTP challenges, revoked sessions, chat broadcasts (Step 14). */
     REDIS_URL: z.url({ protocol: /^rediss?$/ }),
-    /** Prefix of every Redis key the API writes (tests use their own). */
+    /**
+     * Prefix of every Redis key the API writes (tests use their own). Chat events are published on
+     * `socketIoRedisKey(prefix)`: the realtime service must use the same prefix.
+     */
     REDIS_KEY_PREFIX: z
       .string()
       .regex(/^[a-z0-9_-]{1,32}:$/)
@@ -82,6 +86,16 @@ export const envSchema = z
       .max(365)
       .default(DEFAULT_LISTING_ACTIVE_DAYS),
 
+    /**
+     * Razorpay (Secure Pay, Step 17): key ID + key secret (both or neither), the webhook secret of
+     * POST /v1/webhooks/razorpay, and the API base URL. Unset keys: Secure Pay is unavailable
+     * (`securePayAvailable: false`, its endpoints answer 503 `payments.unavailable`). Outside
+     * production only test-mode keys (`rzp_test_…`) are accepted.
+     */
+    ...razorpayEnvShape,
+    /** Lifetime of a checkout link (`POST /v1/orders/{id}/checkout-session`). */
+    CHECKOUT_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+
     /** OpenSearch (listing search and the home feed, Step 11). */
     ...searchEnvShape,
     /** Longest wait for OpenSearch before a search answers 503 `search.unavailable`. */
@@ -112,6 +126,16 @@ export const envSchema = z
         code: 'custom',
         path: ['MUX_TOKEN_ID'],
         message: 'Set MUX_TOKEN_ID, MUX_TOKEN_SECRET and MUX_WEBHOOK_SECRET together, or none',
+      });
+    }
+    refineRazorpayEnv(env, ctx);
+    try {
+      assertTestModeKey(env.RAZORPAY_KEY_ID, env.NODE_ENV);
+    } catch (error) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RAZORPAY_KEY_ID'],
+        message: error instanceof Error ? error.message : 'Live Razorpay key refused',
       });
     }
     if ((env.OPENSEARCH_USERNAME === undefined) !== (env.OPENSEARCH_PASSWORD === undefined)) {

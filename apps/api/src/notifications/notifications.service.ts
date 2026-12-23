@@ -12,6 +12,7 @@ import {
 import { type TimeKeyset, timeKeysetCursor } from '../common/keyset.js';
 import { createValidationException } from '../common/validation-exception.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.service.js';
+import { NotificationSettingsService } from './notification-settings.service.js';
 import { NOTIFICATION_WRITE_LIMIT } from './notifications.constants.js';
 import { NotificationsRepository } from './notifications.repository.js';
 
@@ -31,10 +32,11 @@ export function toNotification(row: NotificationRow): Notification | undefined {
 }
 
 /**
- * In-app alerts (Step 13): "new items for your saved search" and "price drop on a saved item",
- * written by the worker. The clients render them from `type` and `data` with their own texts.
- * Only the caller's own alerts are ever read or changed. Push notifications for the same rows
- * come in Step 16.
+ * In-app alerts (notification center): saved search matches and price drops (Step 13), offer
+ * updates and order updates (Step 16; orders from Step 17), written by the worker, which also
+ * sends the pushes for the same rows. Chat messages are push only (user decision). The clients
+ * render each alert from `type` and `data` with their own texts. Only the caller's own alerts are
+ * ever read or changed.
  */
 @Injectable()
 export class NotificationsService {
@@ -43,6 +45,7 @@ export class NotificationsService {
   constructor(
     private readonly repository: NotificationsRepository,
     private readonly limiter: RateLimiter,
+    private readonly settings: NotificationSettingsService,
   ) {}
 
   async list(userId: string, query: NotificationsQuery): Promise<NotificationsPage> {
@@ -88,8 +91,9 @@ export class NotificationsService {
     await this.repository.markRead(userId, input.all === true ? undefined : input.ids);
   }
 
-  /** Account deletion, in its transaction. */
+  /** Account deletion, in its transaction: the alerts and the push settings (Step 16). */
   async deleteAllOf(tx: Tx, userId: string): Promise<void> {
     await this.repository.deleteAllOf(tx, userId);
+    await this.settings.deleteOf(tx, userId);
   }
 }

@@ -22,6 +22,7 @@ import {
   type MyListing,
   type MyListingsPage,
   type MyListingsQuery,
+  OrderErrorCode,
   type PublicListing,
   type PublicListingQuery,
   RENEW_WINDOW_DAYS,
@@ -34,6 +35,8 @@ import { CategoriesService } from '../categories/categories.service.js';
 import { createValidationException, type SchemaIssue } from '../common/validation-exception.js';
 import { ENV, type Env } from '../config/env.js';
 import { MediaRepository } from '../media/media.repository.js';
+import { endListingReservation } from '../offers/reservation-ending.js';
+import { findOpenOrderOfListing } from '../orders/order-records.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.service.js';
 import { ListingsCache } from './listings.cache.js';
 import {
@@ -168,13 +171,52 @@ export class ListingsService {
     return toMyListing(result.listing, result.mediaRows, this.env.MEDIA_PUBLIC_BASE_URL);
   }
 
-  /** The seller sold the item outside Bholtav (or met the buyer): the listing is closed. */
+  /**
+   * The seller sold the item (met the buyer, or outside Bholtav): the listing is closed. A reserved
+   * listing's reservation is completed in the same transaction (Step 15); the worker closes the
+   * other buyers' open negotiations on `listing.sold`. Refused while the listing has an open order
+   * (Step 17): the order marks the listing sold itself (Secure Pay when paid, meet in person when
+   * completed) and completes the reservation.
+   */
   async markSold(sellerId: string, id: string, now = new Date()): Promise<MyListing> {
-    // TODO(Step 15/17): a reserved listing is sold through its order (offers and orders steps).
-    return this.transition(sellerId, id, ['active'], ListingOutboxEvent.Sold, () => ({
-      status: 'sold',
-      soldAt: now,
-    }));
+    return this.transition(
+      sellerId,
+      id,
+      ['active', 'reserved'],
+      ListingOutboxEvent.Sold,
+      () => ({ status: 'sold', soldAt: now }),
+      () => ({}),
+      async (tx, current) => {
+        if ((await findOpenOrderOfListing(tx, id)) !== undefined) {
+          throw new ConflictException(OrderErrorCode.AlreadyOpen);
+        }
+        if (current.status === 'reserved') {
+          await endListingReservation(tx, id, { status: 'completed' });
+        }
+      },
+    );
+  }
+
+  /**
+   * Puts a sold listing back on sale (Step 17, user decision): only when its latest order ended
+   * `refunded` (a refund never relists by itself). Active for a new period; `listing.updated`
+   * brings it back into search.
+   */
+  async relist(sellerId: string, id: string, now = new Date()): Promise<MyListing> {
+    const expiresAt = new Date(now.getTime() + this.env.LISTING_ACTIVE_DAYS * DAY_MS);
+    return this.transition(
+      sellerId,
+      id,
+      ['sold'],
+      ListingOutboxEvent.Updated,
+      () => ({ status: 'active', expiresAt, soldAt: null }),
+      () => ({ fields: ['status'], reason: 'relisted' }),
+      async (tx) => {
+        if ((await this.listings.latestOrderStatus(tx, id)) !== 'refunded') {
+          throw new ConflictException(OrderErrorCode.RelistNotAllowed);
+        }
+      },
+    );
   }
 
   /**
@@ -311,7 +353,8 @@ export class ListingsService {
   /**
    * Ends every listing of a seller whose account is being deleted, in the deletion's transaction:
    * drafts are erased, published listings archived. The caller deletes the seller's media.
-   * TODO(Step 15): tell buyers with offers on a reserved listing.
+   * A reserved listing's reservation is cancelled (by the seller); the worker closes the open
+   * negotiations and tells their buyers on `listing.archived`.
    */
   async endAllOfSeller(tx: Tx, sellerId: string): Promise<string[]> {
     const ended: string[] = [];
@@ -322,6 +365,9 @@ export class ListingsService {
     }
     const now = new Date();
     for (const current of await this.listings.lockOpenPublishedOf(tx, sellerId)) {
+      if (current.status === 'reserved') {
+        await endListingReservation(tx, current.id, { status: 'cancelled', cancelledBy: 'seller' });
+      }
       const listing = await this.listings.update(tx, current.id, {
         status: 'archived',
         archivedAt: now,
@@ -359,6 +405,8 @@ export class ListingsService {
     eventType: ListingOutboxEventType,
     change: (current: Listing) => Parameters<ListingsRepository['update']>[2],
     extra: (listing: Listing) => Record<string, unknown> = () => ({}),
+    /** Other writes of the change, before the listing row is updated (same transaction). */
+    before: (tx: Tx, current: Listing) => Promise<void> = () => Promise.resolve(),
   ): Promise<MyListing> {
     await this.limiter.consume('user:listing-write', sellerId, LISTING_WRITE_LIMIT);
     const result = await this.listings.primary.transaction(async (tx) => {
@@ -366,6 +414,7 @@ export class ListingsService {
       if (!from.includes(current.status)) {
         throw new ConflictException(ListingErrorCode.InvalidState);
       }
+      await before(tx, current);
       const listing = await this.listings.update(tx, id, change(current));
       await this.event(tx, eventType, listing, current.status, extra(listing));
       return { listing, mediaRows: await this.listings.mediaOf(id, tx) };
