@@ -93,7 +93,7 @@ describe('ProfileForm', () => {
     );
 
     await fireEvent.changeText(screen.getByLabelText('Your name'), 'Asha Rao');
-    await fireEvent.press(screen.getByRole('button', { name: 'Use my current location' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Use current location' }));
     expect(await screen.findByText('Location saved')).toBeTruthy();
     // The exact point is never shown.
     expect(screen.queryByText(/12\.93/)).toBeNull();
@@ -120,19 +120,19 @@ describe('ProfileForm', () => {
       { locate: () => Promise.resolve({ status: 'ok', coordinates: { lat: 1, lng: 2 } }) },
     );
     await fireEvent.changeText(screen.getByLabelText('Your name'), 'Asha');
-    await fireEvent.press(screen.getByRole('button', { name: 'Use my current location' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Use current location' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Remove location' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
     await waitFor(() => {
       expect(onSaved).toHaveBeenCalledTimes(1);
     });
-    expect(screen.getByRole('button', { name: 'Use my current location' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Use current location' })).toBeTruthy();
     expect(api.calls('PUT /v1/me/profile')[0]?.body).toMatchObject({ defaultLocation: null });
   });
 
   it('explains when location permission is denied', async () => {
     await renderForm({});
-    await fireEvent.press(screen.getByRole('button', { name: 'Use my current location' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Use current location' }));
     expect(
       await screen.findByText('Location access was denied. You can type your area instead.'),
     ).toBeTruthy();

@@ -296,7 +296,7 @@ describe('LocationStep', () => {
       {},
       geolocationOf({ ok: true, lat: 12.971612345, lng: 77.594678912 }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use current location' }));
     await waitFor(() => {
       expect(onEdit).toHaveBeenCalledWith({ location: { lat: 12.97161, lng: 77.59468 } });
     });
@@ -304,7 +304,7 @@ describe('LocationStep', () => {
 
   it('explains when location access is denied', async () => {
     renderStep({}, geolocationOf({ ok: false, code: 1 }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use current location' }));
     expect(
       await screen.findByText('Location access was denied. Move the map to set the location.'),
     ).toBeTruthy();
@@ -327,6 +327,6 @@ describe('LocationStep', () => {
 
   it('hides the GPS button when read-only', () => {
     renderStep({}, undefined, true);
-    expect(screen.queryByRole('button', { name: 'Use my current location' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Use current location' })).toBeNull();
   });
 });

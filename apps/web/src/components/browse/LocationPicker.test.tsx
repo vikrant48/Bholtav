@@ -94,7 +94,7 @@ describe('LocationPicker', () => {
       geolocation: fakeGeolocation({ lat: 12.971_634, lng: 77.594_612 }),
     });
     openPicker();
-    fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use current location' }));
     await vi.waitFor(() => {
       expect(onChange).toHaveBeenCalledWith({ lat: 12.97, lng: 77.59, city: 'bengaluru' });
     });
@@ -104,7 +104,7 @@ describe('LocationPicker', () => {
     const onChange = vi.fn();
     renderPicker(null, { onChange, geolocation: fakeGeolocation({ code: 1 }) });
     openPicker();
-    fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use current location' }));
     expect(await screen.findByText('Location access is off. Choose a city instead.')).toBeTruthy();
     expect(onChange).not.toHaveBeenCalled();
   });

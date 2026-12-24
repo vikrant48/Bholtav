@@ -115,7 +115,7 @@ describe('ChatScreen', () => {
       expect.stringContaining('Yes, it is.'),
     ]);
     expect(within(log).getByText('Sent')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Load older messages' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Older messages' })).toBeNull();
   });
 
   it('loads older messages', async () => {
@@ -129,7 +129,7 @@ describe('ChatScreen', () => {
     const { realtime } = renderChat(api);
     await ready(realtime);
     expect(screen.queryByText(/Stay safe/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Load older messages' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Older messages' }));
     expect(await screen.findByText('Hello!')).toBeTruthy();
     // A day separator for each of the two days.
     expect(within(screen.getByRole('log')).getAllByRole('listitem')).toHaveLength(5);

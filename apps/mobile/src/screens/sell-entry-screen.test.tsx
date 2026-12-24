@@ -24,7 +24,7 @@ describe('SellEntryScreen', () => {
       Response.json({ items: [], nextCursor: null }),
     );
     expect(await screen.findByText('You have no drafts.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Start a new listing' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'New listing' }));
     expect(onStart).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'My listings' }));
     expect(onMyListings).toHaveBeenCalledTimes(1);

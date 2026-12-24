@@ -92,12 +92,12 @@ describe('PublicProfileScreen', () => {
     expect(reviews.getByText('Deleted user')).toBeTruthy();
     expect(reviews.getAllByRole('img', { name: 'Rated 5 out of 5' })).toHaveLength(2);
 
-    fireEvent.click(reviews.getByRole('button', { name: 'Show more reviews' }));
+    fireEvent.click(reviews.getByRole('button', { name: 'More reviews' }));
 
     expect(await reviews.findByRole('img', { name: 'Rated 4 out of 5' })).toBeTruthy();
     expect(reviews.getByText('Review from a seller')).toBeTruthy();
     expect(reviews.getByText('You have seen all reviews.')).toBeTruthy();
-    expect(reviews.queryByRole('button', { name: 'Show more reviews' })).toBeNull();
+    expect(reviews.queryByRole('button', { name: 'More reviews' })).toBeNull();
     const [call] = api.callsTo('GET', `/v1/users/${USER_ID}/reviews`);
     expect(call?.url.searchParams.get('cursor')).toBe(NEXT_CURSOR);
   });

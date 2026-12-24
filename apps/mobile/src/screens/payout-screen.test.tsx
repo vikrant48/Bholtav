@@ -27,7 +27,7 @@ describe('PayoutScreen', () => {
     await fill('Full name (as on PAN)', 'Ravi Kumar');
     await fill('PAN', 'ABCDE12');
     await fill('IFSC', 'HDFC1234');
-    await fireEvent.press(screen.getByRole('button', { name: 'Submit for verification' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
     expect(screen.getByText('Enter a valid PAN, e.g. ABCDE1234F.')).toBeTruthy();
     expect(screen.getByText('Enter a valid IFSC, e.g. HDFC0001234.')).toBeTruthy();
     expect(screen.getByText('Please accept the terms to continue.')).toBeTruthy();
@@ -52,7 +52,7 @@ describe('PayoutScreen', () => {
         name: 'I agree to the Secure Pay terms and Razorpay’s terms of service.',
       }),
     );
-    await fireEvent.press(screen.getByRole('button', { name: 'Submit for verification' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit' }));
     await waitFor(() => {
       expect(api.calls('POST /v1/me/payout-account')).toHaveLength(1);
     });

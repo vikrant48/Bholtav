@@ -484,7 +484,7 @@ describe('ProductScreen', () => {
     expect(screen.queryByRole('button', { name: 'Make an offer' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Chat' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Manage in My listings' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Manage listing' }));
     expect(onManageListing).toHaveBeenCalled();
   });
 

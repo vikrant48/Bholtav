@@ -252,7 +252,7 @@ describe('SearchScreen', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Map' }));
     expect(screen.getByTestId('results-map')).toBeTruthy();
     expect(screen.getByText('Showing 2 loaded items on the map')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Load more on the map' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'List' }));
     expect(screen.getByText('Phone 2')).toBeTruthy();

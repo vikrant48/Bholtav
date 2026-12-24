@@ -86,7 +86,7 @@ describe('ProfileForm', () => {
       geolocation: fakeGeolocation({ lat: 12.971598765, lng: 77.594562345 }),
     });
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: '  Asha  ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use current location' }));
     expect(await screen.findByText('Location saved')).toBeTruthy();
     expect(document.body.textContent).not.toContain('12.97');
     expect(document.body.textContent).not.toContain('77.59');
@@ -108,7 +108,7 @@ describe('ProfileForm', () => {
     const { api } = setup({ initial: makeProfile() });
     expect(screen.getByText('Location saved')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Remove location' }));
-    expect(screen.getByRole('button', { name: 'Use my current location' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Use current location' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
     await waitFor(() => {
       expect(api.callsTo('PUT', '/v1/me/profile')).toHaveLength(1);
@@ -123,7 +123,7 @@ describe('ProfileForm', () => {
 
   it('explains a denied location permission', async () => {
     setup({ geolocation: fakeGeolocation({ code: 1 }) });
-    fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use current location' }));
     expect(
       await screen.findByText('Location access was denied. You can type your area instead.'),
     ).toBeTruthy();

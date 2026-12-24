@@ -91,7 +91,7 @@ describe('SettingsScreen', () => {
 
   it('signs out of all devices', async () => {
     const { api, values } = await renderSignedIn({ 'POST /v1/auth/logout-all': noContent });
-    await fireEvent.press(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign out everywhere' }));
     expect(await screen.findByText('signed-out')).toBeTruthy();
     expect(api.calls('POST /v1/auth/logout-all')).toHaveLength(1);
     expect(values.has(StorageKey.RefreshToken)).toBe(false);
@@ -99,7 +99,7 @@ describe('SettingsScreen', () => {
 
   it('stays signed in and shows an error when signing out everywhere fails', async () => {
     await renderSignedIn({ 'POST /v1/auth/logout-all': () => apiError(500, 'internal') });
-    await fireEvent.press(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign out everywhere' }));
     expect(await screen.findByText('Something went wrong. Please try again.')).toBeTruthy();
     expect(screen.getByTestId('auth-status')).toHaveTextContent('signed-in');
   });

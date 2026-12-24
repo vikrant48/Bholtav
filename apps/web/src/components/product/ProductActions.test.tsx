@@ -164,7 +164,7 @@ describe('ProductActions', () => {
   it("replaces the buyer buttons on the seller's own listing", async () => {
     renderActions(signedIn().fetch, { sellerId: makeUser().id });
     expect(await screen.findByText('This is your listing.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Manage in My listings' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Manage listing' }).getAttribute('href')).toBe(
       '/my-listings',
     );
     expect(screen.queryByRole('button', { name: 'Make an offer' })).toBeNull();

@@ -55,7 +55,7 @@ describe('EmailScreen', () => {
     const { api, fill } = setup({
       'POST /v1/auth/email/register': () => apiError(409, 'auth.email_taken'),
     });
-    fireEvent.click(screen.getByRole('button', { name: 'New to Bholtav? Create an account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
     expect(screen.getByRole('heading', { name: 'Create an account' })).toBeTruthy();
     expect(screen.getByText('At least 12 characters.')).toBeTruthy();
 

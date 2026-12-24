@@ -80,7 +80,7 @@ describe('PublicProfileScreen', () => {
     expect(screen.getByText('Deleted user')).toBeTruthy();
     expect(screen.queryByText('Review number 3')).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Show more reviews' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'More reviews' }));
     expect(await screen.findByText('Buyer 3')).toBeTruthy();
     expect(screen.getByLabelText('Rated 3 out of 5')).toBeTruthy();
     expect(screen.getByText('You have seen all reviews.')).toBeTruthy();

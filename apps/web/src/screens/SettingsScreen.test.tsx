@@ -63,7 +63,7 @@ describe('SettingsScreen', () => {
       'POST /v1/auth/logout-all': () => new Response(null, { status: 204 }),
     });
     const { auth } = await renderSettings(api);
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out everywhere' }));
     await waitFor(() => {
       expect(auth().status).toBe('signed-out');
     });
@@ -75,7 +75,7 @@ describe('SettingsScreen', () => {
       'POST /v1/auth/logout-all': () => apiError(429, 'rate_limit.exceeded'),
     });
     const { auth } = await renderSettings(api);
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out of all devices' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out everywhere' }));
     expect(
       await screen.findByText('Too many attempts. Please wait a little and try again.'),
     ).toBeTruthy();

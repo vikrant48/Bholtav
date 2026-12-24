@@ -55,9 +55,7 @@ describe('EmailScreen', () => {
       'POST /v1/auth/email/register': () =>
         Response.json(testSession({ profileComplete: false }), { status: 201 }),
     });
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'New to Bholtav? Create an account' }),
-    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Create an account' }));
     expect(screen.getByText('Create an account')).toBeTruthy();
     expect(screen.getByText('At least 12 characters.')).toBeTruthy();
 
