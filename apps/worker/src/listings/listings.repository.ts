@@ -26,6 +26,21 @@ export class ListingsRepository {
     return this.database.primary;
   }
 
+  /** A listing as it is now, without a lock (moderation reads a revision first). */
+  async find(id: string): Promise<Listing | undefined> {
+    const [listing] = await this.database.primary
+      .select()
+      .from(listings)
+      .where(eq(listings.id, id));
+    return listing;
+  }
+
+  /** Locks a listing row. Undefined if the listing is gone. */
+  async lock(tx: Tx, id: string): Promise<Listing | undefined> {
+    const [listing] = await tx.select().from(listings).where(eq(listings.id, id)).for('update');
+    return listing;
+  }
+
   /** Locks a listing and reads what moderation checks. Undefined if the listing is gone. */
   async lockForReview(tx: Tx, id: string): Promise<ReviewSubject | undefined> {
     const [listing] = await tx.select().from(listings).where(eq(listings.id, id)).for('update');
@@ -77,13 +92,22 @@ export class ListingsRepository {
 
   /**
    * Listings waiting for review since before `submittedBefore` (their moderation job was lost or
-   * gave up), oldest first.
+   * gave up), oldest first. Listings with an open moderator case (Step 19: held for review, or
+   * hidden by reports) wait for the moderator instead.
    */
   async stuckInReview(submittedBefore: Date, limit: number): Promise<string[]> {
     const rows = await this.database.primary
       .select({ id: listings.id })
       .from(listings)
-      .where(and(eq(listings.status, 'pending_review'), lte(listings.submittedAt, submittedBefore)))
+      .where(
+        and(
+          eq(listings.status, 'pending_review'),
+          lte(listings.submittedAt, submittedBefore),
+          sql`NOT EXISTS (
+            SELECT 1 FROM moderation_cases c
+            WHERE c.listing_id = ${listings.id} AND c.status = 'open')`,
+        ),
+      )
       .orderBy(asc(listings.submittedAt))
       .limit(limit);
     return rows.map((row) => row.id);

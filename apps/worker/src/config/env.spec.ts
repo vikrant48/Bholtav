@@ -22,13 +22,10 @@ describe('loadEnv', () => {
     expect(env.MEDIA_PUBLIC_BASE_URL).toBe('http://localhost:9000/bholtav-media');
     expect(env.MEDIA_IMAGE_CONCURRENCY).toBe(2);
     expect(env.REDIS_KEY_PREFIX).toBe('bholtav:');
-    expect(env.LISTING_ACTIVE_DAYS).toBe(30);
     expect(env.OPENSEARCH_URL).toBe('http://localhost:9200');
     expect(env.OPENSEARCH_INDEX_PREFIX).toBe('bholtav');
     expect(env.OPENSEARCH_REPLICAS).toBe(0);
     expect(env.SEARCH_REINDEX_BATCH_SIZE).toBe(500);
-    expect(env.SAVED_SEARCH_ALERT_WINDOW_MINUTES).toBe(60);
-    expect(env.PRICE_DROP_ALERT_MIN_INTERVAL_HOURS).toBe(24);
     expect(env.PRICE_DROP_ALERT_BATCH_SIZE).toBe(1_000);
     expect(env.SAVED_SEARCH_MATCH_RETENTION_DAYS).toBe(30);
     expect(env.CLEANUP_BATCH_SIZE).toBe(5_000);
@@ -41,16 +38,6 @@ describe('loadEnv', () => {
   });
 
   it('validates the alert settings', () => {
-    expect(
-      loadEnv({ ...required, SAVED_SEARCH_ALERT_WINDOW_MINUTES: '15' })
-        .SAVED_SEARCH_ALERT_WINDOW_MINUTES,
-    ).toBe(15);
-    expect(() => loadEnv({ ...required, SAVED_SEARCH_ALERT_WINDOW_MINUTES: '0' })).toThrow(
-      /SAVED_SEARCH_ALERT_WINDOW_MINUTES/,
-    );
-    expect(() => loadEnv({ ...required, PRICE_DROP_ALERT_MIN_INTERVAL_HOURS: '-1' })).toThrow(
-      /PRICE_DROP_ALERT_MIN_INTERVAL_HOURS/,
-    );
     expect(() => loadEnv({ ...required, PRICE_DROP_ALERT_BATCH_SIZE: '1' })).toThrow(
       /PRICE_DROP_ALERT_BATCH_SIZE/,
     );
@@ -72,8 +59,6 @@ describe('loadEnv', () => {
   });
 
   it('validates the listing settings', () => {
-    expect(loadEnv({ ...required, LISTING_ACTIVE_DAYS: '45' }).LISTING_ACTIVE_DAYS).toBe(45);
-    expect(() => loadEnv({ ...required, LISTING_ACTIVE_DAYS: '0' })).toThrow(/LISTING_ACTIVE_DAYS/);
     expect(() => loadEnv({ ...required, REDIS_KEY_PREFIX: 'bholtav' })).toThrow(/REDIS_KEY_PREFIX/);
   });
 
@@ -88,6 +73,10 @@ describe('loadEnv', () => {
         S3_SECRET_ACCESS_KEY: 'bholtav_local_only',
       }),
     ).toThrow(/S3_SECRET_ACCESS_KEY/);
+    expect(() => loadEnv({ ...required, NODE_ENV: 'production' })).toThrow(
+      /IMAGE_MODERATION_PROVIDER/,
+    );
+    expect(loadEnv(required).IMAGE_MODERATION_PROVIDER).toBe('none');
   });
 
   it('requires REDIS_URL and DATABASE_URL', () => {

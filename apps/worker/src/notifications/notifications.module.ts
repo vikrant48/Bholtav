@@ -8,13 +8,15 @@ import { NotificationsProcessor } from './notifications.processor.js';
 import { NotificationsRepository } from './notifications.repository.js';
 import { OfferPushService } from './offer-push.service.js';
 import { OrderPushService } from './order-push.service.js';
+import { PayoutNoticesService } from './payout-notices.service.js';
 import { PresenceReader, PushRateLimiter } from './push-limits.js';
 import { PushService } from './push.service.js';
 
 /**
  * Notifications (Step 16): notification center rows (`NotificationDispatcher`), Expo push
  * notifications through the `push-notifications` queue (settings, quiet hours, hourly cap,
- * receipts), batched chat pushes and the offer and order (Step 17) event notifications. Used by
+ * receipts), batched chat pushes, the offer and order (Step 17) event notifications and the payout
+ * account notices (Step 20). Used by
  * the chat, offers, orders and alerts jobs.
  */
 @Module({
@@ -28,6 +30,7 @@ import { PushService } from './push.service.js';
     ChatPushService,
     OfferPushService,
     OrderPushService,
+    PayoutNoticesService,
     NotificationsProcessor,
     {
       provide: PUSH_TRANSPORT,
@@ -35,6 +38,12 @@ import { PushService } from './push.service.js';
       useFactory: (env: Env) => new ExpoPushClient({ accessToken: env.EXPO_ACCESS_TOKEN }),
     },
   ],
-  exports: [NotificationDispatcher, ChatPushService, OfferPushService, OrderPushService],
+  exports: [
+    NotificationDispatcher,
+    ChatPushService,
+    OfferPushService,
+    OrderPushService,
+    PayoutNoticesService,
+  ],
 })
 export class NotificationsModule {}

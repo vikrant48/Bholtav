@@ -1,4 +1,3 @@
-import type { Env } from '../config/env.js';
 import type { NotificationDispatcher } from '../notifications/notification-dispatcher.service.js';
 import type { ClaimedMatch } from './alert-data.js';
 import type {
@@ -8,11 +7,19 @@ import type {
 } from './alerts.repository.js';
 import type { SavedSearchAlertScheduler } from './saved-search-alert-scheduler.js';
 import { SavedSearchAlertsService } from './saved-search-alerts.service.js';
+import type { MarketplaceSettingsService } from '../offers/marketplace-settings.service.js';
 
 const SEARCH_ID = '0193f5a2-7c1e-7d40-9a51-3b2c4d5e6f72';
 const LISTING_A = '0193f5a2-7c1e-7d40-9a51-3b2c4d5e6f73';
 const LISTING_B = '0193f5a2-7c1e-7d40-9a51-3b2c4d5e6f74';
-const env = { SAVED_SEARCH_ALERT_WINDOW_MINUTES: 60 } as Env;
+const settings = {
+  timings: () =>
+    Promise.resolve({
+      listingActiveDays: 30,
+      savedSearchAlertWindowMinutes: 60,
+      priceDropAlertMinIntervalHours: 24,
+    }),
+} as unknown as MarketplaceSettingsService;
 
 function search(overrides: Partial<LockedSavedSearch> = {}): LockedSavedSearch {
   return {
@@ -47,7 +54,7 @@ function setup(
   };
   const scheduler = { schedule: vi.fn().mockResolvedValue(undefined) };
   const service = new SavedSearchAlertsService(
-    env,
+    settings,
     repository as unknown as AlertsRepository,
     scheduler as unknown as SavedSearchAlertScheduler,
     { notifySaved: vi.fn().mockResolvedValue(undefined) } as unknown as NotificationDispatcher,

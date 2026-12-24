@@ -23,11 +23,16 @@ import {
 } from './offer-notifier.service.js';
 import { OffersRepository } from './offers.repository.js';
 
-/** The listing events that end a listing's bargaining. */
+/**
+ * The listing events that end a listing's bargaining. Step 19: a live listing rejected by
+ * re-moderation or a moderator, and a listing removed by a moderator.
+ */
 export const LISTING_EVENTS_CLOSING_NEGOTIATIONS: readonly string[] = [
   ListingOutboxEvent.Sold,
   ListingOutboxEvent.Archived,
   ListingOutboxEvent.Expired,
+  ListingOutboxEvent.Rejected,
+  ListingOutboxEvent.Removed,
 ];
 
 /** What handling a listing event did. */
@@ -59,9 +64,10 @@ const STALE: Batch = {
 };
 
 /**
- * Ends the bargaining of a listing that was sold, deleted or expired (brief §8.4): every open
- * negotiation is declined (`listing_sold` / `listing_unavailable`), and the active reservation
- * ends `completed` when sold (any other end: `cancelled` by the seller). Both members' offer cards
+ * Ends the bargaining of a listing that was sold, deleted, expired, rejected or removed (brief
+ * §8.4): every open negotiation is declined (`listing_sold` / `listing_unavailable`), and the
+ * active reservation ends `completed` when sold, `cancelled` by `moderation` when a moderator
+ * removed the listing (Step 19), and `cancelled` by the seller otherwise. Both members' offer cards
  * update (`offer:updated`); the chats already get the Step 14 notice ("sold" / "removed").
  *
  * Decided by the listing's CURRENT status under its lock, not by the event: a late event for a
@@ -143,13 +149,13 @@ export class OfferListingEventsService {
         const orderMessages: ChatBroadcast[] = [];
         if (reservation !== undefined) {
           const sold = listing.status === 'sold';
-          // TODO(Step 19): a listing removed by moderation is not the seller's cancellation;
-          // record the moderator once removals exist (cancelled_by allows buyer/seller only).
+          // Decided by the current status, whichever event brought us here.
+          const cancelledBy = listing.status === 'removed' ? 'moderation' : 'seller';
           ended = await this.repository.endReservation(
             tx,
             reservation.id,
             sold ? 'completed' : 'cancelled',
-            sold ? null : 'seller',
+            sold ? null : cancelledBy,
             now,
           );
           // An open order of this reservation (Step 17) ends with it: a sold listing's order was

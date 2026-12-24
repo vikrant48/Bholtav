@@ -11,6 +11,7 @@ import {
   MediaErrorCode,
   type ImageVariant,
 } from '@bholtav/validation';
+import { ImageChecksService } from '../moderation/image-checks.service.js';
 import { processImage, UnsupportedImageError } from './image-processing.js';
 import { MediaStorageService, ObjectTooLargeError } from './media-storage.service.js';
 import { MediaRepository } from './media.repository.js';
@@ -25,8 +26,9 @@ export type ImageJobResult =
 /**
  * Turns an uploaded original into the WebP sizes (public; for chat photos private, under
  * `private/chat-images/`, served only through short-lived signed links):
- * read (bounded) → verify the real type → re-encode without metadata → store → mark ready →
- * delete the original. Safe to run twice for the same media (at-least-once delivery).
+ * read (bounded) → verify the real type → re-encode without metadata → store → (listing photos:
+ * perceptual hash + NSFW check, Step 19) → mark ready → delete the original. Safe to run twice for
+ * the same media (at-least-once delivery).
  */
 @Injectable()
 export class MediaImageService {
@@ -35,9 +37,14 @@ export class MediaImageService {
   constructor(
     private readonly media: MediaRepository,
     private readonly storage: MediaStorageService,
+    private readonly checks: ImageChecksService,
   ) {}
 
-  async process(mediaId: string): Promise<ImageJobResult> {
+  /**
+   * `finalAttempt`: the job's last try. Until then a failing NSFW provider makes the job retry; on
+   * the last try the photo is marked `failed` for moderation and still becomes ready.
+   */
+  async process(mediaId: string, { finalAttempt = true } = {}): Promise<ImageJobResult> {
     const row = await this.media.find(mediaId);
     if (row?.status !== 'processing' || row.purpose === 'listing_video') return 'skipped';
     const purpose = row.purpose;
@@ -72,10 +79,16 @@ export class MediaImageService {
       }),
     );
 
+    const checks =
+      purpose === 'listing_photo'
+        ? await this.checks.check(mediaId, image.variants.medium.data, { finalAttempt })
+        : undefined;
+
     const ready = await this.media.markImageReady(mediaId, {
       width: image.width,
       height: image.height,
       variants,
+      ...(checks === undefined ? {} : { checks }),
     });
     if (!ready) {
       // Deleted while we worked: its cleanup may already have run, so remove what we wrote.

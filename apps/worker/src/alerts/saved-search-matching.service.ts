@@ -8,6 +8,7 @@ import {
   toListingSearchDocument,
 } from '@bholtav/search';
 import { ENV, type Env } from '../config/env.js';
+import { MarketplaceSettingsService } from '../offers/marketplace-settings.service.js';
 import { SavedSearchesIndexGuard } from '../search/saved-search-indexing.processor.js';
 import { SEARCH_CLIENT } from '../search/search-client.provider.js';
 import { SearchRepository } from '../search/search.repository.js';
@@ -38,6 +39,7 @@ export class SavedSearchMatchingService {
     private readonly repository: AlertsRepository,
     private readonly scheduler: SavedSearchAlertScheduler,
     private readonly index: SavedSearchesIndexGuard,
+    private readonly settings: MarketplaceSettingsService,
   ) {}
 
   async match(listingId: string): Promise<MatchResult> {
@@ -47,6 +49,7 @@ export class SavedSearchMatchingService {
     if (document === null) return { skipped: true, reason: 'listing not searchable' };
 
     await this.index.ensureReady();
+    const windowMinutes = (await this.settings.timings()).savedSearchAlertWindowMinutes;
     const alias = savedSearchesAlias(this.env.OPENSEARCH_INDEX_PREFIX);
     let matched = 0;
     let scheduled = 0;
@@ -63,7 +66,7 @@ export class SavedSearchMatchingService {
         listingId,
         document.sellerId,
         hits.filter((hit) => hit.userId !== document.sellerId).map((hit) => hit.savedSearchId),
-        this.env.SAVED_SEARCH_ALERT_WINDOW_MINUTES,
+        windowMinutes,
       );
       for (const alert of due) {
         await this.scheduler.schedule(alert.savedSearchId, alert.delayMs);

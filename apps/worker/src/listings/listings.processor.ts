@@ -6,7 +6,10 @@ import { ListingExpiryService } from './listing-expiry.service.js';
 import { ListingModerationService } from './listing-moderation.service.js';
 import { ListingViewsService } from './listing-views.service.js';
 
-/** Queue fed by the outbox relay with `listing.submitted` (routes in outbox.routes.ts). */
+/**
+ * Queue fed by the outbox relay with `listing.submitted` (review) and, from Step 19,
+ * `listing.updated` (re-moderation of edits to live listings). Routes in outbox.routes.ts.
+ */
 export const LISTING_MODERATION_QUEUE = 'listing-moderation';
 /** Queue of the repeating listing jobs. */
 export const LISTING_MAINTENANCE_QUEUE = 'listing-maintenance';
@@ -17,6 +20,10 @@ export const REVIEW_STUCK_LISTINGS_JOB = 'review-stuck-listings';
 
 const RETRIES = { attempts: 5, backoff: { type: 'exponential', delay: 10_000 } } as const;
 const REPEATING_JOB_OPTIONS = { attempts: 1, removeOnComplete: 30, removeOnFail: 100 } as const;
+
+function isLastAttempt(job: Job): boolean {
+  return job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+}
 
 @Injectable()
 export class ListingsProcessor implements OnModuleInit, OnApplicationBootstrap {
@@ -36,10 +43,22 @@ export class ListingsProcessor implements OnModuleInit, OnApplicationBootstrap {
     this.queues.createWorker(
       LISTING_MODERATION_QUEUE,
       async (job: Job<OutboxEventMessage>) => {
-        if (job.name !== ListingOutboxEvent.Submitted || job.data.aggregateType !== 'listing') {
+        if (job.data.aggregateType !== 'listing') {
           throw new Error(`Unknown job ${job.name} (${job.data.aggregateType})`);
         }
-        return this.moderation.moderate(job.data.aggregateId);
+        const options = { finalAttempt: isLastAttempt(job) };
+        if (job.name === ListingOutboxEvent.Submitted) {
+          return this.moderation.moderate(job.data.aggregateId, new Date(), options);
+        }
+        if (job.name === ListingOutboxEvent.Updated) {
+          return this.moderation.remoderate(
+            job.data.aggregateId,
+            job.data.payload,
+            new Date(),
+            options,
+          );
+        }
+        throw new Error(`Unknown job ${job.name} (${job.data.aggregateType})`);
       },
       { concurrency: 4 },
     );

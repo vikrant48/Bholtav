@@ -5,7 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { OutboxEventMessage } from '@bholtav/db';
+import { ModerationOutboxEvent, type OutboxEventMessage, TrustOutboxEvent } from '@bholtav/db';
 import { ensureListingsAlias, INDEXED_LISTING_STATUSES, type SearchClient } from '@bholtav/search';
 import type { Job } from 'bullmq';
 import { ENV, type Env } from '../config/env.js';
@@ -13,11 +13,20 @@ import { QueueService } from '../queue/queue.service.js';
 import { ListingIndexer } from './listing-indexer.service.js';
 import { ListingReindexService, ReindexAlreadyRunningError } from './listing-reindex.service.js';
 import { SEARCH_CLIENT } from './search-client.provider.js';
+import { SearchRepository } from './search.repository.js';
 
 /** Queue fed by the outbox relay with listing events (routes in outbox.routes.ts). */
 export const SEARCH_INDEXING_QUEUE = 'search-indexing';
 /** Job on the same queue that rebuilds the whole listings index. */
 export const REINDEX_LISTINGS_JOB = 'reindex-listings';
+
+/** Account status changes that add or drop all of a seller's listings (Steps 19 and 20). */
+const SELLER_STATUS_EVENTS: readonly string[] = [
+  ModerationOutboxEvent.UserSuspended,
+  ModerationOutboxEvent.UserUnsuspended,
+  ModerationOutboxEvent.UserBanned,
+  ModerationOutboxEvent.UserUnbanned,
+];
 
 const RETRIES = { attempts: 8, backoff: { type: 'exponential', delay: 5_000 } } as const;
 
@@ -49,6 +58,7 @@ export class SearchProcessor implements OnModuleInit, OnApplicationBootstrap {
     private readonly queues: QueueService,
     private readonly indexer: ListingIndexer,
     private readonly reindexer: ListingReindexService,
+    private readonly repository: SearchRepository,
   ) {}
 
   /** Retries for the jobs the outbox relay adds (it starts at bootstrap, after this). */
@@ -82,6 +92,14 @@ export class SearchProcessor implements OnModuleInit, OnApplicationBootstrap {
         throw error;
       }
     }
+    if (job.name === TrustOutboxEvent.ScoreChanged && job.data.aggregateType === 'user_trust') {
+      return this.syncSellerListings(job.data.aggregateId);
+    }
+    // Step 19: only active sellers' listings are searchable. The indexer drops a suspended
+    // (Step 20: or banned) seller's documents and writes them again once the account is active.
+    if (SELLER_STATUS_EVENTS.includes(job.name) && job.data.aggregateType === 'user') {
+      return this.syncSellerListings(job.data.aggregateId);
+    }
     if (job.data.aggregateType !== 'listing') {
       throw new Error(`Unknown job ${job.name} (${job.data.aggregateType})`);
     }
@@ -90,6 +108,31 @@ export class SearchProcessor implements OnModuleInit, OnApplicationBootstrap {
     }
     const result = await this.indexer.sync([job.data.aggregateId]);
     return { skipped: false, indexed: result.indexed, deleted: result.deleted };
+  }
+
+  /**
+   * A seller's Trust Score changed (Step 18) or their account was suspended / reinstated (Step 19):
+   * re-syncs their active listings, in keyset batches of `SEARCH_REINDEX_BATCH_SIZE`, so
+   * `sellerTrustScore` (the "Recommended" weighting) and the seller's status stay current.
+   * The documents keep their version (the listing's `updated_at`; `external_gte` allows it).
+   */
+  private async syncSellerListings(sellerId: string): Promise<SearchJobResult> {
+    const limit = this.env.SEARCH_REINDEX_BATCH_SIZE;
+    let after: string | null = null;
+    let indexed = 0;
+    let deleted = 0;
+    for (;;) {
+      const ids = await this.repository.activeIdsOfSellerAfter(sellerId, after, limit);
+      if (ids.length > 0) {
+        const result = await this.indexer.sync(ids);
+        indexed += result.indexed;
+        deleted += result.deleted;
+      }
+      if (ids.length < limit) break;
+      after = ids[ids.length - 1] ?? null;
+      if (after === null) break;
+    }
+    return { skipped: false, indexed, deleted };
   }
 
   /**

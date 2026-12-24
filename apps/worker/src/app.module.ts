@@ -7,6 +7,7 @@ import { HealthModule } from './health/health.module.js';
 import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MediaModule } from './media/media.module.js';
+import { ModerationModule } from './moderation/moderation.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { OffersModule } from './offers/offers.module.js';
 import { OrdersModule } from './orders/orders.module.js';
@@ -14,6 +15,7 @@ import { OutboxModule } from './outbox/outbox.module.js';
 import { QueueModule } from './queue/queue.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { SearchModule } from './search/search.module.js';
+import { TrustModule } from './trust/trust.module.js';
 
 /**
  * Worker root module. BullMQ queues and processors are registered here as features need them.
@@ -39,6 +41,8 @@ export class AppModule {
         OffersModule,
         OrdersModule,
         NotificationsModule,
+        TrustModule,
+        ModerationModule,
       ],
       providers: [{ provide: ENV, useValue: env }],
       exports: [ENV],

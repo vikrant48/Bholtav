@@ -1,10 +1,19 @@
 import type { Media } from '@bholtav/db';
 import sharp from 'sharp';
+import type { ImageCheckResult, ImageChecksService } from '../moderation/image-checks.service.js';
 import { MediaImageService } from './media-image.service.js';
 import { type MediaStorageService, ObjectTooLargeError } from './media-storage.service.js';
 import type { MediaRepository } from './media.repository.js';
 
 const ID = '0193b3a0-7c1e-7d2a-9f00-123456789abc';
+
+/** What the fake image checks return for listing photos. */
+const CHECKS: ImageCheckResult = {
+  phash: 0x8000_0000_0000_0001n,
+  moderationStatus: 'checked',
+  nsfwConfidence: 3,
+  moderationLabels: [],
+};
 
 function jpeg(): Promise<Buffer> {
   return sharp({ create: { width: 64, height: 48, channels: 3, background: '#336699' } })
@@ -31,11 +40,13 @@ function setup(
     }),
     delete: vi.fn(() => Promise.resolve()),
   };
+  const checks = { check: vi.fn(() => Promise.resolve(CHECKS)) };
   const service = new MediaImageService(
     media as unknown as MediaRepository,
     storage as unknown as MediaStorageService,
+    checks as unknown as ImageChecksService,
   );
-  return { service, media, storage, written };
+  return { service, media, storage, written, checks };
 }
 
 const photo = {
@@ -45,10 +56,11 @@ const photo = {
 } as const;
 
 describe('MediaImageService', () => {
-  it('stores the WebP sizes, marks the media ready and deletes the original', async () => {
+  it('stores the WebP sizes, checks the photo, marks it ready, deletes the original', async () => {
     const input = await jpeg();
-    const { service, media, storage, written } = setup(photo, () => Promise.resolve(input));
-    await expect(service.process(ID)).resolves.toBe('ready');
+    const { service, media, storage, written, checks } = setup(photo, () => Promise.resolve(input));
+    await expect(service.process(ID, { finalAttempt: false })).resolves.toBe('ready');
+    expect(checks.check).toHaveBeenCalledWith(ID, expect.any(Buffer), { finalAttempt: false });
 
     expect([...written.keys()].sort()).toEqual([
       `images/${ID}/large.webp`,
@@ -63,16 +75,19 @@ describe('MediaImageService', () => {
         medium: { key: `images/${ID}/medium.webp`, width: 64, height: 48 },
         large: { key: `images/${ID}/large.webp`, width: 64, height: 48 },
       },
+      checks: CHECKS,
     });
     expect(storage.delete).toHaveBeenCalledWith([`uploads/${ID}`]);
   });
 
   it('stores chat photos privately, never under the public prefix', async () => {
     const input = await jpeg();
-    const { service, media, storage, written } = setup({ ...photo, purpose: 'chat_image' }, () =>
-      Promise.resolve(input),
+    const { service, media, storage, written, checks } = setup(
+      { ...photo, purpose: 'chat_image' },
+      () => Promise.resolve(input),
     );
     await expect(service.process(ID)).resolves.toBe('ready');
+    expect(checks.check).not.toHaveBeenCalled();
 
     expect([...written.keys()].sort()).toEqual([
       `private/chat-images/${ID}/large.webp`,

@@ -15,6 +15,7 @@ import {
   publicMediaUrl,
   sql,
   users,
+  userTrust,
 } from '@bholtav/db';
 import type { ListingIndexSource } from '@bholtav/search';
 import { mergeAttributeSchemas } from '@bholtav/validation';
@@ -61,6 +62,25 @@ export class SearchRepository {
   }
 
   /**
+   * Up to `limit` active listing IDs of one seller after `afterId`, in ID order (keyset). Used to
+   * re-index a seller's listings when their Trust Score changed (Step 18).
+   */
+  async activeIdsOfSellerAfter(
+    sellerId: string,
+    afterId: string | null,
+    limit: number,
+  ): Promise<string[]> {
+    const ofSeller = and(eq(listings.sellerId, sellerId), eq(listings.status, 'active'));
+    const rows = await this.database.primary
+      .select({ id: listings.id })
+      .from(listings)
+      .where(afterId === null ? ofSeller : and(ofSeller, gt(listings.id, afterId)))
+      .orderBy(asc(listings.id))
+      .limit(limit);
+    return rows.map((row) => row.id);
+  }
+
+  /**
    * Up to `limit` IDs of listings (any status) changed at or after `since`, in ID order after
    * `afterId`. Used to catch up with changes made while a reindex was running.
    */
@@ -89,6 +109,8 @@ export class SearchRepository {
         sellerStatus: users.status,
         sellerMemberSince: users.createdAt,
         sellerVerified: sql<boolean>`${users.phoneVerifiedAt} IS NOT NULL`,
+        // Step 18: null until the worker computed the seller's score (also used while "New").
+        sellerTrustScore: userTrust.score,
         categoryId: listings.categoryId,
         categoryParentId: categories.parentId,
         categoryAttributes: categories.attributeSchema,
@@ -108,6 +130,7 @@ export class SearchRepository {
       })
       .from(listings)
       .innerJoin(users, eq(users.id, listings.sellerId))
+      .leftJoin(userTrust, eq(userTrust.userId, listings.sellerId))
       .leftJoin(categories, eq(categories.id, listings.categoryId))
       .where(inArray(listings.id, [...ids]));
     if (rows.length === 0) return result;
@@ -168,8 +191,7 @@ export class SearchRepository {
         sellerStatus: row.sellerStatus,
         sellerMemberSince: row.sellerMemberSince,
         sellerVerified: row.sellerVerified,
-        // TODO(Step 18): the seller's Trust Score (Reviews + Trust Score).
-        sellerTrustScore: null,
+        sellerTrustScore: row.sellerTrustScore,
         categoryId: row.categoryId,
         categoryParentId: row.categoryParentId,
         categoryFields: mergeAttributeSchemas(parentAttributes, row.categoryAttributes ?? []),

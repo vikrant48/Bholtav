@@ -1,7 +1,7 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { SavedSearchNewMatchesData } from '@bholtav/validation';
-import { ENV, type Env } from '../config/env.js';
 import { NotificationDispatcher } from '../notifications/notification-dispatcher.service.js';
+import { MarketplaceSettingsService } from '../offers/marketplace-settings.service.js';
 import type { SavedCenterNotification } from '../notifications/notifications.repository.js';
 import { newMatchesData } from './alert-data.js';
 import { AlertsRepository } from './alerts.repository.js';
@@ -24,7 +24,8 @@ const SWEEP_BATCH_SIZE = 1_000;
 
 /**
  * Sends the batched "new matches" alerts of saved searches (Step 13, user decision: at most one
- * alert per saved search per SAVED_SEARCH_ALERT_WINDOW_MINUTES, matches collected meanwhile go into
+ * alert per saved search per `savedSearchAlertWindowMinutes` (marketplace_settings, admin-editable from
+ * Step 20), matches collected meanwhile go into
  * the next one).
  *
  * The alert is an in-app notification row (`saved_search.new_matches`). The whole job is one
@@ -35,14 +36,14 @@ export class SavedSearchAlertsService {
   private readonly logger = new Logger('SavedSearchAlerts');
 
   constructor(
-    @Inject(ENV) private readonly env: Env,
+    private readonly settings: MarketplaceSettingsService,
     private readonly repository: AlertsRepository,
     private readonly scheduler: SavedSearchAlertScheduler,
     private readonly dispatcher: NotificationDispatcher,
   ) {}
 
   async send(savedSearchId: string): Promise<SavedSearchAlertResult> {
-    const windowMinutes = this.env.SAVED_SEARCH_ALERT_WINDOW_MINUTES;
+    const windowMinutes = (await this.settings.timings()).savedSearchAlertWindowMinutes;
     let alert: SavedCenterNotification | undefined;
     const result = await this.repository.primary.transaction(
       async (tx): Promise<SavedSearchAlertResult> => {
@@ -93,12 +94,13 @@ export class SavedSearchAlertsService {
    * e.g. Redis data loss: matches are only ever recorded in PostgreSQL.
    */
   async sweep(): Promise<number> {
+    const windowMinutes = (await this.settings.timings()).savedSearchAlertWindowMinutes;
     let scheduled = 0;
     for (let afterId: string | null = null; ;) {
       const due = await this.repository.searchesWithPendingMatches(
         afterId,
         SWEEP_BATCH_SIZE,
-        this.env.SAVED_SEARCH_ALERT_WINDOW_MINUTES,
+        windowMinutes,
       );
       for (const alert of due) {
         await this.scheduler.schedule(alert.savedSearchId, alert.delayMs);

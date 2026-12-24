@@ -34,8 +34,11 @@ export function offerEventActor(
       return payload.status === 'declined' && payload.declineReason === 'by_seller'
         ? 'seller'
         : 'system';
-    case OfferOutboxEvent.ReservationEnded:
-      return context.reservation?.cancelledBy ?? 'system';
+    case OfferOutboxEvent.ReservationEnded: {
+      // A reservation ended by moderation (Step 19) counts as the system's doing.
+      const by = context.reservation?.cancelledBy;
+      return by === 'buyer' || by === 'seller' ? by : 'system';
+    }
   }
 }
 

@@ -39,11 +39,13 @@ export interface ReviewSubject {
 }
 
 /**
- * Automatic moderation (Step 8: basic checks). Returns null to approve, or why the listing is
- * rejected. The API runs the same checks before it accepts a publish; this runs them again
- * because things change in between (a video fails, a category is switched off, a seller is banned).
- *
- * TODO(Step 19): text, image and fraud checks (and re-moderation of edits to live listings).
+ * The basic checks of automatic moderation (Step 8). Returns null when they pass, or why the
+ * listing is rejected. The API runs the same checks before it accepts a publish; this runs them
+ * again because things change in between (a video fails, a category is switched off, a seller is
+ * banned). The content and fraud checks of Step 19 (banned terms, NSFW photos, duplicate photos,
+ * price far below market, new-account burst) run after these in `ListingModerationService`
+ * (`decideListingModeration` in @bholtav/validation), as does the re-moderation of edits to live
+ * listings.
  */
 export function reviewListing(subject: ReviewSubject, now: Date): ListingRejectionReason | null {
   const { listing } = subject;

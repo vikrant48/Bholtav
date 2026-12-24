@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { databaseEnvShape, storageEnvShape } from '@bholtav/db';
 import { assertTestModeKey, razorpayEnvShape, refineRazorpayEnv } from '@bholtav/payments';
 import { searchEnvShape } from '@bholtav/search';
-import { DEFAULT_LISTING_ACTIVE_DAYS, NOTIFICATION_RETENTION_DAYS } from '@bholtav/validation';
+import { NOTIFICATION_RETENTION_DAYS } from '@bholtav/validation';
 import { z } from 'zod';
 
 export const envSchema = z
@@ -32,16 +32,6 @@ export const envSchema = z
     OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(50).default(10),
     /** Images processed at the same time by this process (sharp uses several threads per image). */
     MEDIA_IMAGE_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
-    /**
-     * Days a listing stays active after it is approved (brief §8: a config value; the API uses the
-     * same variable for renewals). TODO(Step 20): move to the admin-editable settings.
-     */
-    LISTING_ACTIVE_DAYS: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(365)
-      .default(DEFAULT_LISTING_ACTIVE_DAYS),
     /** Mux API token: deletes rejected or removed videos. Unset: no video uploads exist. */
     MUX_TOKEN_ID: z.string().min(1).optional(),
     MUX_TOKEN_SECRET: z.string().min(1).optional(),
@@ -49,24 +39,11 @@ export const envSchema = z
     SEARCH_REINDEX_BATCH_SIZE: z.coerce.number().int().min(10).max(5_000).default(500),
     /** Replicas of a new listings index (0 on a single local node; at least 1 in production). */
     OPENSEARCH_REPLICAS: z.coerce.number().int().min(0).max(5).default(0),
-    /**
-     * Saved-search alerts: new matches are collected as soon as a listing is published, and each
-     * saved search alerts its owner at most once per this many minutes (user decision, Step 13:
-     * batched hourly). TODO(Step 20): move to the admin-editable settings.
+    /*
+     * The listing and alert timings (listing active days, saved-search alert window, price-drop
+     * alert interval) were environment variables until Step 20; they are now admin-editable in
+     * `marketplace_settings` (MarketplaceSettingsService.timings()).
      */
-    SAVED_SEARCH_ALERT_WINDOW_MINUTES: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(24 * 60)
-      .default(60),
-    /** Price-drop alerts: at most one per saved listing in this many hours. */
-    PRICE_DROP_ALERT_MIN_INTERVAL_HOURS: z.coerce
-      .number()
-      .int()
-      .min(0)
-      .max(30 * 24)
-      .default(24),
     /** Favourites handled per price-drop transaction. */
     PRICE_DROP_ALERT_BATCH_SIZE: z.coerce.number().int().min(10).max(5_000).default(1_000),
     /** Days saved-search matches are kept after they were alerted about (daily clean-up). */
@@ -127,6 +104,28 @@ export const envSchema = z
      * deadlines themselves are in the database (`marketplace_settings`).
      */
     ORDER_TIMER_BATCH_SIZE: z.coerce.number().int().min(1).max(5_000).default(100),
+    /**
+     * Reviews + Trust Score (Step 18): rows per batch of the hourly `review-reveal` job and of the
+     * nightly `trust-score-refresh` job. The review window itself is in `marketplace_settings`.
+     */
+    TRUST_BATCH_SIZE: z.coerce.number().int().min(1).max(5_000).default(500),
+    /**
+     * A Trust Score is recomputed this many seconds after the change that asked for it; requests
+     * for the same user meanwhile collapse into one job.
+     */
+    TRUST_SCORE_DELAY_SECONDS: z.coerce.number().int().min(0).max(3_600).default(30),
+    /**
+     * Moderation (Step 19): the NSFW check of listing photos. `rekognition`: AWS Rekognition
+     * DetectModerationLabels (credentials from the default AWS chain: task role in ECS, never in
+     * code). `none`: the check is skipped and logged (photos marked `skipped`), allowed only
+     * outside production.
+     */
+    IMAGE_MODERATION_PROVIDER: z.enum(['rekognition', 'none']).default('none'),
+    /** AWS region of Rekognition (Mumbai by default, brief §3). */
+    AWS_REKOGNITION_REGION: z
+      .string()
+      .regex(/^[a-z]{2}(-[a-z]+)+-\d$/)
+      .default('ap-south-1'),
     ...databaseEnvShape,
     ...storageEnvShape,
     ...searchEnvShape,
@@ -157,6 +156,13 @@ export const envSchema = z
         code: 'custom',
         path: ['OPENSEARCH_USERNAME'],
         message: 'Set both OPENSEARCH_USERNAME and OPENSEARCH_PASSWORD, or neither',
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.IMAGE_MODERATION_PROVIDER !== 'rekognition') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['IMAGE_MODERATION_PROVIDER'],
+        message: 'Production needs IMAGE_MODERATION_PROVIDER=rekognition',
       });
     }
     if (env.NODE_ENV === 'production' && env.S3_SECRET_ACCESS_KEY?.includes('local_only')) {

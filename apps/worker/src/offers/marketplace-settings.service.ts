@@ -31,10 +31,33 @@ export function toOrderSettings(row: MarketplaceSettingsRow): OrderSettings {
 }
 
 /**
+ * The listing and alert timings of the settings row (Step 20; environment variables before:
+ * LISTING_ACTIVE_DAYS, SAVED_SEARCH_ALERT_WINDOW_MINUTES, PRICE_DROP_ALERT_MIN_INTERVAL_HOURS).
+ */
+export interface ListingAlertTimings {
+  /** Days a listing stays active after it is approved or renewed. */
+  readonly listingActiveDays: number;
+  /** At most one "new matches" alert per saved search per this many minutes. */
+  readonly savedSearchAlertWindowMinutes: number;
+  /** At most one price-drop alert per saved listing per this many hours. */
+  readonly priceDropAlertMinIntervalHours: number;
+}
+
+export function toListingAlertTimings(row: MarketplaceSettingsRow): ListingAlertTimings {
+  return {
+    listingActiveDays: row.listingActiveDays,
+    savedSearchAlertWindowMinutes: row.savedSearchAlertWindowMinutes,
+    priceDropAlertMinIntervalHours: row.priceDropAlertMinIntervalHours,
+  };
+}
+
+/**
  * The configurable marketplace numbers (`marketplace_settings`, brief §8.3/§8.4), read from the
  * database and kept for at most `SETTINGS_CACHE_MS`. The worker only needs them for the members'
  * views (`maxProposals`, allowed actions) and, from Step 17, for the order deadlines the worker sets
- * (`orders()`). Other deadlines are stored on the rows when they are made.
+ * (`orders()`), and from Step 20 for the listing and alert timings (`timings()`). Admins edit
+ * the row in the admin panel; a change reaches the worker within `SETTINGS_CACHE_MS`. Other
+ * deadlines are stored on the rows when they are made.
  */
 @Injectable()
 export class MarketplaceSettingsService {
@@ -50,6 +73,11 @@ export class MarketplaceSettingsService {
   /** The order numbers (Step 17). */
   async orders(now = Date.now()): Promise<OrderSettings> {
     return toOrderSettings(await this.row(now));
+  }
+
+  /** The listing and alert timings (Step 20). */
+  async timings(now = Date.now()): Promise<ListingAlertTimings> {
+    return toListingAlertTimings(await this.row(now));
   }
 
   private async row(now: number): Promise<MarketplaceSettingsRow> {

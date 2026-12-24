@@ -25,11 +25,12 @@ import type { Env } from '../src/config/env.js';
 import { ListingCache } from '../src/listings/listing-cache.js';
 import { EXPIRY_BATCH_SIZE, ListingExpiryService } from '../src/listings/listing-expiry.service.js';
 import {
-  ListingModerationService,
+  type ListingModerationService,
   STUCK_REVIEW_AFTER_MS,
 } from '../src/listings/listing-moderation.service.js';
 import { ListingViewsService } from '../src/listings/listing-views.service.js';
 import { ListingsRepository } from '../src/listings/listings.repository.js';
+import { createListingModeration } from './support/moderation-fixtures.js';
 import { openTestDatabase } from './support/test-database.js';
 import { testEnv } from './support/test-env.js';
 
@@ -48,15 +49,19 @@ const DAY_MS = 24 * 3600_000;
 beforeAll(async () => {
   database = await createTestDatabase({ migrate: true });
   db = openTestDatabase(database.url, 'bholtav-worker-listings-test');
-  env = testEnv({ DATABASE_URL: database.url, LISTING_ACTIVE_DAYS: '30' });
+  env = testEnv({ DATABASE_URL: database.url });
   redis = new Redis(env.REDIS_URL, { keyPrefix: env.REDIS_KEY_PREFIX });
   const repository = new ListingsRepository(db);
   const cache = new ListingCache(redis);
-  moderation = new ListingModerationService(repository, cache, env);
+  moderation = createListingModeration(db, redis, env).moderation;
   expiry = new ListingExpiryService(repository, cache);
   views = new ListingViewsService(redis, repository);
 
-  const [user] = await db.primary.insert(users).values({ phone: '+919800000201' }).returning();
+  // An established account: the Step 19 new-account burst check does not apply.
+  const [user] = await db.primary
+    .insert(users)
+    .values({ phone: '+919800000201', createdAt: new Date(Date.now() - 60 * DAY_MS) })
+    .returning();
   if (user === undefined) throw new Error('no user');
   sellerId = user.id;
   const [category] = await db.primary

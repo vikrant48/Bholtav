@@ -6,9 +6,18 @@ import type {
   PriceDropListing,
 } from './alerts.repository.js';
 import { PriceDropAlertsService } from './price-drop-alerts.service.js';
+import type { MarketplaceSettingsService } from '../offers/marketplace-settings.service.js';
 
 const LISTING_ID = '0193f5a2-7c1e-7d40-9a51-3b2c4d5e6f72';
-const env = { PRICE_DROP_ALERT_BATCH_SIZE: 2, PRICE_DROP_ALERT_MIN_INTERVAL_HOURS: 24 } as Env;
+const env = { PRICE_DROP_ALERT_BATCH_SIZE: 2 } as Env;
+const settings = {
+  timings: () =>
+    Promise.resolve({
+      listingActiveDays: 30,
+      savedSearchAlertWindowMinutes: 60,
+      priceDropAlertMinIntervalHours: 24,
+    }),
+} as unknown as MarketplaceSettingsService;
 const dropped = { previousPricePaise: 1_500_000, pricePaise: 1_200_000 };
 
 function listing(overrides: Partial<PriceDropListing> = {}): PriceDropListing {
@@ -42,6 +51,7 @@ function fakeRepository(
       env,
       repository as unknown as AlertsRepository,
       { notifySaved: vi.fn().mockResolvedValue(undefined) } as unknown as NotificationDispatcher,
+      settings,
     ),
   };
 }

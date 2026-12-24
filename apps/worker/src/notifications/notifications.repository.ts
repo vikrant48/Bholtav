@@ -20,6 +20,7 @@ import {
   offers,
   profiles,
   reservations,
+  sellerPayoutAccounts,
   sql,
   users,
 } from '@bholtav/db';
@@ -29,8 +30,16 @@ import {
   NOTIFICATION_RETENTION_DAYS,
   type NotificationContent,
   type NotificationSettings,
+  type PayoutAccountStatus,
 } from '@bholtav/validation';
 import { DATABASE } from '../database/database.module.js';
+
+/** A payout account as its seller notice needs it (Step 20). */
+export interface PayoutAccountNoticeContext {
+  readonly status: PayoutAccountStatus;
+  /** Field names Razorpay asks the seller to clarify (no values). */
+  readonly fields: readonly string[];
+}
 
 /** Who a push goes to: their settings and language, and whether the account can get pushes. */
 export interface PushRecipient {
@@ -85,7 +94,8 @@ export interface OfferEventContext {
   } | null;
   readonly reservation: {
     readonly status: 'active' | 'completed' | 'expired' | 'cancelled';
-    readonly cancelledBy: 'buyer' | 'seller' | null;
+    /** `moderation` (Step 19): a moderator removed the listing. */
+    readonly cancelledBy: 'buyer' | 'seller' | 'moderation' | null;
   } | null;
 }
 
@@ -151,6 +161,7 @@ export class NotificationsRepository {
               savedSearches: stored.pushSavedSearches,
               priceDrops: stored.pushPriceDrops,
               orders: stored.pushOrders,
+              listings: stored.pushListings,
             },
             quietHours: {
               enabled: stored.quietHoursEnabled,
@@ -363,5 +374,26 @@ export class NotificationsRepository {
         ),
       );
     return rows.filter((row) => row.buyerId !== exceptBuyerId);
+  }
+
+  // ── Payout accounts (Step 20) ─────────────────────────────────────────
+
+  /**
+   * The current status of a seller's payout account and the field names Razorpay asks about
+   * (never their values). Undefined when the account is gone (account deleted).
+   */
+  async payoutAccountNotice(userId: string): Promise<PayoutAccountNoticeContext | undefined> {
+    const [row] = await this.database.primary
+      .select({
+        status: sellerPayoutAccounts.status,
+        requirements: sellerPayoutAccounts.requirements,
+      })
+      .from(sellerPayoutAccounts)
+      .where(eq(sellerPayoutAccounts.userId, userId));
+    if (row === undefined) return undefined;
+    return {
+      status: row.status,
+      fields: (row.requirements ?? []).map((requirement) => requirement.field),
+    };
   }
 }

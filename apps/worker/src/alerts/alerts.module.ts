@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { MarketplaceSettingsModule } from '../offers/marketplace-settings.module.js';
 import { SearchModule } from '../search/search.module.js';
 import { AlertsProcessor } from './alerts.processor.js';
 import { AlertsRepository } from './alerts.repository.js';
@@ -14,7 +15,7 @@ import { SavedSearchMatchingService } from './saved-search-matching.service.js';
  * the NotificationDispatcher (Step 16).
  */
 @Module({
-  imports: [SearchModule, NotificationsModule],
+  imports: [SearchModule, NotificationsModule, MarketplaceSettingsModule],
   providers: [
     AlertsRepository,
     SavedSearchAlertScheduler,

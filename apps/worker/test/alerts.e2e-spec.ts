@@ -37,6 +37,7 @@ import { SavedSearchAlertsService } from '../src/alerts/saved-search-alerts.serv
 import { SavedSearchMatchingService } from '../src/alerts/saved-search-matching.service.js';
 import type { Env } from '../src/config/env.js';
 import type { NotificationDispatcher } from '../src/notifications/notification-dispatcher.service.js';
+import { MarketplaceSettingsService } from '../src/offers/marketplace-settings.service.js';
 import { QueueService } from '../src/queue/queue.service.js';
 import { SavedSearchIndexRepository } from '../src/search/saved-search-index.repository.js';
 import { SavedSearchIndexer } from '../src/search/saved-search-indexer.service.js';
@@ -87,6 +88,8 @@ beforeAll(async () => {
   const repository = new AlertsRepository(db);
   const scheduler = new SavedSearchAlertScheduler(queues);
   indexer = new SavedSearchIndexer(client, env, new SavedSearchIndexRepository(db));
+  // Step 20: the alert timings come from marketplace_settings (defaults: 60 min, 24 h).
+  const settings = new MarketplaceSettingsService(db);
   matching = new SavedSearchMatchingService(
     client,
     env,
@@ -94,13 +97,14 @@ beforeAll(async () => {
     repository,
     scheduler,
     new SavedSearchesIndexGuard(client, env, queues),
+    settings,
   );
   // Push is covered by notifications.e2e-spec.ts; here only the rows count.
   const dispatcher = {
     notifySaved: () => Promise.resolve(),
   } as unknown as NotificationDispatcher;
-  alerts = new SavedSearchAlertsService(env, repository, scheduler, dispatcher);
-  priceDrops = new PriceDropAlertsService(env, repository, dispatcher);
+  alerts = new SavedSearchAlertsService(settings, repository, scheduler, dispatcher);
+  priceDrops = new PriceDropAlertsService(env, repository, dispatcher, settings);
 
   sellerId = await user();
   buyerId = await user();

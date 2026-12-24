@@ -12,13 +12,16 @@ import {
   type StoredImageVariants,
   type Tx,
 } from '@bholtav/db';
-import type { MediaErrorCode } from '@bholtav/validation';
+import { type MediaErrorCode, phashToSigned } from '@bholtav/validation';
 import { DATABASE } from '../database/database.module.js';
+import type { ImageCheckResult } from '../moderation/image-checks.service.js';
 
 export interface ReadyImage {
   readonly width: number;
   readonly height: number;
   readonly variants: StoredImageVariants;
+  /** Listing photos (Step 19): perceptual hash and NSFW check. */
+  readonly checks?: ImageCheckResult;
 }
 
 /** The media rows as the worker changes them. Every change is conditional on the current status. */
@@ -36,6 +39,7 @@ export class MediaRepository {
    * or failed meanwhile, or done by an earlier run): the caller then removes what it wrote.
    */
   async markImageReady(id: string, image: ReadyImage): Promise<boolean> {
+    const { checks } = image;
     const updated = await this.database.primary
       .update(media)
       .set({
@@ -44,6 +48,16 @@ export class MediaRepository {
         height: image.height,
         variants: image.variants,
         processedAt: sql`now()`,
+        ...(checks === undefined
+          ? {}
+          : {
+              phash: checks.phash === null ? null : phashToSigned(checks.phash),
+              moderationStatus: checks.moderationStatus,
+              nsfwConfidence: checks.nsfwConfidence,
+              moderationLabels:
+                checks.moderationLabels === null ? null : [...checks.moderationLabels],
+              moderationCheckedAt: sql`now()`,
+            }),
       })
       .where(and(eq(media.id, id), eq(media.status, 'processing')))
       .returning({ id: media.id });

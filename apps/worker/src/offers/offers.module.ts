@@ -4,7 +4,7 @@ import { ListingCache } from '../listings/listing-cache.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { OrderLifecycleService } from '../orders/order-lifecycle.service.js';
 import { OrdersRepository } from '../orders/orders.repository.js';
-import { MarketplaceSettingsService } from './marketplace-settings.service.js';
+import { MarketplaceSettingsModule } from './marketplace-settings.module.js';
 import { OfferExpiryService } from './offer-expiry.service.js';
 import { OfferListingEventsService } from './offer-listing-events.service.js';
 import { OfferNotifier } from './offer-notifier.service.js';
@@ -18,10 +18,9 @@ import { OffersRepository } from './offers.repository.js';
  * go through the chat emitter (`chat:message`, `offer:updated`).
  */
 @Module({
-  imports: [ChatEmitterModule, NotificationsModule],
+  imports: [ChatEmitterModule, NotificationsModule, MarketplaceSettingsModule],
   providers: [
     OffersRepository,
-    MarketplaceSettingsService,
     OfferNotifier,
     OfferExpiryService,
     OfferListingEventsService,
@@ -33,7 +32,7 @@ import { OffersRepository } from './offers.repository.js';
   ],
   exports: [
     OffersRepository,
-    MarketplaceSettingsService,
+    MarketplaceSettingsModule,
     OfferNotifier,
     OrdersRepository,
     OrderLifecycleService,

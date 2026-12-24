@@ -70,7 +70,7 @@ export class MediaProcessor implements OnModuleInit, OnApplicationBootstrap {
         if (job.name !== MediaOutboxEvent.ImageUploaded) throw new Error(`Unknown job ${job.name}`);
         const mediaId = mediaIdOf(job);
         try {
-          return await this.images.process(mediaId);
+          return await this.images.process(mediaId, { finalAttempt: isLastAttempt(job) });
         } catch (error) {
           if (isLastAttempt(job)) await this.images.giveUp(mediaId);
           throw error;

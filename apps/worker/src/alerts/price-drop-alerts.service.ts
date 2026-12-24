@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
 import { NotificationDispatcher } from '../notifications/notification-dispatcher.service.js';
+import { MarketplaceSettingsService } from '../offers/marketplace-settings.service.js';
 import type { SavedCenterNotification } from '../notifications/notifications.repository.js';
 import { priceDropData, priceDropOf } from './alert-data.js';
 import { AlertsRepository } from './alerts.repository.js';
@@ -16,7 +17,8 @@ const ALERTABLE_STATUSES: ReadonlySet<string> = new Set(['active', 'reserved']);
  * Price-drop alerts on saved listings (Step 13). When a seller lowers the price, everyone who saved
  * the listing gets one in-app alert (`favorite.price_drop`) if the new price is below the price they
  * last knew (at save, or of their previous price-drop alert) and their previous price-drop alert for
- * it is at least PRICE_DROP_ALERT_MIN_INTERVAL_HOURS old.
+ * it is at least `priceDropAlertMinIntervalHours` old (marketplace_settings, admin-editable from
+ * Step 20).
  *
  * Favourites are handled in batches, one transaction each (alerts written and favourites updated
  * together). A retry is a no-op for the batches already done: their favourites now remember the
@@ -30,6 +32,7 @@ export class PriceDropAlertsService {
     @Inject(ENV) private readonly env: Env,
     private readonly repository: AlertsRepository,
     private readonly dispatcher: NotificationDispatcher,
+    private readonly settings: MarketplaceSettingsService,
   ) {}
 
   async handle(
@@ -45,6 +48,7 @@ export class PriceDropAlertsService {
       return { skipped: true, reason: `listing ${listing.status}` };
     }
 
+    const { priceDropAlertMinIntervalHours } = await this.settings.timings();
     let checked = 0;
     let alerted = 0;
     for (let afterUserId: string | null = null; ;) {
@@ -55,7 +59,7 @@ export class PriceDropAlertsService {
           pricePaise,
           afterUserId,
           limit: this.env.PRICE_DROP_ALERT_BATCH_SIZE,
-          minIntervalHours: this.env.PRICE_DROP_ALERT_MIN_INTERVAL_HOURS,
+          minIntervalHours: priceDropAlertMinIntervalHours,
         });
         const due = candidates.filter((candidate) => candidate.due);
         const alerts = due.map((candidate) => ({

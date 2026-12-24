@@ -13,6 +13,7 @@ import sharp from 'sharp';
 import type { Env } from '../src/config/env.js';
 import { MediaCleanupService } from '../src/media/media-cleanup.service.js';
 import { MediaImageService } from '../src/media/media-image.service.js';
+import { ImageChecksService } from '../src/moderation/image-checks.service.js';
 import { MediaStorageService } from '../src/media/media-storage.service.js';
 import { MediaVideoService } from '../src/media/media-video.service.js';
 import { MediaRepository } from '../src/media/media.repository.js';
@@ -61,7 +62,8 @@ beforeAll(async () => {
   });
   storage = new MediaStorageService(env);
   const repository = new MediaRepository(db);
-  images = new MediaImageService(repository, storage);
+  // No NSFW provider in tests: listing photos get a perceptual hash and `skipped`.
+  images = new MediaImageService(repository, storage, new ImageChecksService(null));
   cleanup = new MediaCleanupService(repository, storage, null);
   videos = new MediaVideoService(repository, mux);
   videoCleanup = new MediaCleanupService(repository, storage, mux);
@@ -137,7 +139,13 @@ describe('media processing', () => {
 
     await expect(images.process(id)).resolves.toBe('ready');
     const ready = await row(id);
-    expect(ready).toMatchObject({ status: 'ready', width: 2400, height: 1800 });
+    expect(ready).toMatchObject({
+      status: 'ready',
+      width: 2400,
+      height: 1800,
+      moderationStatus: 'skipped',
+    });
+    expect(ready?.phash).not.toBeNull();
     expect(ready?.variants?.large).toEqual({
       key: `images/${id}/large.webp`,
       width: 1600,

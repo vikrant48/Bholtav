@@ -11,8 +11,17 @@ import type { SearchRepository } from '../search/search.repository.js';
 import type { AlertsRepository, DueSavedSearchAlert } from './alerts.repository.js';
 import type { SavedSearchAlertScheduler } from './saved-search-alert-scheduler.js';
 import { SavedSearchMatchingService } from './saved-search-matching.service.js';
+import type { MarketplaceSettingsService } from '../offers/marketplace-settings.service.js';
 
-const env = { OPENSEARCH_INDEX_PREFIX: 'bholtav', SAVED_SEARCH_ALERT_WINDOW_MINUTES: 60 } as Env;
+const env = { OPENSEARCH_INDEX_PREFIX: 'bholtav' } as Env;
+const settings = {
+  timings: () =>
+    Promise.resolve({
+      listingActiveDays: 30,
+      savedSearchAlertWindowMinutes: 60,
+      priceDropAlertMinIntervalHours: 24,
+    }),
+} as unknown as MarketplaceSettingsService;
 
 function source(overrides: Partial<ListingIndexSource> = {}): ListingIndexSource {
   return {
@@ -73,6 +82,7 @@ function setup(
     repository as unknown as AlertsRepository,
     scheduler as unknown as SavedSearchAlertScheduler,
     guard as unknown as SavedSearchesIndexGuard,
+    settings,
   );
   return { client, repository, scheduler, guard, service };
 }

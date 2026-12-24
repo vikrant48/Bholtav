@@ -19,6 +19,11 @@ const ROW: MarketplaceSettingsRow = {
   handoverDays: 7,
   meetupConfirmHours: 72,
   meetupDays: 7,
+  reviewWindowDays: 14,
+  listingActiveDays: 30,
+  listingRenewWindowDays: 3,
+  savedSearchAlertWindowMinutes: 60,
+  priceDropAlertMinIntervalHours: 24,
   updatedAt: new Date('2026-12-23T00:00:00.000Z'),
 };
 
