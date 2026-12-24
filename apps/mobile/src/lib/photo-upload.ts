@@ -1,11 +1,19 @@
 import { type Client, type Media, MediaUploadError, uploadImage } from '@bholtav/api-client';
 import { createMediaUploadSchema } from '@bholtav/validation';
+import { File } from 'expo-file-system';
 import type { PickedPhoto } from '@/lib/photo-picker';
 
-/** The size of a local file (the picker does not always report it). */
-export async function sizeOf(uri: string): Promise<number> {
-  const response = await fetch(uri);
-  return (await response.blob()).size;
+/**
+ * The size of a local file in bytes (the picker does not always report it). Read from the file
+ * system: `fetch(uri).blob().size` is wrong on Android (a few bytes), and the storage then refuses
+ * the upload because it is bigger than the declared size.
+ *
+ * @throws MediaUploadError when the file cannot be read.
+ */
+export function sizeOf(uri: string): Promise<number> {
+  const size = new File(uri).size;
+  if (size <= 0) return Promise.reject(new MediaUploadError('media.upload_missing'));
+  return Promise.resolve(size);
 }
 
 /**
