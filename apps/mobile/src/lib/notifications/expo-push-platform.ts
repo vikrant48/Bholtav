@@ -1,4 +1,5 @@
 import { PUSH_CHANNELS, type PushChannel } from '@bholtav/validation';
+import { isRunningInExpoGo } from 'expo';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -58,6 +59,12 @@ async function dismissOlderOfSameConversation(
 
 let warnedNoProjectId = false;
 
+/**
+ * Expo Go on Android has no remote push since SDK 53: its push-token functions throw. The app then
+ * runs without push (the Alerts list still works); development and store builds have push.
+ */
+const PUSH_UNAVAILABLE = Platform.OS === 'android' && isRunningInExpoGo();
+
 /** The production push platform: expo-notifications (FCM on Android, APNs on iOS, via Expo). */
 export const expoPushPlatform: PushPlatform = {
   getPermission: async () => toPermission(await Notifications.getPermissionsAsync()),
@@ -70,8 +77,8 @@ export const expoPushPlatform: PushPlatform = {
     ),
 
   getToken: async () => {
-    // Simulators cannot receive pushes.
-    if (!Device.isDevice) return null;
+    // Simulators cannot receive pushes; Expo Go on Android has no push at all.
+    if (!Device.isDevice || PUSH_UNAVAILABLE) return null;
     const projectId = easProjectId();
     if (projectId === null) {
       // TODO(Step 24): set the EAS project ID (app config `extra.eas.projectId`) for store builds.
@@ -88,6 +95,9 @@ export const expoPushPlatform: PushPlatform = {
   },
 
   onTokenChange: (listener) => {
+    if (PUSH_UNAVAILABLE) {
+      return () => undefined;
+    }
     const subscription = Notifications.addPushTokenListener(() => {
       listener();
     });
