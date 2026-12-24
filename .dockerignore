@@ -1,0 +1,59 @@
+# Files never sent to a deploy image (staging and master deploy the same code as dev; these
+# keep tests, local tooling and docs out of what runs on the servers). Images are built from the
+# repository root. Builds already skip these files (see each tsconfig.build.json).
+
+# Version control, CI and editor settings
+.git
+.github
+.husky
+.vscode
+.idea
+.editorconfig
+.gitattributes
+.gitignore
+.lintstagedrc.mjs
+.prettierignore
+prettier.config.mjs
+eslint.config.js
+**/eslint.config.*
+
+# Dependencies and build output: installed and built inside the image
+**/node_modules
+**/.turbo
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.expo
+**/expo-env.d.ts
+
+# Secrets and local settings: servers get them from the environment / AWS Secrets Manager
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+
+# Tests, test helpers and test configuration
+**/test
+**/test-utils
+**/__tests__
+**/e2e
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.e2e-spec.ts
+**/vitest.config.*
+**/jest.config.*
+**/jest.setup.*
+packages/api-client/src/testing
+
+# Docs and agent instructions
+docs
+**/*.md
+
+# Local development only
+docker-compose.yml
+infra/docker
+scripts/setup-env.mjs
+scripts/check-generated.mjs
+apps/web/public/maplibre-gl-worker.mjs

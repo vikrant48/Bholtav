@@ -553,7 +553,16 @@ variables – those are bundled into the apps.
 - ESLint (type-aware) + Prettier. A Git pre-commit hook (Husky + lint-staged) formats and lints the
   files you commit.
 - CI (GitHub Actions, `.github/workflows/ci.yml`) runs format check, lint, typecheck, tests and build
-  on every push to `main` or `dev` and every pull request.
+  on every push to `dev`, `staging` or `master` and every pull request.
+
+## Branches and releases
+
+- `dev` – day-to-day work. `staging` – what runs on the staging servers. `master` – production.
+- All three hold the same code. A release moves forward only: merge `dev` into `staging`, test it
+  there, then merge `staging` into `master`. Never commit to `staging` or `master` directly.
+- Tests, test helpers, docs and local tools stay in the repository (CI runs the tests before every
+  deploy) but never reach a server: deploy images are built with `.dockerignore`, which leaves them
+  out.
 
 ## Troubleshooting
 

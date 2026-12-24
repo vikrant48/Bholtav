@@ -197,7 +197,11 @@ the decision applies.
 
 ### 8.6 Local setup
 
-- Git: initialise the repository (git init). Default branch: main.
+- Git: initialise the repository (git init). Branches (user decision, 2026-12-24): `dev`
+  (development) → `staging` (staging servers) → `master` (production). All three hold the same
+  code and a release only moves forward by merging (dev → staging → master). Tests, test helpers,
+  docs and local tools stay in the repository so CI can check every branch, and `.dockerignore`
+  keeps them out of the deploy images.
   GitHub remote: https://github.com/vikrant48/Bholtav.git
 - Docker Desktop is installed on the dev machine and is used for local services
   (PostgreSQL + PostGIS, Redis, OpenSearch, MinIO).
