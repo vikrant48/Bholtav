@@ -85,25 +85,27 @@ export function VideoStep({
 
   const pickButtons = (replace: boolean) =>
     readOnly ? null : (
-      <View className="gap-2">
-        <Button
-          label={replace ? t('sell.video.replace') : t('sell.video.record')}
-          variant={replace ? 'secondary' : 'primary'}
-          loading={picking}
-          onPress={() => {
-            void pick(replace ? () => device.pickVideo() : () => device.recordVideo());
-          }}
-        />
-        {replace ? null : (
+      <View className="flex-row gap-2">
+        <View className="flex-1">
           <Button
             label={t('sell.video.pick')}
-            variant="secondary"
-            disabled={picking}
+            variant={replace ? 'secondary' : 'primary'}
+            loading={picking}
             onPress={() => {
               void pick(() => device.pickVideo());
             }}
           />
-        )}
+        </View>
+        <View className="flex-1">
+          <Button
+            label={t('sell.video.record')}
+            variant="secondary"
+            disabled={picking}
+            onPress={() => {
+              void pick(() => device.recordVideo());
+            }}
+          />
+        </View>
       </View>
     );
 

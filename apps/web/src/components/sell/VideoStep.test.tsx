@@ -40,7 +40,7 @@ function renderStep(duration: number | null, upload: Uploader<VideoMeta>, readOn
 }
 
 function pick(file: File) {
-  fireEvent.change(screen.getByLabelText('Choose video'), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText('Gallery'), { target: { files: [file] } });
 }
 
 const VIDEO = new File([new Uint8Array(2048)], 'clip.mp4', { type: 'video/mp4' });
@@ -124,7 +124,7 @@ describe('VideoStep', () => {
 
   it('has no pickers when read-only', () => {
     renderStep(8, vi.fn<Uploader<VideoMeta>>(), true);
-    expect(screen.queryByLabelText('Choose video')).toBeNull();
-    expect(screen.queryByLabelText('Record video')).toBeNull();
+    expect(screen.queryByLabelText('Gallery')).toBeNull();
+    expect(screen.queryByLabelText('Camera')).toBeNull();
   });
 });

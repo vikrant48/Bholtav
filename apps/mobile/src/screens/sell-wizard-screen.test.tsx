@@ -192,7 +192,7 @@ describe('SellWizardScreen', () => {
       }),
     });
     const { api } = await renderWizard({ listing: draftListing(), step: 'photos', device });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Choose from gallery' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Gallery' }));
 
     expect(await screen.findAllByText('Uploaded')).toHaveLength(3);
     await waitFor(() => {
@@ -218,7 +218,7 @@ describe('SellWizardScreen', () => {
       }),
     });
     await renderWizard({ listing: draftListing(), step: 'photos', device });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Choose from gallery' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Gallery' }));
     expect(await screen.findByText(/Upload failed: This file is too large\./)).toBeTruthy();
     // Not retriable (the file itself is refused): no Retry, only Remove.
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
