@@ -6,7 +6,8 @@ import { GoogleSignInButton } from '@/components/google-sign-in-button';
 import { Heading } from '@/components/heading';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
-import type { ShownApiError } from '@/lib/api-error';
+import { errorMessage, type ShownApiError } from '@/lib/api-error';
+import { useAuth } from '@/lib/auth/auth-context';
 import type { GoogleAuthConfig } from '@/lib/google-config';
 import { useI18n } from '@/lib/i18n/i18n-context';
 
@@ -19,7 +20,8 @@ export interface LoginScreenProps {
 
 /** Sign-in options: phone first (most prominent), then Google, Apple and email. */
 export function LoginScreen({ google, onPhone, onEmail }: LoginScreenProps) {
-  const { t } = useI18n();
+  const { t, known, translateCode, language } = useI18n();
+  const { restriction } = useAuth();
   const appleAvailable = useAppleSignInAvailable();
   const [error, setError] = useState<ShownApiError | null>(null);
   const onProviderError = useCallback((next: ShownApiError) => {
@@ -30,6 +32,20 @@ export function LoginScreen({ google, onPhone, onEmail }: LoginScreenProps) {
     <Screen>
       <View className="flex-1 justify-center gap-8">
         <Heading title={t('auth.login.title')} subtitle={t('auth.login.subtitle')} />
+        {restriction === null || error !== null ? null : (
+          // The session ended because the account is suspended or banned (Step 20).
+          <Notice
+            message={errorMessage(
+              {
+                key: restriction.code,
+                ...(restriction.until === null ? {} : { until: restriction.until }),
+              },
+              known,
+              translateCode,
+              language,
+            )}
+          />
+        )}
         {error === null ? null : <Notice message={error.message} />}
         <View className="gap-3">
           <Button label={t('auth.login.phone')} onPress={onPhone} />

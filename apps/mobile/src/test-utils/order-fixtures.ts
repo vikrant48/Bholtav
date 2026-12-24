@@ -1,5 +1,10 @@
 // Test helpers only: purchase options, orders and payout accounts.
-import type { Order, PayoutAccount, PurchaseOptions } from '@bholtav/validation';
+import {
+  NO_ORDER_REVIEW,
+  type Order,
+  type PayoutAccount,
+  type PurchaseOptions,
+} from '@bholtav/validation';
 import { PUBLIC_LISTING_ID, SELLER_ID } from './buy-fixtures';
 import { conversation } from './chat-fixtures';
 import { uuid } from './sell-fixtures';
@@ -62,6 +67,7 @@ export function order(overrides: Partial<Order> = {}): Order {
     updatedAt: '2026-12-20T09:00:00.000Z',
     allowedActions: ['dispute'],
     openTicket: null,
+    review: { ...NO_ORDER_REVIEW },
     ...overrides,
   };
 }

@@ -48,4 +48,6 @@ export const appHi: Readonly<Record<AppOnlyMessageKey, string>> = {
   'myListings.card.offers_open': 'चैट में ऑफ़र देखें',
   'settings.notifications.quiet_hours.use_phone_timezone':
     'इस फ़ोन का टाइम ज़ोन इस्तेमाल करें ({{zone}})',
+  'order.confirm.mark_handed_over_body_short':
+    'यह तभी करें जब खरीदार को सामान मिल गया हो। अगर खरीदार कोई समस्या नहीं बताता, तो पैसा बाद में आपको भेज दिया जाता है।',
 };

@@ -58,6 +58,12 @@ export function videoMedia(overrides: Partial<Media> = {}): Media {
   };
 }
 
+/**
+ * No moderation state. The generated client drops `null` from nullable enums
+ * (`ListingModeration.state`), so the API's real value needs a cast here.
+ */
+const NO_MODERATION = { state: null, reason: null } as unknown as MyListing['moderation'];
+
 /** A draft with only its category chosen. */
 export function draftListing(overrides: Partial<MyListing> = {}): MyListing {
   return {
@@ -80,6 +86,7 @@ export function draftListing(overrides: Partial<MyListing> = {}): MyListing {
     video: null,
     viewCount: 0,
     rejectionReason: null,
+    moderation: NO_MODERATION,
     submittedAt: null,
     publishedAt: null,
     expiresAt: null,
@@ -177,6 +184,7 @@ export function listingSummary(overrides: Partial<MyListingSummary> = {}): MyLis
     coverPhotoUrl: null,
     viewCount: 0,
     rejectionReason: null,
+    moderation: NO_MODERATION,
     publishedAt: null,
     expiresAt: null,
     createdAt: '2026-12-20T09:00:00.000Z',

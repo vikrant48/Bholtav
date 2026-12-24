@@ -115,7 +115,7 @@ describe('ProductScreen', () => {
     expect(screen.getByText(/The exact place is never shown/)).toBeTruthy();
     expect(screen.getByTestId('approx-area-map')).toBeTruthy();
     expect(screen.getByText('Ravi')).toBeTruthy();
-    expect(screen.getByText(/Verified phone/)).toBeTruthy();
+    expect(screen.getByText(/Phone verified/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Video of the item' })).toBeTruthy();
 
     const bengaluru = findCity('bengaluru');
@@ -123,15 +123,50 @@ describe('ProductScreen', () => {
     expect(queries[0]?.get('lng')).toBe(String(bengaluru?.lng));
   });
 
-  it('shows "coming soon" for actions that arrive in later steps', async () => {
-    await renderProduct({});
+  it('reports the listing: a reason is required, then the report is sent', async () => {
+    const { api } = await renderProduct({
+      routes: {
+        'POST /v1/reports': () =>
+          Response.json({ id: '01930000-0000-7000-8000-0000000000aa' }, { status: 201 }),
+      },
+    });
     await fireEvent.press(await screen.findByRole('button', { name: 'Report' }));
+    const sheet = within(screen.getByTestId('report-sheet'));
+    expect(sheet.getByText('Report this item')).toBeTruthy();
+    // A user-only reason is not offered for a listing.
+    expect(sheet.queryByRole('radio', { name: 'Fake profile' })).toBeNull();
+
+    await fireEvent.press(sheet.getByTestId('report-submit'));
+    expect(sheet.getByText('Choose a reason.')).toBeTruthy();
+    expect(api.calls('POST /v1/reports')).toHaveLength(0);
+
+    await fireEvent.press(sheet.getByRole('radio', { name: 'Scam or fraud' }));
+    await fireEvent.changeText(sheet.getByTestId('report-details'), 'Asks for advance payment');
+    await fireEvent.press(sheet.getByTestId('report-submit'));
+
+    expect(await screen.findByText('Thanks for your report')).toBeTruthy();
+    expect(api.calls('POST /v1/reports').map((call) => call.body)).toEqual([
+      {
+        targetType: 'listing',
+        listingId: PUBLIC_LISTING_ID,
+        reason: 'scam',
+        description: 'Asks for advance payment',
+      },
+    ]);
+  });
+
+  it('shows "already reported" as a note, not an error', async () => {
+    await renderProduct({
+      routes: { 'POST /v1/reports': () => apiError(409, 'report.already_reported') },
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Report' }));
+    const sheet = within(screen.getByTestId('report-sheet'));
+    await fireEvent.press(sheet.getByRole('radio', { name: 'Already sold' }));
+    await fireEvent.press(sheet.getByTestId('report-submit'));
     expect(
-      screen.getByText('Coming soon. This will be available in an upcoming update.'),
+      await screen.findByText('You have already reported this. Our team is looking at it.'),
     ).toBeTruthy();
-    for (const name of ['Make an offer', 'Chat', 'Buy now']) {
-      expect(screen.getByRole('button', { name })).toBeEnabled();
-    }
+    expect(screen.getByTestId('report-done')).toBeTruthy();
   });
 
   describe('Buy now', () => {

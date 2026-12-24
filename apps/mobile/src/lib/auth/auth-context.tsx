@@ -1,4 +1,5 @@
 import {
+  type AccountRestriction,
   type AuthSession,
   type AuthUser,
   authDeleteAccount,
@@ -30,6 +31,11 @@ export type DeleteAccountResult =
 export interface Auth {
   status: AuthStatus;
   user: AuthUser | null;
+  /**
+   * Set when the API ended the session (or refused to resume it) because the account is suspended
+   * or banned (Step 20); the sign-in screen explains it. Cleared by the next sign-in.
+   */
+  restriction: AccountRestriction | null;
   /** Call with the session returned by any sign-in request. */
   completeSignIn: (session: AuthSession) => Promise<void>;
   /** After `offline`: tries to resume the stored session again. */
@@ -61,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>(() => (manager.session === null ? 'loading' : 'ready'));
   const [user, setUser] = useState<AuthUser | null>(() => manager.session?.user ?? null);
+  const [restriction, setRestriction] = useState<AccountRestriction | null>(null);
 
   // Follow the session: sign-ins, refreshes, and the end of a session (refresh token rejected or
   // reused elsewhere, sign-out) all arrive here.
@@ -73,6 +80,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [manager, queryClient],
   );
 
+  // A refresh refused because the account was suspended or banned: the session is already
+  // cleared (the subscription above signs the app out); remember why for the sign-in screen.
+  useEffect(
+    () =>
+      manager.onAccountRestricted((next) => {
+        setRestriction(next);
+      }),
+    [manager],
+  );
+
   // Resume the previous session at start-up (and on retry after `offline`).
   useEffect(() => {
     if (phase !== 'loading') return;
@@ -82,6 +99,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (result.status === 'offline') {
         setPhase('offline');
         return;
+      }
+      if (result.status === 'signed-out' && result.restriction !== undefined) {
+        setRestriction(result.restriction);
       }
       // A sign-in that finished meanwhile wins over a "signed-out" restore.
       setUser(
@@ -100,6 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const completeSignIn = useCallback(
     async (session: AuthSession) => {
+      setRestriction(null);
       await manager.setSession(session);
       setPhase('ready');
     },
@@ -141,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       user,
+      restriction,
       completeSignIn,
       retry,
       markProfileComplete,
@@ -151,6 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       status,
       user,
+      restriction,
       completeSignIn,
       retry,
       markProfileComplete,

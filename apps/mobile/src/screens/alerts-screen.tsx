@@ -52,8 +52,10 @@ function AlertRow({ notification, onPress }: { notification: Notification; onPre
 
 /**
  * Alerts (the notification center): new items for saved searches, price drops on saved items,
- * offer updates and order updates (Step 17), newest first. Tapping one marks it read and opens
- * the saved search, the item, the chat with the offer or the order. The same alerts also arrive as push
+ * offer updates, order updates (Step 17) and review requests / reviews received (Step 18), newest
+ * first. Tapping one marks it read and opens the saved search, the item, the chat with the offer
+ * or the order; a rejected or removed listing (Step 19) opens My listings; a payout account notice
+ * (Step 20) opens Secure Pay setup. The same alerts also arrive as push
  * notifications (Step 16, per the user's settings); chat messages are push only and never listed
  * here. The unread count updates live through the realtime connection.
  */
@@ -62,13 +64,19 @@ export function AlertsScreen({
   onOpenListing,
   onOpenChat,
   onOpenOrder,
+  onOpenMyListings,
+  onOpenPayout,
   onBack,
 }: {
   onOpenSearch: (params: Record<string, string>) => void;
   onOpenListing: (listing: { id: string; title: string }) => void;
   onOpenChat: (conversationId: string) => void;
-  /** Opens an order (order updates). */
+  /** Opens an order (order updates and reviews). */
   onOpenOrder: (orderId: string) => void;
+  /** Opens My listings (a listing was rejected or removed by moderation). */
+  onOpenMyListings: () => void;
+  /** Opens Secure Pay setup (payout account activated or needs clarification, Step 20). */
+  onOpenPayout: () => void;
   onBack?: () => void;
 }) {
   const { t, translateCode } = useI18n();
@@ -96,6 +104,14 @@ export function AlertsScreen({
     }
     if (target.kind === 'order') {
       onOpenOrder(target.orderId);
+      return;
+    }
+    if (target.kind === 'my-listings') {
+      onOpenMyListings();
+      return;
+    }
+    if (target.kind === 'payout') {
+      onOpenPayout();
       return;
     }
     const search = savedSearches.data?.items.find((item) => item.id === target.savedSearchId);

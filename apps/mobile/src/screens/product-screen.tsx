@@ -14,10 +14,11 @@ import { ListingVideo } from '@/components/buy/listing-video';
 import { PhotoGallery } from '@/components/buy/photo-gallery';
 import { SellerCard } from '@/components/buy/seller-card';
 import { CenteredMessage } from '@/components/centered-message';
+import { ReportSheet } from '@/components/moderation/report-sheet';
 import { Notice } from '@/components/notice';
 import { RangeSheet } from '@/components/offers/range-sheet';
 import { type OpenOrder, usePurchaseFlow } from '@/components/orders/purchase-flow';
-import { ApiRequestError, useApiErrorReader } from '@/lib/api-error';
+import { ApiRequestError, limitMessage, useApiErrorReader } from '@/lib/api-error';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useBuyerLocation } from '@/lib/buy/buyer-location';
 import { distanceText, formatNumber, relativeTime } from '@/lib/buy/format';
@@ -44,7 +45,7 @@ import { useFavoriteStatus, useRecordView, useToggleFavorite } from '@/lib/saved
 import { formatPrice, localized } from '@/lib/sell/format';
 import { useCategoryDetail } from '@/lib/sell/queries';
 
-/** How long the "coming soon" notice stays. */
+/** How long a notice under the product stays. */
 const NOTICE_MS = 4000;
 
 const ACTION_LABEL = {
@@ -240,7 +241,13 @@ function useOfferBarState(state: ListingOfferState | undefined): OfferBarState {
   };
 }
 
-function ProductDetails({ listing }: { listing: PublicListing }) {
+function ProductDetails({
+  listing,
+  onOpenProfile,
+}: {
+  listing: PublicListing;
+  onOpenProfile?: ((userId: string) => void) | undefined;
+}) {
   const { t, language } = useI18n();
   const category = useCategoryDetail(listing.categoryId);
   const specText = useSpecText();
@@ -321,7 +328,10 @@ function ProductDetails({ listing }: { listing: PublicListing }) {
 
       <View className="gap-2">
         <SectionTitle title={t('product.seller')} />
-        <SellerCard seller={listing.seller} />
+        <SellerCard
+          seller={listing.seller}
+          {...(onOpenProfile === undefined ? {} : { onOpenProfile })}
+        />
       </View>
 
       <Notice tone="info" message={t('product.safety')} />
@@ -335,7 +345,7 @@ function ProductDetails({ listing }: { listing: PublicListing }) {
  * price range checked with the bargaining rules) and then the chat, or "View offer" opens the chat
  * of the open negotiation; the cooldown and limits are explained. Buy now (or "Complete purchase"
  * for the reserved buyer) opens the method sheet: meet in person or Secure Pay (Step 17). Chat,
- * Save and Share work; Report arrives in a later step ("coming soon"). Opening the page records a
+ * Save and Share work; Report opens the report sheet (reason + details, Step 19). Opening the page records a
  * view in the signed-in buyer's "Recently viewed".
  */
 export function ProductScreen({
@@ -346,6 +356,7 @@ export function ProductScreen({
   onSignIn,
   onOpenChat,
   onOpenOrder,
+  onOpenProfile,
   newKey,
 }: {
   /** The route segment: `<slug>-<id>` or a bare listing ID. */
@@ -361,10 +372,12 @@ export function ProductScreen({
   onOpenChat: (conversationId: string) => void;
   /** Opens an order (after Buy now, or the viewer's open order on this listing). */
   onOpenOrder: OpenOrder;
+  /** Opens the seller's public profile (from the seller card). */
+  onOpenProfile?: (userId: string) => void;
   /** A new unique key (UUID) per offer or order: its `Idempotency-Key`. */
   newKey: () => string;
 }) {
-  const { t, language, translateCode } = useI18n();
+  const { t, language, translateCode, known } = useI18n();
   const readError = useApiErrorReader();
   const { status, user } = useAuth();
   const { location } = useBuyerLocation();
@@ -377,6 +390,7 @@ export function ProductScreen({
   const [notice, setNotice] = useState<string | null>(null);
   const [offerSheet, setOfferSheet] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
   const viewerId = user?.id ?? null;
   const takesOffers =
     listing.data !== undefined &&
@@ -470,11 +484,15 @@ export function ProductScreen({
       return;
     }
     if (!state.canStart) {
-      const reason = translateCode(state.reason ?? 'offer.not_allowed');
+      const code = state.reason ?? 'offer.not_allowed';
+      const reason = translateCode(code);
+      // New-account limits (Step 19) have their own text with the time; others add "Try again …".
       showNotice(
         state.retryAt === null
           ? reason
-          : `${reason} ${t('offer.retry_at', { time: deadlineText(state.retryAt, language) })}`,
+          : known(`${code}.retry`)
+            ? limitMessage(code, state.retryAt, known, translateCode, language)
+            : `${reason} ${t('offer.retry_at', { time: deadlineText(state.retryAt, language) })}`,
       );
       return;
     }
@@ -549,8 +567,9 @@ export function ProductScreen({
       if (reason !== null) showNotice(reason);
       return;
     }
-    // TODO(Step 19): report the listing (reasons, abuse handling).
-    showNotice(t('product.action.coming_soon'));
+    // Report: the reason sheet (Step 19); moderators review it.
+    setNotice(null);
+    setReporting(true);
   };
 
   return (
@@ -563,7 +582,7 @@ export function ProductScreen({
       </View>
       <ScrollView contentContainerClassName="pb-6" testID="product-scroll">
         <PhotoGallery photos={data.photos} title={data.title} />
-        <ProductDetails listing={data} />
+        <ProductDetails listing={data} onOpenProfile={onOpenProfile} />
       </ScrollView>
       {notice === null ? null : (
         <View className="px-4 pb-2">
@@ -607,6 +626,14 @@ export function ProductScreen({
         />
       ) : null}
       {purchase.sheet}
+      {reporting ? (
+        <ReportSheet
+          target={{ targetType: 'listing', listingId: data.id }}
+          onClose={() => {
+            setReporting(false);
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

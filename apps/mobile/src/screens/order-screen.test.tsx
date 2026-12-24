@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import type { CheckoutSession, Order } from '@bholtav/validation';
+import type { CheckoutSession, Order, Review } from '@bholtav/validation';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 import type { OpenPayPage } from '@/lib/orders/pay';
 import { fakeApi, type FakeRoute, testSession } from '@/test-utils/fake-api';
 import { ORDER_ID, order } from '@/test-utils/order-fixtures';
+import { uuid } from '@/test-utils/sell-fixtures';
 import { createTestServices, renderApp } from '@/test-utils/render-app';
 import { OrderScreen } from './order-screen';
 
@@ -129,5 +130,97 @@ describe('OrderScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Send to support' }));
     expect(api.calls(`POST /v1/orders/${ORDER_ID}/dispute`)).toHaveLength(0);
     expect(screen.getByTestId('ticket-sheet')).toBeTruthy();
+  });
+
+  describe('reviews (double-blind)', () => {
+    const DEADLINE = '2099-01-01T00:00:00.000Z';
+    const completed = order({
+      method: 'meet_in_person',
+      status: 'completed',
+      completedAt: '2026-12-20T10:00:00.000Z',
+      allowedActions: ['review'],
+      review: {
+        canReview: true,
+        deadline: DEADLINE,
+        mine: null,
+        theirs: null,
+        waitingForOther: false,
+      },
+    });
+    const mine: Review = {
+      id: uuid(1800),
+      rating: 4,
+      comment: 'Smooth deal, phone as described.',
+      reviewerRole: 'buyer',
+      reviewer: { id: uuid(1801), displayName: 'Asha', avatarUrl: null },
+      createdAt: '2026-12-21T10:00:00.000Z',
+    };
+    const reviewed = order({
+      ...completed,
+      allowedActions: [],
+      review: { canReview: false, deadline: DEADLINE, mine, theirs: null, waitingForOther: true },
+    });
+
+    it('checks the review, sends it once and keeps it hidden until both rate', async () => {
+      const { api } = await renderOrder({
+        orders: [completed, reviewed],
+        routes: {
+          [`POST /v1/orders/${ORDER_ID}/review`]: () => Response.json(mine, { status: 201 }),
+        },
+      });
+      expect(await screen.findByText('Rate your deal with Ravi')).toBeTruthy();
+      expect(screen.getByText(/Your review stays hidden until Ravi also rates/)).toBeTruthy();
+
+      // No star chosen yet.
+      await fireEvent.press(screen.getByRole('button', { name: 'Send review' }));
+      expect(screen.getByText('Choose 1 to 5 stars.')).toBeTruthy();
+
+      // Comments are public: contact details are refused before sending.
+      await fireEvent.press(screen.getByTestId('review-star-4'));
+      await fireEvent.changeText(screen.getByTestId('review-comment'), 'Call me on 9876543210');
+      await fireEvent.press(screen.getByRole('button', { name: 'Send review' }));
+      expect(
+        screen.getByText(
+          'Reviews are public. Please remove phone numbers, UPI IDs and email addresses.',
+        ),
+      ).toBeTruthy();
+      expect(api.calls(`POST /v1/orders/${ORDER_ID}/review`)).toHaveLength(0);
+
+      await fireEvent.changeText(screen.getByTestId('review-comment'), `  ${mine.comment ?? ''} `);
+      await fireEvent.press(screen.getByRole('button', { name: 'Send review' }));
+      await waitFor(() => {
+        expect(api.calls(`POST /v1/orders/${ORDER_ID}/review`)).toHaveLength(1);
+      });
+      expect(api.calls(`POST /v1/orders/${ORDER_ID}/review`)[0]?.body).toEqual({
+        rating: 4,
+        comment: mine.comment,
+      });
+      expect(await screen.findByText('Your review')).toBeTruthy();
+      expect(screen.getByText(/stays hidden until Ravi also rates, or until/)).toBeTruthy();
+      expect(screen.queryByTestId('review-form')).toBeNull();
+    });
+
+    it("shows the other side's review once it is visible", async () => {
+      const theirs: Review = {
+        ...mine,
+        id: uuid(1802),
+        rating: 5,
+        comment: 'Great buyer, on time.',
+        reviewerRole: 'seller',
+        reviewer: { id: uuid(900), displayName: 'Ravi', avatarUrl: null },
+      };
+      await renderOrder({
+        orders: [
+          order({
+            ...reviewed,
+            review: { canReview: false, deadline: DEADLINE, mine, theirs, waitingForOther: false },
+          }),
+        ],
+      });
+      expect(await screen.findByText('Review from Ravi')).toBeTruthy();
+      expect(screen.getByText('Great buyer, on time.')).toBeTruthy();
+      expect(screen.getByLabelText('Rated 5 out of 5')).toBeTruthy();
+      expect(screen.queryByText(/stays hidden/)).toBeNull();
+    });
   });
 });

@@ -1,8 +1,10 @@
 import type { MyListingSummary } from '@bholtav/api-client';
 import { Image, Pressable, Text, View } from 'react-native';
 import { useI18n } from '@/lib/i18n/i18n-context';
+import { moderationNotice } from '@/lib/moderation/format';
 import { useNow } from '@/lib/offers/use-now';
 import { canRenew, formatDate, formatPrice } from '@/lib/sell/format';
+import { useClientSettings } from '@/lib/settings/queries';
 
 export type ListingAction = 'view' | 'open' | 'mark_sold' | 'renew' | 'relist' | 'delete';
 
@@ -14,6 +16,7 @@ export function listingActions(
   listing: Pick<MyListingSummary, 'status' | 'expiresAt'>,
   now: number = Date.now(),
   relistable = false,
+  renewWindowDays?: number,
 ): ListingAction[] {
   const actions: ListingAction[] = [];
   const { status } = listing;
@@ -24,7 +27,7 @@ export function listingActions(
   }
   // A reserved listing can be marked sold too (the deal was completed in person).
   if (status === 'active' || status === 'reserved') actions.push('mark_sold');
-  if (canRenew(status, listing.expiresAt, now)) actions.push('renew');
+  if (canRenew(status, listing.expiresAt, now, renewWindowDays)) actions.push('renew');
   if (status === 'sold' && relistable) actions.push('relist');
   if (status !== 'reserved' && status !== 'archived') actions.push('delete');
   return actions;
@@ -64,7 +67,10 @@ function ActionButton({
   );
 }
 
-/** One row of "My listings": cover, title, price, status, views, dates and the actions. */
+/**
+ * One row of "My listings": cover, title, price, status, views, dates, the moderation notice
+ * (under review, or rejected / removed with the reason and what to change) and the actions.
+ */
 export function ListingCard({
   listing,
   onAction,
@@ -86,9 +92,11 @@ export function ListingCard({
   /** Sold, and the buyer was refunded: the listing can be put on sale again. */
   relistable?: boolean;
 }) {
-  const { t, translateCode, language } = useI18n();
-  // The time the card was shown: enough for "renew" (offered with 3 days or less left).
+  const { t, translateCode, known, language } = useI18n();
+  const moderation = moderationNotice(listing.moderation, { t, translateCode, known });
+  // The time the card was shown: enough for "renew" (offered near the end of the listing's time).
   const now = useNow(false);
+  const renewWindowDays = useClientSettings().data?.listingRenewWindowDays;
   const title = listing.title ?? t('myListings.card.untitled');
   const dates: string[] = [];
   if (listing.status === 'expired' && listing.expiresAt !== null) {
@@ -163,18 +171,29 @@ export function ListingCard({
           </Text>
         </View>
       </View>
-      {listing.status === 'rejected' && listing.rejectionReason !== null ? (
-        <Text className="text-sm text-danger dark:text-danger-dark">
-          {t('myListings.card.rejected_reason', {
-            reason: translateCode(listing.rejectionReason),
-          })}
-        </Text>
-      ) : null}
+      {moderation === null ? null : (
+        <View testID={`listing-moderation-${listing.id}`} className="gap-1">
+          <Text
+            className={`text-sm font-semibold ${
+              moderation.tone === 'error'
+                ? 'text-danger dark:text-danger-dark'
+                : 'text-text dark:text-text-dark'
+            }`}
+          >
+            {moderation.title}
+          </Text>
+          {moderation.body === null ? null : (
+            <Text className="text-sm text-text-muted dark:text-text-muted-dark">
+              {moderation.body}
+            </Text>
+          )}
+        </View>
+      )}
       {listing.status === 'sold' && relistable ? (
         <Text className="text-sm text-text dark:text-text-dark">{t('listing.relist.hint')}</Text>
       ) : null}
       <View className="flex-row flex-wrap gap-2">
-        {listingActions(listing, now, relistable).map((action) => {
+        {listingActions(listing, now, relistable, renewWindowDays).map((action) => {
           switch (action) {
             case 'view':
               return canView ? (
@@ -192,9 +211,11 @@ export function ListingCard({
                 <ActionButton
                   key={action}
                   label={
-                    listing.status === 'draft' || listing.status === 'rejected'
-                      ? t('myListings.action.continue')
-                      : t('myListings.action.edit')
+                    listing.status === 'rejected'
+                      ? t('moderation.rejected.cta')
+                      : listing.status === 'draft'
+                        ? t('myListings.action.continue')
+                        : t('myListings.action.edit')
                   }
                   disabled={busy}
                   onPress={() => {

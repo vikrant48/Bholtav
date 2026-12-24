@@ -204,6 +204,17 @@ describe('ChatScreen', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
   });
 
+  it('disables the composer when either member blocked the other', async () => {
+    const { api } = await renderChat({ chat: { ...CHAT, blocked: true } });
+    await screen.findByText('Yes, it is');
+    expect(screen.getByTestId('chat-blocked')).toBeTruthy();
+    expect(screen.getByText("You can't contact this user.")).toBeTruthy();
+    expect(screen.getByText("You can't send messages in this chat.")).toBeTruthy();
+    expect(screen.getByLabelText('Message').props.editable).toBe(false);
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    expect(api.calls(`POST ${BASE}/messages`)).toHaveLength(0);
+  });
+
   it('gives the text back when the server refuses it for contact details', async () => {
     await renderChat({
       routes: {

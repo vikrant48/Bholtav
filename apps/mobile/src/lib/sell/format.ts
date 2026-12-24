@@ -81,15 +81,19 @@ export function formatDetailValue(
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Whether "Renew" applies: expired, or live and expiring within RENEW_WINDOW_DAYS. */
+/**
+ * Whether "Renew" applies: expired, or live and expiring within the renew window (from the client
+ * settings, `listingRenewWindowDays`, Step 20; RENEW_WINDOW_DAYS only while they load).
+ */
 export function canRenew(
   status: string,
   expiresAt: string | null,
   now: number = Date.now(),
+  renewWindowDays: number = RENEW_WINDOW_DAYS,
 ): boolean {
   if (status === 'expired') return true;
   if (status !== 'active' || expiresAt === null) return false;
-  return Date.parse(expiresAt) - now <= RENEW_WINDOW_DAYS * DAY_MS;
+  return Date.parse(expiresAt) - now <= renewWindowDays * DAY_MS;
 }
 
 /** The part of a reverse-geocoded address shown to buyers: area and city, never the street. */

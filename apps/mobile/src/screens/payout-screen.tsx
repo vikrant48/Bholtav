@@ -1,4 +1,5 @@
 import {
+  canResubmitPayoutAccount,
   type CreatePayoutAccountInput,
   createPayoutAccountSchema,
   type PayoutAccount,
@@ -96,10 +97,20 @@ export function payoutRequestInput(values: FormValues, acceptTerms: boolean): un
   };
 }
 
-/** The KYC form (seller without a payout account). Checked on the phone before it is sent. */
-function PayoutForm({ onCreated }: { onCreated: () => void }) {
+/**
+ * The KYC form: for a seller without a payout account, or sent again while Razorpay asks for
+ * details to be clarified (`resubmit`, Step 20). Checked on the phone before it is sent.
+ */
+function PayoutForm({
+  onCreated,
+  resubmit = false,
+}: {
+  onCreated: () => void;
+  resubmit?: boolean;
+}) {
   const { t, translateCode } = useI18n();
   const readError = useApiErrorReader();
+  // The same request sends the corrected details while Razorpay asks for clarification.
   const create = useCreatePayoutAccount();
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [acceptTerms, setAcceptTerms] = useState(false);
@@ -185,7 +196,13 @@ function PayoutForm({ onCreated }: { onCreated: () => void }) {
       )}
       {error === null ? null : <Notice message={error} />}
       <Button
-        label={create.isPending ? t('payout.form.submitting') : t('payout.form.submit')}
+        label={
+          create.isPending
+            ? t('payout.form.submitting')
+            : resubmit
+              ? t('payout.resubmit.submit')
+              : t('payout.form.submit')
+        }
         loading={create.isPending}
         onPress={submit}
       />
@@ -326,6 +343,24 @@ export function PayoutScreen({ onBack }: { onBack?: () => void }) {
       ) : (
         <PayoutStatus account={account.data} onNotice={setNotice} />
       )}
+      {account.data !== null && canResubmitPayoutAccount(account.data.status) ? (
+        <View testID="payout-resubmit" className="gap-3">
+          <Heading title={t('payout.resubmit.title')} subtitle={t('payout.resubmit.intro')} />
+          {account.data.requirements.length === 0 ? null : (
+            <Text className="text-base text-text dark:text-text-dark">
+              {t('payout.resubmit.fields', {
+                fields: account.data.requirements.map((item) => item.field).join(', '),
+              })}
+            </Text>
+          )}
+          <PayoutForm
+            resubmit
+            onCreated={() => {
+              setNotice({ tone: 'success', message: t('payout.resubmit.success') });
+            }}
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 }

@@ -103,7 +103,7 @@ export function SellWizard({
   onProfileRequired,
   ref,
 }: SellWizardProps) {
-  const { t, translateCode, language } = useI18n();
+  const { t, translateCode, known, language } = useI18n();
   const { manager } = useServices();
   const queryClient = useQueryClient();
   const readError = useApiErrorReader();
@@ -591,6 +591,10 @@ export function SellWizard({
                 t('sell.rejected.title'),
                 t('sell.rejected.body'),
                 listing.rejectionReason === null ? null : translateCode(listing.rejectionReason),
+                // What to change (moderation reasons, Step 19).
+                listing.rejectionReason !== null && known(`${listing.rejectionReason}.fix`)
+                  ? translateCode(`${listing.rejectionReason}.fix`)
+                  : null,
               ]
                 .filter((line) => line !== null)
                 .join('\n')}

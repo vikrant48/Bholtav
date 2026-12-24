@@ -79,7 +79,11 @@ export type AlertTarget =
   | { kind: 'saved-search'; savedSearchId: string }
   | { kind: 'listing'; listingId: string; title: string }
   | { kind: 'chat'; conversationId: string }
-  | { kind: 'order'; orderId: string };
+  | { kind: 'order'; orderId: string }
+  /** The seller's listing was rejected or removed by moderation (Step 19). */
+  | { kind: 'my-listings' }
+  /** The seller's payout account was activated or needs clarification (Step 20). */
+  | { kind: 'payout' };
 
 export function alertTarget(notification: Notification): AlertTarget {
   switch (notification.type) {
@@ -92,7 +96,18 @@ export function alertTarget(notification: Notification): AlertTarget {
         title: notification.data.listingTitle,
       };
     case 'order.updated':
+    case 'review.requested':
+    case 'review.received':
+      // Order updates and reviews (rate the deal, a review became visible) open the order.
       return { kind: 'order', orderId: notification.data.orderId };
+    case 'listing.rejected':
+    case 'listing.removed':
+      // The reason and what to change are shown in My listings.
+      return { kind: 'my-listings' };
+    case 'payout.activated':
+    case 'payout.needs_clarification':
+      // Secure Pay setup: the status, what Razorpay asks for, and the form to send again.
+      return { kind: 'payout' };
     default:
       // Offers (and "available again" for backup buyers) open the chat with the offer cards.
       return { kind: 'chat', conversationId: notification.data.conversationId };

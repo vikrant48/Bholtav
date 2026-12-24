@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type { MyListing, MyListingSummary } from '@bholtav/api-client';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 import { fakeApi, type FakeRoute, testSession } from '@/test-utils/fake-api';
 import { createTestServices, renderApp } from '@/test-utils/render-app';
@@ -23,6 +23,7 @@ const REJECTED = listingSummary({
   status: 'rejected',
   title: 'Old sofa',
   rejectionReason: 'listing.rejected.media_not_ready',
+  moderation: { state: 'rejected', reason: 'listing.rejected.media_not_ready' },
 });
 
 /** GET /v1/me/listings answering by `status` and `cursor` (pages of the given items). */
@@ -76,8 +77,37 @@ describe('MyListingsScreen', () => {
     expect(screen.getByText(/Not approved:/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Mark as sold' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Delete draft' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Continue' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Continue' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Edit and publish again' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+  });
+
+  it('explains moderation: under review, and rejected with the reason and what to change', async () => {
+    const underReview = listingSummary({
+      id: uuid(15),
+      status: 'pending_review',
+      title: 'Table lamp',
+      moderation: { state: 'under_review', reason: null },
+    });
+    const prohibited = listingSummary({
+      id: uuid(16),
+      status: 'rejected',
+      title: 'Hunting knife',
+      rejectionReason: 'moderation.prohibited_item',
+      moderation: { state: 'rejected', reason: 'moderation.prohibited_item' },
+    });
+    const { onOpen } = await renderList({
+      'GET /v1/me/listings': listRoute({ all: [[underReview, prohibited]] }),
+    });
+    const review = within(await screen.findByTestId(`listing-moderation-${underReview.id}`));
+    expect(review.getByText('Under review')).toBeTruthy();
+    expect(review.getByText(/usually within 24 hours/)).toBeTruthy();
+
+    const rejected = within(screen.getByTestId(`listing-moderation-${prohibited.id}`));
+    expect(rejected.getByText('Not approved: Prohibited item')).toBeTruthy();
+    expect(rejected.getByText(/This item is not allowed on Bholtav/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit and publish again' }));
+    expect(onOpen).toHaveBeenCalledWith(prohibited.id);
   });
 
   it('shows the open offers per listing and links them to the chats', async () => {

@@ -1,4 +1,9 @@
-import { CHAT_MESSAGE_PUSH_TYPE, type PushData, pushDataSchema } from '@bholtav/validation';
+import {
+  CHAT_MESSAGE_PUSH_TYPE,
+  PAYOUT_SETTINGS_PATH,
+  type PushData,
+  pushDataSchema,
+} from '@bholtav/validation';
 import type { Href } from 'expo-router';
 import { z } from 'zod';
 
@@ -24,12 +29,17 @@ function decodeSegment(segment: string): string | null {
   }
 }
 
-/** The screen a push opens: chats, orders, product pages, Alerts or saved searches; else null. */
+/**
+ * The screen a push opens: chats, orders, product pages, Alerts, saved searches, My listings or
+ * Secure Pay setup (the website path `/settings/secure-pay` is the app's `/payout`); else null.
+ */
 export function pushHref(data: PushData): Href | null {
   const [path] = data.url.split(/[?#]/);
   if (path === undefined) return null;
   if (path === '/alerts') return '/alerts';
   if (path === '/saved-searches') return '/saved-searches';
+  if (path === '/my-listings') return '/my-listings';
+  if (path === PAYOUT_SETTINGS_PATH) return '/payout';
   const parts = path.split('/');
   if (parts.length !== 3) return null;
   const [, section, rawSegment = ''] = parts;

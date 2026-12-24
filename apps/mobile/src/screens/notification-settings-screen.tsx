@@ -53,6 +53,11 @@ const CATEGORIES: readonly { key: PushKey; title: AppMessageKey; description: Ap
     title: 'settings.notifications.category.orders.title',
     description: 'settings.notifications.category.orders.description',
   },
+  {
+    key: 'listings',
+    title: 'settings.notifications.category.listings.title',
+    description: 'settings.notifications.category.listings.description',
+  },
 ];
 
 /** Quiet hour choices: every 30 minutes. */

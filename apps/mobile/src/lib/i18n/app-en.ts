@@ -48,6 +48,8 @@ export const appEn = {
   'offer.card.label': 'Offer, round {{round}}',
   'myListings.card.offers_open': 'See offers in Chats',
   'settings.notifications.quiet_hours.use_phone_timezone': "Use this phone's time zone ({{zone}})",
+  'order.confirm.mark_handed_over_body_short':
+    'Only do this after the buyer has the item. The money is released to you later unless the buyer reports a problem.',
 } as const;
 
 export type AppOnlyMessageKey = keyof typeof appEn;

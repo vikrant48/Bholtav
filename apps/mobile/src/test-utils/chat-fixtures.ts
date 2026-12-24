@@ -43,6 +43,7 @@ export function conversation(n: number, overrides: Partial<Conversation> = {}): 
     unreadCount: 0,
     otherLastReadAt: null,
     dealAccepted: false,
+    blocked: false,
     createdAt: '2026-12-19T09:00:00.000Z',
     ...overrides,
   };

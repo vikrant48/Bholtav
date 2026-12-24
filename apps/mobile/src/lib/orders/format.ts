@@ -1,4 +1,4 @@
-import type { Order, OrderAction } from '@bholtav/validation';
+import type { Order, OrderAction, Review } from '@bholtav/validation';
 import type { AppMessageKey } from '@/lib/i18n/catalogs';
 import type { I18n } from '@/lib/i18n/i18n-context';
 import { timeLeftText } from '@/lib/offers/format';
@@ -42,6 +42,20 @@ export const CONFIRMED_ACTIONS = {
   confirm_received: ['order.confirm.confirm_received_title', 'order.confirm.confirm_received_body'],
   mark_completed: ['order.confirm.mark_completed_title', 'order.confirm.mark_completed_body'],
 } as const satisfies Partial<Record<OrderAction, readonly [AppMessageKey, AppMessageKey]>>;
+
+/**
+ * The confirmation text of an action. "Handed over" names the escrow release time from the client
+ * settings (`escrowAutoReleaseHours`, Step 20), or a text without the number while they load.
+ */
+export function confirmBody(
+  kind: keyof typeof CONFIRMED_ACTIONS,
+  escrowAutoReleaseHours: number | undefined,
+): { key: AppMessageKey; params?: { hours: number } } {
+  if (kind !== 'mark_handed_over') return { key: CONFIRMED_ACTIONS[kind][1] };
+  return escrowAutoReleaseHours === undefined
+    ? { key: 'order.confirm.mark_handed_over_body_short' }
+    : { key: CONFIRMED_ACTIONS[kind][1], params: { hours: escrowAutoReleaseHours } };
+}
 
 /** The explanation under the status, for the viewer's side. */
 export function orderHintKey(order: Order): AppMessageKey {
@@ -150,4 +164,22 @@ export function checkoutPageUrl(siteUrl: string, sessionPath: string): string {
 /** The app link the checkout page returns to (`bholtav://orders/<id>`). */
 export function orderReturnUrl(scheme: string, orderId: string): string {
   return `${scheme}://orders/${orderId}`;
+}
+
+/**
+ * The order right after the viewer sent their review: it is theirs to see at once, they cannot
+ * rate again, and it stays hidden from others until the other side rates (the reload that follows
+ * shows both when the other side had already rated).
+ */
+export function withSentReview(order: Order, review: Review): Order {
+  return {
+    ...order,
+    allowedActions: order.allowedActions.filter((action) => action !== 'review'),
+    review: {
+      ...order.review,
+      canReview: false,
+      mine: review,
+      waitingForOther: order.review.theirs === null,
+    },
+  };
 }

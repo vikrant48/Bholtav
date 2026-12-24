@@ -11,6 +11,7 @@ import { CenteredMessage } from '@/components/centered-message';
 import { Heading } from '@/components/heading';
 import { Notice, type NoticeTone } from '@/components/notice';
 import { SafetyTips } from '@/components/orders/buy-sheet';
+import { OrderReview } from '@/components/orders/order-review';
 import { TicketSheet } from '@/components/orders/ticket-sheet';
 import { Screen } from '@/components/screen';
 import { ApiRequestError, useApiErrorReader } from '@/lib/api-error';
@@ -19,6 +20,7 @@ import { deadlineText } from '@/lib/offers/format';
 import { useNow } from '@/lib/offers/use-now';
 import {
   CONFIRMED_ACTIONS,
+  confirmBody,
   orderActionLabel,
   orderCountdown,
   orderHintKey,
@@ -28,6 +30,7 @@ import {
 import { useOrder, useOrderAction } from '@/lib/orders/queries';
 import { CheckoutUnavailableError, useSecurePay } from '@/lib/orders/use-secure-pay';
 import { formatPrice } from '@/lib/sell/format';
+import { useClientSettings } from '@/lib/settings/queries';
 
 function actionVariant(kind: OrderAction): 'primary' | 'secondary' | 'ghost' {
   if (kind === 'cancel') return 'secondary';
@@ -139,8 +142,8 @@ function StatusDetails({ order }: { order: Order }) {
  * One order (`/orders/<id>`), for its buyer or seller: status with an explanation and countdown
  * (payment, hand-over, release, auto-complete), amounts (the buyer sees the fee and total, the
  * seller the price they receive), the actions the server allows (`allowedActions`, with confirms),
- * the report-a-problem form, refund and ticket status, meetup safety tips, the timeline and a link
- * to the chat. Secure Pay is paid on the website checkout page opened in an in-app browser; with
+ * the report-a-problem form, refund and ticket status, the review form and reviews of a completed
+ * order (Step 18, double-blind), meetup safety tips, the timeline and a link to the chat. Secure Pay is paid on the website checkout page opened in an in-app browser; with
  * `autoPay` (right after Buy now) it opens at once.
  */
 export function OrderScreen({
@@ -163,6 +166,7 @@ export function OrderScreen({
   const { t, language, translateCode } = useI18n();
   const readError = useApiErrorReader();
   const order = useOrder(orderId);
+  const settings = useClientSettings();
   const action = useOrderAction(orderId, newKey);
   const securePay = useSecurePay(newKey);
   const [notice, setNotice] = useState<{ tone: NoticeTone; message: string } | null>(null);
@@ -255,8 +259,9 @@ export function OrderScreen({
       case 'mark_handed_over':
       case 'confirm_received':
       case 'mark_completed': {
-        const [title, body] = CONFIRMED_ACTIONS[kind];
-        Alert.alert(t(title), t(body), [
+        const [title] = CONFIRMED_ACTIONS[kind];
+        const body = confirmBody(kind, settings.data?.escrowAutoReleaseHours);
+        Alert.alert(t(title), t(body.key, body.params), [
           { text: t('common.cancel'), style: 'cancel' },
           {
             text: t(orderActionLabel(kind)),
@@ -360,6 +365,7 @@ export function OrderScreen({
         </View>
       )}
 
+      <OrderReview order={current} now={now} newKey={newKey} />
       <Amounts order={current} />
       {current.method === 'meet_in_person' && current.status === 'awaiting_meetup' ? (
         <SafetyTips />

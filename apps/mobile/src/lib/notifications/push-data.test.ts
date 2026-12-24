@@ -34,6 +34,16 @@ describe('handlePushTap', () => {
     ]);
   });
 
+  it('opens Secure Pay setup for payout account notices (Step 20)', () => {
+    const navigate = jest.fn<(href: Href) => void>();
+    const data = handlePushTap(
+      { type: 'payout.needs_clarification', url: '/settings/secure-pay', notificationId: uuid(4) },
+      navigate,
+    );
+    expect(data?.type).toBe('payout.needs_clarification');
+    expect(navigate).toHaveBeenCalledWith('/payout');
+  });
+
   it('ignores invalid payloads and unknown or external paths', () => {
     const navigate = jest.fn<(href: Href) => void>();
     const invalid: unknown[] = [

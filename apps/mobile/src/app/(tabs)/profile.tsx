@@ -31,6 +31,9 @@ export default function ProfileRoute() {
       onNotificationSettings={() => {
         router.push('/notification-settings');
       }}
+      onBlockedUsers={() => {
+        router.push('/blocked-users');
+      }}
     />
   );
 }

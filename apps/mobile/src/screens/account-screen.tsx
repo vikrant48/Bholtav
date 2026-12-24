@@ -5,6 +5,7 @@ import { Heading } from '@/components/heading';
 import { LanguageSelector } from '@/components/language-selector';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { MyTrustCard } from '@/components/trust/my-trust-card';
 import { useApiErrorReader } from '@/lib/api-error';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useI18n } from '@/lib/i18n/i18n-context';
@@ -16,8 +17,9 @@ import { useUnreadCount } from '@/lib/saved/queries';
 type Busy = 'sign-out' | 'sign-out-everywhere' | 'delete' | null;
 
 /**
- * Profile tab: who is signed in, profile edit, My listings, My orders, Secure Pay setup,
- * favourites, saved searches, alerts, recently viewed, notification settings, language, sign-out
+ * Profile tab: who is signed in, the own Trust Score with how to raise it, profile edit, My listings, My orders, Secure Pay setup,
+ * favourites, saved searches, alerts, recently viewed, notification settings, blocked users,
+ * language, sign-out
  * and account deletion.
  */
 export function AccountScreen({
@@ -30,6 +32,7 @@ export function AccountScreen({
   onAlerts,
   onRecentlyViewed,
   onNotificationSettings,
+  onBlockedUsers,
 }: {
   onEditProfile: () => void;
   onMyListings?: () => void;
@@ -41,6 +44,8 @@ export function AccountScreen({
   onAlerts?: () => void;
   onRecentlyViewed?: () => void;
   onNotificationSettings?: () => void;
+  /** The blocked users list (Step 19). */
+  onBlockedUsers?: () => void;
 }) {
   const unread = useUnreadCount();
   const { t, language, setLanguage } = useI18n();
@@ -102,6 +107,7 @@ export function AccountScreen({
         {t('account.signed_in_as', { identity })}
       </Text>
       {error === null ? null : <Notice message={error} />}
+      <MyTrustCard />
 
       <Button label={t('account.edit_profile')} variant="secondary" onPress={onEditProfile} />
       {onMyListings === undefined ? null : (
@@ -139,6 +145,9 @@ export function AccountScreen({
           variant="secondary"
           onPress={onNotificationSettings}
         />
+      )}
+      {onBlockedUsers === undefined ? null : (
+        <Button label={t('block.list.link')} variant="secondary" onPress={onBlockedUsers} />
       )}
 
       <LanguageSelector

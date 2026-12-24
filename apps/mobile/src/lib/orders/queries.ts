@@ -22,15 +22,18 @@ import {
   payoutAccountsRefresh,
   payoutAccountsUpdate,
   type PurchaseOptions as ApiPurchaseOptions,
+  reviewsCreate,
 } from '@bholtav/api-client';
 import type {
   CreateOrderRequest,
   CreatePayoutAccountRequest,
+  CreateReviewRequest,
   DisputeRequest,
   Order,
   OrderRole,
   PayoutAccount,
   PurchaseOptions,
+  Review,
 } from '@bholtav/validation';
 import {
   type QueryClient,
@@ -47,7 +50,8 @@ import { ActionKeys } from '@/lib/offers/action-keys';
 import { offerKeys } from '@/lib/offers/queries';
 import { listingKeys, unwrap } from '@/lib/sell/queries';
 import { useServices } from '@/lib/services';
-import { relistableListingIds } from './format';
+import { trustKeys } from '@/lib/trust/queries';
+import { relistableListingIds, withSentReview } from './format';
 import { orderKeys } from './keys';
 
 export { orderKeys } from './keys';
@@ -253,6 +257,44 @@ export function useOrderAction(orderId: string, newKey: () => string) {
   });
 }
 
+/**
+ * POST /v1/orders/{id}/review: rate the other side of a completed order (once). The order screen
+ * shows the own review at once (still hidden from others); the order is then reloaded, because the
+ * other side's review becomes visible when they had already rated.
+ */
+export function useCreateReview(orderId: string, newKey: () => string) {
+  const { manager } = useServices();
+  const queryClient = useQueryClient();
+  const [keys] = useState(() => new ActionKeys(newKey));
+  return useMutation({
+    mutationFn: (body: CreateReviewRequest): Promise<Review> =>
+      withKey(keys, JSON.stringify(['review', orderId, body]), (key) =>
+        unwrap(
+          reviewsCreate({
+            client: manager.client,
+            path: { id: orderId },
+            headers: { 'Idempotency-Key': key },
+            body,
+          }),
+        ),
+      ),
+    onSuccess: (review) => {
+      queryClient.setQueryData<Order>(orderKeys.detail(orderId), (current) =>
+        current === undefined ? current : withSentReview(current, review),
+      );
+      void queryClient.invalidateQueries({ queryKey: orderKeys.detail(orderId) });
+      void queryClient.invalidateQueries({ queryKey: orderKeys.lists });
+      void queryClient.invalidateQueries({ queryKey: trustKeys.users });
+    },
+    onError: (error) => {
+      // Already rated (another device) or the time ran out: show the latest state.
+      if (error instanceof ApiRequestError && error.status !== undefined && error.status >= 404) {
+        void queryClient.invalidateQueries({ queryKey: orderKeys.detail(orderId) });
+      }
+    },
+  });
+}
+
 /** Listing IDs whose latest order ended refunded (the seller may relist them). */
 export function useRelistableListingIds(enabled: boolean) {
   const { manager } = useServices();
@@ -305,7 +347,7 @@ export function usePayoutAccount() {
 }
 
 /**
- * POST /v1/me/payout-account (KYC). The full PAN and bank account number go to the API, which
+ * POST /v1/me/payout-account (KYC; also sent again while Razorpay asks for clarification, Step 20). The full PAN and bank account number go to the API, which
  * passes them to Razorpay; they are never kept in the app's caches (the screen resets the
  * mutation after it settles, and `gcTime: 0` drops it).
  */

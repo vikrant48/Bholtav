@@ -50,6 +50,8 @@ async function renderAlerts(options: {
       onOpenListing={onOpenListing}
       onOpenChat={onOpenChat}
       onOpenOrder={onOpenOrder}
+      onOpenMyListings={jest.fn<() => void>()}
+      onOpenPayout={jest.fn<() => void>()}
     />,
     { services },
   );

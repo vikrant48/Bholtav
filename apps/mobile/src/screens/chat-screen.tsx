@@ -24,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { CenteredMessage } from '@/components/centered-message';
 import { Composer } from '@/components/chat/composer';
+import { ReportSheet } from '@/components/moderation/report-sheet';
 import { ConnectionBanner } from '@/components/chat/connection-banner';
 import { MessageBubble, PendingBubble } from '@/components/chat/message-bubble';
 import { PhotoViewer } from '@/components/chat/photo-viewer';
@@ -41,6 +42,8 @@ import { applyIncomingMessage, useChatRealtime } from '@/lib/chat/realtime-conte
 import { type PendingMessage, useSendQueue } from '@/lib/chat/use-send-queue';
 import { useOtherTyping, useTypingSender } from '@/lib/chat/use-typing';
 import { useI18n } from '@/lib/i18n/i18n-context';
+import { useBlockedByMe } from '@/lib/moderation/queries';
+import { type BlockResult, useBlockToggle } from '@/lib/moderation/use-block-toggle';
 import { currentNegotiationId } from '@/lib/offers/cache';
 import {
   type OfferActionRequest,
@@ -87,10 +90,13 @@ function ChatHeader({
   conversation,
   onBack,
   onOpenListing,
+  onMore,
 }: {
   conversation: Conversation;
   onBack: () => void;
   onOpenListing: (listing: { id: string; title: string }) => void;
+  /** Opens the menu: report or block the other member. */
+  onMore: () => void;
 }) {
   const { t, language } = useI18n();
   const { listing } = conversation;
@@ -136,6 +142,15 @@ function ChatHeader({
           </Text>
         </View>
       </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('chat.menu.more')}
+        onPress={onMore}
+        testID="chat-menu"
+        className="h-11 w-11 items-center justify-center rounded-full active:opacity-70"
+      >
+        <Text className="text-2xl font-bold text-text dark:text-text-dark">⋯</Text>
+      </Pressable>
     </View>
   );
 }
@@ -153,6 +168,10 @@ function ChatHeader({
  * a phone number, UPI ID or email address is refused before a deal is accepted: the check runs
  * here first (explained under the composer) and again on the server. Opening the chat, and new
  * messages from the other member while it is on screen, mark it read.
+ *
+ * The header menu reports or blocks the other member (Step 19). When either member blocked the
+ * other, the chat says "You can't contact this user" and the composer is disabled; it never says
+ * who blocked whom.
  */
 export function ChatScreen({
   conversationId,
@@ -182,6 +201,10 @@ export function ChatScreen({
   const markedUpTo = useRef<string | null>(null);
   const [sheet, setSheet] = useState<OfferSheet | null>(null);
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
+  const [blockResult, setBlockResult] = useState<BlockResult | null>(null);
+  const blockedByMe = useBlockedByMe(conversation.data?.otherUser.id ?? null);
+  const block = useBlockToggle(setBlockResult);
 
   const typingSender = useTypingSender(realtime, conversationId);
   const otherTyping = useOtherTyping(
@@ -263,7 +286,33 @@ export function ChatScreen({
 
   const chat = conversation.data;
   const clientBlocked = !chat.dealAccepted && findContactDetails(text).length > 0;
-  const composerError = clientBlocked || serverBlocked ? t('chat.contact_blocked') : null;
+  const composerError = chat.blocked
+    ? t('chat.blocked.composer')
+    : clientBlocked || serverBlocked
+      ? t('chat.contact_blocked')
+      : null;
+
+  const openMenu = () => {
+    setBlockResult(null);
+    const other = chat.otherUser;
+    const blocking = blockedByMe.data !== true;
+    Alert.alert(userName(other, t), undefined, [
+      {
+        text: t('report.action.user'),
+        onPress: () => {
+          setReporting(true);
+        },
+      },
+      {
+        text: blocking ? t('block.action.block') : t('block.action.unblock'),
+        style: blocking ? 'destructive' : 'default',
+        onPress: () => {
+          block.confirm({ id: other.id, name: other.displayName }, blocking);
+        },
+      },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  };
 
   const rows: Row[] = [
     ...[...queue.pending]
@@ -274,7 +323,7 @@ export function ChatScreen({
 
   const send = () => {
     const trimmed = text.trim();
-    if (trimmed === '' || composerError !== null) return;
+    if (trimmed === '' || composerError !== null || chat.blocked) return;
     typingSender.stop();
     queue.sendText(trimmed);
     setText('');
@@ -509,7 +558,22 @@ export function ChatScreen({
       edges={['top', 'bottom']}
       className="flex-1 bg-background dark:bg-background-dark"
     >
-      <ChatHeader conversation={chat} onBack={onBack} onOpenListing={onOpenListing} />
+      <ChatHeader
+        conversation={chat}
+        onBack={onBack}
+        onOpenListing={onOpenListing}
+        onMore={openMenu}
+      />
+      {chat.blocked ? (
+        <View testID="chat-blocked" className="px-4 pt-2">
+          <Notice tone="info" message={t('chat.blocked')} />
+        </View>
+      ) : null}
+      {blockResult === null ? null : (
+        <View className="px-4 pt-2">
+          <Notice tone={blockResult.tone} message={blockResult.message} />
+        </View>
+      )}
       <ReservedBanner
         negotiation={negotiation.data}
         cancelling={cancelReservation.isPending}
@@ -597,7 +661,7 @@ export function ChatScreen({
           }}
           onBlur={typingSender.stop}
           error={composerError}
-          disabled={pages.isPending}
+          disabled={pages.isPending || chat.blocked}
         />
       </KeyboardAvoidingView>
       <PhotoViewer
@@ -608,6 +672,14 @@ export function ChatScreen({
       />
       {renderSheet()}
       {purchase.sheet}
+      {reporting ? (
+        <ReportSheet
+          target={{ targetType: 'user', userId: chat.otherUser.id }}
+          onClose={() => {
+            setReporting(false);
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

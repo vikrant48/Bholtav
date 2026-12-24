@@ -25,6 +25,21 @@ export function openOrder(orderId: string, options: { pay?: boolean } = {}): voi
   });
 }
 
+/** Opens a user's public profile (`/user/<id>`). */
+export function openProfile(userId: string): void {
+  router.push({ pathname: '/user/[id]', params: { id: userId } });
+}
+
+/** Opens My listings (`/my-listings`). */
+export function openMyListings(): void {
+  router.push('/my-listings');
+}
+
+/** Opens Secure Pay setup for sellers (`/payout`, the website's `/settings/secure-pay`). */
+export function openPayout(): void {
+  router.push('/payout');
+}
+
 /** Opens the Search tab with these search parameters. */
 export function openSearch(params: Record<string, string>): void {
   router.navigate({ pathname: '/search', params });
