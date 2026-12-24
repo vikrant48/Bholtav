@@ -115,6 +115,10 @@ export const ValidationMessage = {
   MediaTypeNotAllowed: 'validation.media.type_not_allowed',
   /** A file larger than the limit for this kind of upload. */
   MediaTooLarge: 'validation.media.too_large',
+  /** A photo larger than MAX_IMAGE_BYTES (the message names the limit). */
+  MediaPhotoTooLarge: 'validation.media.photo_too_large',
+  /** A video larger than MAX_VIDEO_BYTES (the message names the limit). */
+  MediaVideoTooLarge: 'validation.media.video_too_large',
   /** A file size that is not a positive whole number of bytes. */
   MediaSizeInvalid: 'validation.media.size_invalid',
   /** A video clip window that is not 5–10 seconds inside the first MAX_SOURCE_VIDEO_SECONDS, or a clip for a photo. */

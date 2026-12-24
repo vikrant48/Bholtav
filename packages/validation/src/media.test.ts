@@ -40,7 +40,12 @@ describe('createMediaUploadSchema', () => {
     expect(
       issues({ purpose: 'avatar', contentType: 'image/png', byteSize: MAX_IMAGE_BYTES + 1 }),
     ).toEqual({
-      byteSize: ValidationMessage.MediaTooLarge,
+      byteSize: ValidationMessage.MediaPhotoTooLarge,
+    });
+    expect(
+      issues({ purpose: 'listing_video', contentType: 'video/mp4', byteSize: MAX_VIDEO_BYTES + 1 }),
+    ).toEqual({
+      byteSize: ValidationMessage.MediaVideoTooLarge,
     });
   });
 

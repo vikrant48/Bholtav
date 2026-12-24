@@ -133,7 +133,9 @@ export const createMediaUploadSchema = z
       context.addIssue({
         code: 'custom',
         path: ['byteSize'],
-        message: ValidationMessage.MediaTooLarge,
+        message: video
+          ? ValidationMessage.MediaVideoTooLarge
+          : ValidationMessage.MediaPhotoTooLarge,
       });
     }
   })
