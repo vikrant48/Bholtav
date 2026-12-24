@@ -17,6 +17,8 @@ export const StorageKey = {
   BuyerLocation: 'bholtav.buyer_location',
   /** The notification permission explainer was shown once (Step 16). */
   PushPromptSeen: 'bholtav.push_prompt_seen',
+  /** Light, dark or the device setting (Settings → Theme). */
+  Theme: 'bholtav.theme',
 } as const;
 
 /**

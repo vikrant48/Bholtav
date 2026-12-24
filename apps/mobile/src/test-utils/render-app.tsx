@@ -18,6 +18,7 @@ import { OnboardingProvider } from '@/lib/onboarding';
 import { createRefreshTokenStore } from '@/lib/refresh-token-store';
 import type { KeyValueStore } from '@/lib/secure-storage';
 import { type AppServices, ServicesProvider } from '@/lib/services';
+import { type ThemePreference, ThemePreferenceProvider } from '@/lib/theme-preference';
 import { type FetchFn, memoryStorage } from './fake-api';
 
 export const TEST_DEVICE: DeviceInfo = {
@@ -80,6 +81,8 @@ export interface RenderAppOptions {
   buyerLocation?: LocationChoice | null;
   /** Reads the device position (default: permission denied). */
   locate?: () => Promise<CurrentLocationResult>;
+  /** The saved theme choice (default: the device setting). */
+  theme?: ThemePreference;
 }
 
 const locationDenied = (): Promise<CurrentLocationResult> => Promise.resolve({ status: 'denied' });
@@ -95,25 +98,30 @@ export async function renderApp(ui: ReactElement, options: RenderAppOptions) {
           hasSavedChoice={options.hasSavedChoice ?? false}
           onSaveChoice={options.onSaveChoice ?? (() => Promise.resolve())}
         >
-          <OnboardingProvider
-            initialDone={options.onboardingDone ?? true}
+          <ThemePreferenceProvider
+            initialPreference={options.theme ?? 'system'}
             storage={options.services.storage}
           >
-            <AuthProvider>
-              <BuyerLocationProvider
-                initialChoice={options.buyerLocation ?? null}
-                storage={options.services.storage}
-                locate={options.locate ?? locationDenied}
-              >
-                <ChatRealtimeProvider>
-                  <PushNotificationsProvider>
-                    {ui}
-                    <AuthStatusProbe />
-                  </PushNotificationsProvider>
-                </ChatRealtimeProvider>
-              </BuyerLocationProvider>
-            </AuthProvider>
-          </OnboardingProvider>
+            <OnboardingProvider
+              initialDone={options.onboardingDone ?? true}
+              storage={options.services.storage}
+            >
+              <AuthProvider>
+                <BuyerLocationProvider
+                  initialChoice={options.buyerLocation ?? null}
+                  storage={options.services.storage}
+                  locate={options.locate ?? locationDenied}
+                >
+                  <ChatRealtimeProvider>
+                    <PushNotificationsProvider>
+                      {ui}
+                      <AuthStatusProbe />
+                    </PushNotificationsProvider>
+                  </ChatRealtimeProvider>
+                </BuyerLocationProvider>
+              </AuthProvider>
+            </OnboardingProvider>
+          </ThemePreferenceProvider>
         </I18nProvider>
       </ServicesProvider>
     </QueryClientProvider>,

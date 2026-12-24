@@ -4,17 +4,14 @@ import { AccountScreen } from '@/screens/account-screen';
 export default function ProfileRoute() {
   return (
     <AccountScreen
-      onEditProfile={() => {
-        router.push('/profile-edit');
+      onSettings={() => {
+        router.push('/settings');
       }}
       onMyListings={() => {
         router.push('/my-listings');
       }}
       onMyOrders={() => {
         router.push('/orders');
-      }}
-      onPayout={() => {
-        router.push('/payout');
       }}
       onFavorites={() => {
         router.push('/favorites');
@@ -27,12 +24,6 @@ export default function ProfileRoute() {
       }}
       onRecentlyViewed={() => {
         router.push('/recently-viewed');
-      }}
-      onNotificationSettings={() => {
-        router.push('/notification-settings');
-      }}
-      onBlockedUsers={() => {
-        router.push('/blocked-users');
       }}
     />
   );
