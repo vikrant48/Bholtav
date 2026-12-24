@@ -475,7 +475,7 @@ describe('ProductScreen', () => {
     expect(share).toHaveBeenCalledTimes(1);
     const content = JSON.stringify(share.mock.calls[0]?.[0]);
     expect(content).toContain(`${SITE_URL}/item/iphone-13-128-gb-${PUBLIC_LISTING_ID}`);
-    expect(content).toContain('iPhone 13, 128 GB for ₹35,000 on Bholtav');
+    expect(content).toContain('iPhone 13, 128 GB for ₹35,000 on Bhavbol');
   });
 
   it('replaces buyer actions on the seller’s own listing', async () => {

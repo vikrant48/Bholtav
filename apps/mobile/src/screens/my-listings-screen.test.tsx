@@ -105,7 +105,7 @@ describe('MyListingsScreen', () => {
 
     const rejected = within(screen.getByTestId(`listing-moderation-${prohibited.id}`));
     expect(rejected.getByText('Not approved: Prohibited item')).toBeTruthy();
-    expect(rejected.getByText(/This item is not allowed on Bholtav/)).toBeTruthy();
+    expect(rejected.getByText(/This item is not allowed on Bhavbol/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Edit and publish again' }));
     expect(onOpen).toHaveBeenCalledWith(prohibited.id);
   });

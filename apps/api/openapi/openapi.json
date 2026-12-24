@@ -10042,8 +10042,8 @@
     }
   },
   "info": {
-    "title": "Bholtav API",
-    "description": "REST API for the Bholtav marketplace.",
+    "title": "Bhavbol API",
+    "description": "REST API for the Bhavbol marketplace.",
     "version": "1",
     "contact": {}
   },

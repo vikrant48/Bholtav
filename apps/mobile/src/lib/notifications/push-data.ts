@@ -15,7 +15,7 @@ import { z } from 'zod';
 const uuidSchema = z.uuid();
 const ITEM_SLUG = /^[^/]+$/;
 
-/** The payload of a push, or null when it is not a valid Bholtav push. */
+/** The payload of a push, or null when it is not a valid Bhavbol push. */
 export function parsePushData(raw: unknown): PushData | null {
   const parsed = pushDataSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;

@@ -74,7 +74,7 @@ function CredentialsForm({
 
   return (
     <form className="stack" onSubmit={(event) => void submit(event)} noValidate>
-      <h1>Bholtav Admin</h1>
+      <h1>Bhavbol Admin</h1>
       <p className="muted">Staff sign-in. Two-step verification is required.</p>
       {notice === null ? null : (
         <div className="banner banner-warn" role="status">

@@ -2,7 +2,7 @@
   "name": "@bholtav/admin",
   "version": "0.0.0",
   "private": true,
-  "description": "Bholtav admin panel (Next.js, deployed separately from the website).",
+  "description": "Bhavbol admin panel (Next.js, deployed separately from the website).",
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3001",

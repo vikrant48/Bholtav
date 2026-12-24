@@ -1,4 +1,4 @@
-// Typed client for the Bholtav API. Everything under ./generated is produced by
+// Typed client for the Bhavbol API. Everything under ./generated is produced by
 // `pnpm api:generate` from apps/api/openapi/openapi.json – never edit it by hand.
 export * from './generated/index.js';
 export type { Client, Config, RequestResult } from './generated/client/index.js';

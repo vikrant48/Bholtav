@@ -231,7 +231,7 @@ function PromoteForm(props: {
       }}
     >
       <h2 className={styles.cardTitle}>Add a staff member</h2>
-      <p className="muted">The person needs a Bholtav account with an email and password.</p>
+      <p className="muted">The person needs a Bhavbol account with an email and password.</p>
       <div className="row">
         <Field label="User ID" error={error}>
           <input

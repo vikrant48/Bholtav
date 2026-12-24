@@ -16,7 +16,7 @@ import { openRazorpayCheckout } from '@/lib/orders/razorpay';
 import { formatPrice } from '@/lib/sell/format';
 
 /** Name shown in the Razorpay payment window. */
-const MERCHANT_NAME = 'Bholtav';
+const MERCHANT_NAME = 'Bhavbol';
 
 /** Codes meaning the link (token) no longer works. */
 const LINK_CODES: ReadonlySet<string> = new Set([

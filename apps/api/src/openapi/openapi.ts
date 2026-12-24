@@ -8,8 +8,8 @@ import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swag
  */
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('Bholtav API')
-    .setDescription('REST API for the Bholtav marketplace.')
+    .setTitle('Bhavbol API')
+    .setDescription('REST API for the Bhavbol marketplace.')
     .setVersion('1')
     // Access token from a sign-in or refresh: `Authorization: Bearer <accessToken>`.
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })

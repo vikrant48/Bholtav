@@ -1,4 +1,4 @@
-/** Currency of every amount in Bholtav. */
+/** Currency of every amount in Bhavbol. */
 export const CURRENCY = 'INR';
 
 /**

@@ -41,7 +41,7 @@ describe('HomePage', () => {
   it('renders the heading, search, categories, feed and cities on the server', () => {
     const { html, fetch } = renderHome('en');
     expect(html).toContain('<h1');
-    expect(html).toContain('Bholtav');
+    expect(html).toContain('Bhavbol');
     expect(html).toContain('Buy and sell used things near you.');
     expect(html).toContain('role="search"');
     expect(html).toContain('href="/c/mobiles"');

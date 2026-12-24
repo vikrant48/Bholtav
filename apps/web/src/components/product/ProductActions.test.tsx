@@ -43,7 +43,7 @@ function renderActions(
         ...listing,
       }}
       shareUrl={URL}
-      shareText="iPhone 13, 128 GB for ₹35,000 on Bholtav"
+      shareText="iPhone 13, 128 GB for ₹35,000 on Bhavbol"
     />,
     { fetch },
   );
@@ -208,7 +208,7 @@ describe('ProductActions', () => {
     await waitFor(() => {
       expect(share).toHaveBeenCalledWith({
         title: 'iPhone 13, 128 GB',
-        text: 'iPhone 13, 128 GB for ₹35,000 on Bholtav',
+        text: 'iPhone 13, 128 GB for ₹35,000 on Bhavbol',
         url: URL,
       });
     });

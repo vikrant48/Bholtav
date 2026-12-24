@@ -1,4 +1,4 @@
-// Test helper: a fake Bholtav API behind a fetch function (no SDK modules are mocked).
+// Test helper: a fake Bhavbol API behind a fetch function (no SDK modules are mocked).
 import type { AuthSession, AuthUser, MyProfile } from '@bholtav/api-client';
 import { vi } from 'vitest';
 

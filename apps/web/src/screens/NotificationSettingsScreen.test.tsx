@@ -40,7 +40,7 @@ describe('NotificationSettingsScreen', () => {
     renderWithProviders(<NotificationSettingsScreen />, { fetch: api.fetch });
     const offers = await screen.findByRole<HTMLInputElement>('checkbox', { name: /^Offers/ });
     expect(offers.checked).toBe(true);
-    expect(screen.getByText('Push notifications are sent to the Bholtav mobile app.')).toBeTruthy();
+    expect(screen.getByText('Push notifications are sent to the Bhavbol mobile app.')).toBeTruthy();
 
     fireEvent.click(offers);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

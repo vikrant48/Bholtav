@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "display": "Bholtav shared library (ESM, consumed by Node, Next.js and Metro)",
+  "display": "Bhavbol shared library (ESM, consumed by Node, Next.js and Metro)",
   "extends": "./base.json",
   "compilerOptions": {
     "module": "nodenext",

@@ -1,7 +1,7 @@
 /**
  * Raw colour scales.
  *
- * PLACEHOLDER BRAND: the Bholtav brand identity is not designed yet. These scales are
+ * PLACEHOLDER BRAND: the Bhavbol brand identity is not designed yet. These scales are
  * production-quality, accessible defaults (deep teal + saffron) chosen so the semantic
  * themes in `themes.ts` pass WCAG 2.2 AA. When the real brand lands, change the hexes here;
  * the contrast tests in `themes.test.ts` will flag any semantic pairing that stops passing.

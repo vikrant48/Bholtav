@@ -31,7 +31,7 @@ async function renderOrder(options: {
     fetch: api.fetch,
     ...(options.openPayPage === undefined
       ? {}
-      : { checkout: { siteUrl: SITE_URL, scheme: 'bholtav', openPayPage: options.openPayPage } }),
+      : { checkout: { siteUrl: SITE_URL, scheme: 'bhavbol', openPayPage: options.openPayPage } }),
   });
   await services.manager.setSession(testSession());
   let keyCount = 0;
@@ -116,7 +116,7 @@ describe('OrderScreen', () => {
     await waitFor(() => {
       expect(openPayPage).toHaveBeenCalledWith(
         `${SITE_URL}/pay/${ORDER_ID}?token=${TOKEN}&return=app`,
-        `bholtav://orders/${ORDER_ID}`,
+        `bhavbol://orders/${ORDER_ID}`,
       );
     });
     expect(api.calls(`POST /v1/orders/${ORDER_ID}/checkout-session`)).toHaveLength(1);

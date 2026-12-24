@@ -1,4 +1,4 @@
-// Test helpers only: a fake Bholtav API behind a fetch function (never used by the app itself).
+// Test helpers only: a fake Bhavbol API behind a fetch function (never used by the app itself).
 import { jest } from '@jest/globals';
 import type { AuthSession, AuthUser } from '@bholtav/api-client';
 import type { KeyValueStore } from '@/lib/secure-storage';

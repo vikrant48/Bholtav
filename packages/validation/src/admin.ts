@@ -60,7 +60,7 @@ export const TOTP_PERIOD_SECONDS = 30;
 export const TOTP_DIGITS = 6;
 export const TOTP_DRIFT_STEPS = 1;
 /** Issuer shown in the authenticator app. */
-export const TOTP_ISSUER = 'Bholtav Admin';
+export const TOTP_ISSUER = 'Bhavbol Admin';
 /** One-time recovery codes created with a 2FA setup (shown once, stored hashed). */
 export const RECOVERY_CODE_COUNT = 10;
 /** A recovery code: two groups of 5 base32 characters (`abcde-23456`), case-insensitive. */

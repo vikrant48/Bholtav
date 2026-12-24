@@ -2,7 +2,7 @@
   "name": "@bholtav/web",
   "version": "0.0.0",
   "private": true,
-  "description": "Bholtav public website (Next.js App Router, server-rendered for SEO).",
+  "description": "Bhavbol public website (Next.js App Router, server-rendered for SEO).",
   "type": "module",
   "scripts": {
     "dev": "node scripts/copy-maplibre-worker.mjs && next dev --port 3000",

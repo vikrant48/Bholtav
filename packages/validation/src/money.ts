@@ -2,7 +2,7 @@ import { CURRENCY } from '@bholtav/shared-types';
 import { z } from 'zod';
 import { type ValidationMessageKey, ValidationMessage, typeError } from './messages.js';
 
-/** Paise in one rupee. Every amount in Bholtav is an integer number of paise. */
+/** Paise in one rupee. Every amount in Bhavbol is an integer number of paise. */
 export const PAISE_PER_RUPEE = 100;
 
 /** Lowest listing or offer price: Rs 1. */

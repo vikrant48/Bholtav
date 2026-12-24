@@ -13,8 +13,8 @@ export default function appConfig({ config }: ConfigContext): ExpoConfig {
   const googleMapsKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY?.trim();
   return {
     ...config,
-    name: config.name ?? 'Bholtav',
-    slug: config.slug ?? 'bholtav',
+    name: config.name ?? 'Bhavbol',
+    slug: config.slug ?? 'bhavbol',
     plugins: [
       ...(config.plugins ?? []),
       [

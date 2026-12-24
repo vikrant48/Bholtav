@@ -5,7 +5,7 @@ These are colours, spacing, radii, typography and breakpoints. The package has n
 dependencies and runs unchanged in Node, browsers and React Native. It has no top-level await,
 so a CommonJS `tailwind.config.js` can `require()` it.
 
-> **Placeholder brand.** The Bholtav brand identity is not designed yet. The palette (deep teal +
+> **Placeholder brand.** The Bhavbol brand identity is not designed yet. The palette (deep teal +
 > saffron) is an accessible placeholder. To rebrand, change the hexes in `src/palette.ts`. The
 > tests will fail if any semantic pairing drops below WCAG 2.2 AA.
 

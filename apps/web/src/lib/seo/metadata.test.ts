@@ -23,16 +23,16 @@ describe('trimDescription', () => {
 describe('productMetadata', () => {
   it('builds title, description, canonical, Open Graph and Twitter card', () => {
     const listing = makePublicListing();
-    const metadata = productMetadata(listing, { url: URL, price: '₹35,000', siteName: 'Bholtav' });
+    const metadata = productMetadata(listing, { url: URL, price: '₹35,000', siteName: 'Bhavbol' });
     const photo = listing.photos[0]?.variants.large;
     expect(metadata.title).toBe('iPhone 13, 128 GB - ₹35,000');
     expect(metadata.description).toBe(listing.description);
     expect(metadata.alternates).toEqual({ canonical: URL });
     expect(metadata.openGraph).toEqual({
-      title: 'iPhone 13, 128 GB - ₹35,000 | Bholtav',
+      title: 'iPhone 13, 128 GB - ₹35,000 | Bhavbol',
       description: listing.description,
       url: URL,
-      siteName: 'Bholtav',
+      siteName: 'Bhavbol',
       images: [{ url: photo?.url, width: photo?.width, height: photo?.height, alt: listing.title }],
     });
     expect(metadata.twitter).toMatchObject({ card: 'summary_large_image', images: [photo?.url] });
@@ -43,7 +43,7 @@ describe('productMetadata', () => {
     const metadata = productMetadata(makePublicListing({ status: 'sold' }), {
       url: URL,
       price: '₹35,000',
-      siteName: 'Bholtav',
+      siteName: 'Bhavbol',
     });
     expect(metadata.robots).toEqual({ index: false, follow: true });
   });
@@ -52,7 +52,7 @@ describe('productMetadata', () => {
     const metadata = productMetadata(makePublicListing({ photos: [] }), {
       url: URL,
       price: '₹35,000',
-      siteName: 'Bholtav',
+      siteName: 'Bhavbol',
     });
     expect(metadata.twitter).toMatchObject({ card: 'summary' });
   });
@@ -64,13 +64,13 @@ describe('browseMetadata', () => {
       title: 'Mobiles for sale',
       description: 'Buy used mobiles.',
       url: 'https://bholtav.test/c/mobiles',
-      siteName: 'Bholtav',
+      siteName: 'Bhavbol',
     });
     expect(metadata.title).toBe('Mobiles for sale');
     expect(metadata.alternates).toEqual({ canonical: 'https://bholtav.test/c/mobiles' });
     expect(metadata.openGraph).toMatchObject({
       type: 'website',
-      title: 'Mobiles for sale | Bholtav',
+      title: 'Mobiles for sale | Bhavbol',
       url: 'https://bholtav.test/c/mobiles',
     });
   });

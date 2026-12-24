@@ -2,7 +2,7 @@
   "name": "@bholtav/worker",
   "version": "0.0.0",
   "private": true,
-  "description": "Bholtav background worker (BullMQ jobs: media, notifications, search indexing, expiries).",
+  "description": "Bhavbol background worker (BullMQ jobs: media, notifications, search indexing, expiries).",
   "type": "module",
   "scripts": {
     "build": "nest build",

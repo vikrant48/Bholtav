@@ -5,7 +5,7 @@ import { OrderScreen } from '@/screens/order-screen';
 
 /**
  * One order (`/orders/<id>`; `?pay=1` opens the Secure Pay checkout at once). Also the app link
- * the checkout page returns to (`bholtav://orders/<id>`) and where order pushes and alerts lead.
+ * the checkout page returns to (`bhavbol://orders/<id>`) and where order pushes and alerts lead.
  */
 export default function OrderRoute() {
   const { id, pay } = useLocalSearchParams<{ id: string; pay?: string }>();

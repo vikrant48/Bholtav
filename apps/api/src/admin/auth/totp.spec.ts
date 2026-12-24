@@ -64,7 +64,7 @@ describe('base32 and otpauth URI', () => {
 
   it('builds the key URI of the authenticator app', () => {
     const uri = otpauthUri(SEED, 'ops@example.com');
-    expect(uri).toMatch(/^otpauth:\/\/totp\/Bholtav%20Admin:ops%40example\.com\?/);
+    expect(uri).toMatch(/^otpauth:\/\/totp\/Bhavbol%20Admin:ops%40example\.com\?/);
     expect(new URL(uri).searchParams.get('secret')).toBe(base32Encode(SEED));
     expect(new URL(uri).searchParams.get('digits')).toBe('6');
   });

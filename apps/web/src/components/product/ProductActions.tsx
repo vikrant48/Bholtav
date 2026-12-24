@@ -35,7 +35,7 @@ export interface ProductActionsProps {
   listing: Pick<PublicListing, 'id' | 'title' | 'status'> & { sellerId: string };
   /** Absolute product page URL to share. */
   shareUrl: string;
-  /** Text shared with the link (`iPhone 13 for ₹35,000 on Bholtav`). */
+  /** Text shared with the link (`iPhone 13 for ₹35,000 on Bhavbol`). */
   shareText: string;
 }
 

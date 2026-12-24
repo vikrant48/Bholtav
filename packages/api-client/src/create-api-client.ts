@@ -12,7 +12,7 @@ const BASE_URL =
 /** Options for {@link createApiClient}. */
 export interface ApiClientOptions {
   /**
-   * Origin of the Bholtav API, e.g. `http://localhost:4000` or `https://api.example.com`, optionally
+   * Origin of the Bhavbol API, e.g. `http://localhost:4000` or `https://api.example.com`, optionally
    * with a path prefix (`https://example.com/api`). Do not include `/v1`: every path in the OpenAPI
    * document already starts with it. Throws a `TypeError` for anything else.
    */

@@ -193,7 +193,7 @@ export class ListingsService {
   }
 
   /**
-   * The seller sold the item (met the buyer, or outside Bholtav): the listing is closed. A reserved
+   * The seller sold the item (met the buyer, or outside Bhavbol): the listing is closed. A reserved
    * listing's reservation is completed in the same transaction (Step 15); the worker closes the
    * other buyers' open negotiations on `listing.sold`. Refused while the listing has an open order
    * (Step 17): the order marks the listing sold itself (Secure Pay when paid, meet in person when

@@ -9,7 +9,7 @@ import { useState } from 'react';
 export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
-  const text = `Bholtav Admin recovery codes (each works once)\n\n${codes.join('\n')}\n`;
+  const text = `Bhavbol Admin recovery codes (each works once)\n\n${codes.join('\n')}\n`;
 
   async function copy() {
     try {
@@ -24,7 +24,7 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'bholtav-admin-recovery-codes.txt';
+    link.download = 'bhavbol-admin-recovery-codes.txt';
     link.click();
     URL.revokeObjectURL(url);
   }

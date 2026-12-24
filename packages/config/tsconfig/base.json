@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "display": "Bholtav base (strict)",
+  "display": "Bhavbol base (strict)",
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,

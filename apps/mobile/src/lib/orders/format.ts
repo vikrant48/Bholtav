@@ -161,7 +161,7 @@ export function checkoutPageUrl(siteUrl: string, sessionPath: string): string {
   return `${base}${sessionPath}${sessionPath.includes('?') ? '&' : '?'}return=app`;
 }
 
-/** The app link the checkout page returns to (`bholtav://orders/<id>`). */
+/** The app link the checkout page returns to (`bhavbol://orders/<id>`). */
 export function orderReturnUrl(scheme: string, orderId: string): string {
   return `${scheme}://orders/${orderId}`;
 }

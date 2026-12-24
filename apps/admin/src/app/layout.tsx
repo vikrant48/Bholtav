@@ -9,7 +9,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
-  title: { default: 'Bholtav Admin', template: '%s | Bholtav Admin' },
+  title: { default: 'Bhavbol Admin', template: '%s | Bhavbol Admin' },
   // The admin panel must never appear in search results.
   robots: { index: false, follow: false, nocache: true },
   referrer: 'no-referrer',

@@ -6,7 +6,7 @@ import { z } from 'zod';
  */
 const serverEnvSchema = z.object({
   /**
-   * Origin of the Bholtav API that `/v1/*` is proxied to, e.g. `http://localhost:4000`. No path:
+   * Origin of the Bhavbol API that `/v1/*` is proxied to, e.g. `http://localhost:4000`. No path:
    * every API path already starts with /v1.
    */
   API_URL: z

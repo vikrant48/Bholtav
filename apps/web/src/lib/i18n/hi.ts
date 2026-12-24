@@ -26,11 +26,11 @@ export const webHi: Readonly<Record<WebMessageKey, string>> = {
   'browse.subcategories': '{{category}} के प्रकार',
   'browse.city.categories': '{{city}} में कैटेगरी',
   'browse.category.description':
-    'Bholtav पर अपने आस-पास पुराने {{category}} खरीदें और बेचें। दाम मिलाएँ, फ़ोटो और वीडियो देखें, और सही तरीके से मोल-भाव करें।',
+    'Bhavbol पर अपने आस-पास पुराने {{category}} खरीदें और बेचें। दाम मिलाएँ, फ़ोटो और वीडियो देखें, और सही तरीके से मोल-भाव करें।',
   'browse.city.description':
-    '{{city}}, {{state}} में बिक्री के लिए पुराना सामान: मोबाइल, बाइक, फ़र्नीचर और बहुत कुछ, Bholtav पर। सही तरीके से मोल-भाव करें।',
+    '{{city}}, {{state}} में बिक्री के लिए पुराना सामान: मोबाइल, बाइक, फ़र्नीचर और बहुत कुछ, Bhavbol पर। सही तरीके से मोल-भाव करें।',
   'browse.city_category.description':
-    'Bholtav पर {{city}}, {{state}} में पुराने {{category}} खरीदें और बेचें। दाम मिलाएँ और सही तरीके से मोल-भाव करें।',
+    'Bhavbol पर {{city}}, {{state}} में पुराने {{category}} खरीदें और बेचें। दाम मिलाएँ और सही तरीके से मोल-भाव करें।',
   'browse.location.change': 'जगह बदलें',
   'browse.location.locating': 'आपकी जगह ढूँढी जा रही है…',
   'browse.location.unavailable': 'आपकी जगह नहीं मिल सकी। इसके बजाय कोई शहर चुनें।',
@@ -89,7 +89,7 @@ export const webHi: Readonly<Record<WebMessageKey, string>> = {
   'trust.about_title': 'ट्रस्ट स्कोर क्या है?',
   'review.form.star_choice': '{{stars}}: {{label}}',
   'reviews.loading_more': 'और रिव्यू लोड हो रहे हैं…',
-  'profile.public.meta_description': 'Bholtav पर {{name}} का ट्रस्ट स्कोर, बैज और रिव्यू।',
+  'profile.public.meta_description': 'Bhavbol पर {{name}} का ट्रस्ट स्कोर, बैज और रिव्यू।',
   // Moderation, reports and blocks (Step 19)
   'moderation.retry_time': '{{date}} को {{time}} बजे के बाद',
   'block.list.loading_more': 'और लोड हो रहे हैं…',

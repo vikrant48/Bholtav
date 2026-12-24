@@ -36,7 +36,7 @@ export function chatPushContent(context: ChatPushContext): ChatPushContent | nul
   else preview = { kind: 'text', text: messagePreview(latest.body ?? '') };
   return {
     type: 'chat.message',
-    senderName: context.senderName ?? 'Bholtav',
+    senderName: context.senderName ?? 'Bhavbol',
     count: context.unreadCount,
     preview,
   };

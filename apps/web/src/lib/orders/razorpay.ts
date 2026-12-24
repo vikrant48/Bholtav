@@ -4,7 +4,7 @@ import { loadScript } from '@/lib/load-script';
 /*
  * Razorpay Checkout (Standard Web Checkout) on the checkout page. Only the public key ID (from the
  * API) is used here; the key secret stays on the server, which verifies every payment's signature.
- * No prefill: Bholtav never passes the buyer's phone number or email to the payment window.
+ * No prefill: Bhavbol never passes the buyer's phone number or email to the payment window.
  */
 
 export const RAZORPAY_CHECKOUT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';

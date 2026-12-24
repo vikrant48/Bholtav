@@ -48,7 +48,7 @@ describe('BuySheet', () => {
     );
 
     // Meet in person is chosen first, with the safety tips.
-    expect(screen.getByText('Never pay in advance outside Bholtav.')).toBeTruthy();
+    expect(screen.getByText('Never pay in advance outside Bhavbol.')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /^Secure Pay/ }));
     expect(screen.getByText('Item ₹35,000 + buyer protection ₹700 = ₹35,700')).toBeTruthy();
     expect(screen.getByText('Buyer protection (2%)')).toBeTruthy();

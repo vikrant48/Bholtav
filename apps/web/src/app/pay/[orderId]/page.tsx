@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * The Secure Pay checkout page (`/pay/<orderId>?token=…[&return=app]`). It needs no website session:
  * the short-lived checkout token identifies the order (the mobile app opens this page in a browser
- * and gets the buyer back through its `bholtav://` link).
+ * and gets the buyer back through its `bhavbol://` link).
  */
 export default async function PayPage({ params, searchParams }: PageProps<'/pay/[orderId]'>) {
   const [{ orderId }, query] = await Promise.all([params, searchParams]);

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "display": "Bholtav Node.js service (NestJS, ESM)",
+  "display": "Bhavbol Node.js service (NestJS, ESM)",
   "extends": "./base.json",
   "compilerOptions": {
     "module": "nodenext",

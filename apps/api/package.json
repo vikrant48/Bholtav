@@ -2,7 +2,7 @@
   "name": "@bholtav/api",
   "version": "0.0.0",
   "private": true,
-  "description": "Bholtav REST API (NestJS + Fastify), versioned under /v1.",
+  "description": "Bhavbol REST API (NestJS + Fastify), versioned under /v1.",
   "type": "module",
   "scripts": {
     "build": "nest build",

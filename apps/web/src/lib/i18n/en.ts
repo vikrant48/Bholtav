@@ -28,11 +28,11 @@ export const webEn = {
   'browse.subcategories': 'Types of {{category}}',
   'browse.city.categories': 'Categories in {{city}}',
   'browse.category.description':
-    'Buy and sell used {{category}} near you on Bholtav. Compare prices, check photos and videos, and bargain the fair way.',
+    'Buy and sell used {{category}} near you on Bhavbol. Compare prices, check photos and videos, and bargain the fair way.',
   'browse.city.description':
-    'Used items for sale in {{city}}, {{state}}: mobiles, bikes, furniture and more on Bholtav. Bargain the fair way.',
+    'Used items for sale in {{city}}, {{state}}: mobiles, bikes, furniture and more on Bhavbol. Bargain the fair way.',
   'browse.city_category.description':
-    'Buy and sell used {{category}} in {{city}}, {{state}} on Bholtav. Compare prices and bargain the fair way.',
+    'Buy and sell used {{category}} in {{city}}, {{state}} on Bhavbol. Compare prices and bargain the fair way.',
   'browse.location.change': 'Change location',
   'browse.location.locating': 'Finding your location…',
   'browse.location.unavailable': 'Your location could not be found. Choose a city instead.',
@@ -92,7 +92,7 @@ export const webEn = {
   'trust.about_title': 'What is the Trust Score?',
   'review.form.star_choice': '{{stars}}: {{label}}',
   'reviews.loading_more': 'Loading more reviews…',
-  'profile.public.meta_description': 'Trust Score, badges and reviews of {{name}} on Bholtav.',
+  'profile.public.meta_description': 'Trust Score, badges and reviews of {{name}} on Bhavbol.',
   // Moderation, reports and blocks (Step 19)
   'moderation.retry_time': 'on {{date}} at {{time}}',
   'block.list.loading_more': 'Loading more…',

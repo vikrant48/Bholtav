@@ -24,7 +24,7 @@ import { fieldErrors } from '@/lib/validation';
 type Translate = I18nContextValue['t'];
 
 /** The mobile app's URL scheme (apps/mobile app.json `scheme`). */
-export const APP_SCHEME = 'bholtav';
+export const APP_SCHEME = 'bhavbol';
 
 /** Where the checkout page sends the buyer back to the app after paying. */
 export function appOrderUrl(orderId: string): string {

@@ -29,7 +29,7 @@ export function Sidebar({
   const items = navItemsFor(me.role);
   return (
     <aside className="sidebar">
-      <div className="sidebar-brand">Bholtav Admin</div>
+      <div className="sidebar-brand">Bhavbol Admin</div>
       <nav aria-label="Admin sections">
         <ul className="nav">
           {items.map((item) => (

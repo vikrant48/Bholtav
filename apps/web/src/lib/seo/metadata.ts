@@ -19,12 +19,12 @@ export interface ProductMetadataInput {
   readonly url: string;
   /** The price as shown (`₹35,000`). */
   readonly price: string;
-  /** The site name (`Bholtav`). */
+  /** The site name (`Bhavbol`). */
   readonly siteName: string;
 }
 
 /**
- * Metadata of a product page: `<title> - <price>` (the root layout adds ` | Bholtav`), the trimmed
+ * Metadata of a product page: `<title> - <price>` (the root layout adds ` | Bhavbol`), the trimmed
  * description, canonical URL, Open Graph and a large Twitter card with the first photo. `og:type`
  * is `product`, which Next's typed Open Graph does not offer, so the page renders that tag itself.
  * Sold listings are not indexed.
@@ -59,7 +59,7 @@ export function productMetadata(listing: PublicListing, input: ProductMetadataIn
 }
 
 export interface BrowseMetadataInput {
-  /** The page heading (`Mobiles for sale`); the root layout adds ` | Bholtav`. */
+  /** The page heading (`Mobiles for sale`); the root layout adds ` | Bhavbol`. */
   readonly title: string;
   readonly description: string;
   /** Canonical absolute URL (without filters). */
