@@ -4,8 +4,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.js';
-import { adminSupportTicketsList, adminSupportTicketsResolve, authDeleteAccount, authMe, authRefresh, authRegisterWithEmail, authRequestOtp, authSignInWithApple, authSignInWithEmail, authSignInWithGoogle, authSignOut, authSignOutEverywhere, authVerifyOtp, categoriesGet, categoriesList, chatGet, chatList, chatMarkRead, chatMessages, chatSend, chatStart, chatUnreadCount, checkoutDetails, checkoutVerify, favoritesList, favoritesRemove, favoritesSave, favoritesStatus, feedHome, healthGetHealth, listingsCreate, listingsDelete, listingsGetPublic, listingsMarkSold, listingsPublish, listingsRelist, listingsRenew, listingsUpdate, marketplaceSettingsGet, mediaComplete, mediaCreateUpload, mediaDelete, mediaGet, myListingsGet, myListingsList, notificationSettingsGet, notificationSettingsUpdate, notificationsList, notificationsMarkRead, notificationsUnreadCount, offersAccept, offersCancelReservation, offersCounter, offersDecline, offersGet, offersList, offersOfferState, offersStart, offersWithdraw, type Options, ordersCancel, ordersCheckoutSession, ordersConfirmReceived, ordersCreate, ordersDispute, ordersGet, ordersHandedOver, ordersList, ordersMarkCompleted, ordersPurchaseOptions, ordersReportProblem, payoutAccountsCreate, payoutAccountsGet, payoutAccountsRefresh, payoutAccountsUpdate, profileGet, profileUpdate, pushTokensRegister, pushTokensUnregister, recentlyViewedClear, recentlyViewedList, recentlyViewedRecord, savedSearchesCreate, savedSearchesDelete, savedSearchesList, savedSearchesMarkSeen, savedSearchesUpdate, searchListings, sitemapListings, sitemapShards } from '../sdk.gen.js';
-import type { AdminSupportTicketsListData, AdminSupportTicketsListError, AdminSupportTicketsListResponse, AdminSupportTicketsResolveData, AdminSupportTicketsResolveError, AdminSupportTicketsResolveResponse, AuthDeleteAccountData, AuthDeleteAccountError, AuthDeleteAccountResponse, AuthMeData, AuthMeError, AuthMeResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthRegisterWithEmailData, AuthRegisterWithEmailError, AuthRegisterWithEmailResponse, AuthRequestOtpData, AuthRequestOtpError, AuthRequestOtpResponse, AuthSignInWithAppleData, AuthSignInWithAppleError, AuthSignInWithAppleResponse, AuthSignInWithEmailData, AuthSignInWithEmailError, AuthSignInWithEmailResponse, AuthSignInWithGoogleData, AuthSignInWithGoogleError, AuthSignInWithGoogleResponse, AuthSignOutData, AuthSignOutError, AuthSignOutEverywhereData, AuthSignOutEverywhereError, AuthSignOutEverywhereResponse, AuthSignOutResponse, AuthVerifyOtpData, AuthVerifyOtpError, AuthVerifyOtpResponse, CategoriesGetData, CategoriesGetError, CategoriesGetResponse, CategoriesListData, CategoriesListResponse, ChatGetData, ChatGetError, ChatGetResponse, ChatListData, ChatListError, ChatListResponse, ChatMarkReadData, ChatMarkReadError, ChatMarkReadResponse, ChatMessagesData, ChatMessagesError, ChatMessagesResponse, ChatSendData, ChatSendError, ChatSendResponse, ChatStartData, ChatStartError, ChatStartResponse, ChatUnreadCountData, ChatUnreadCountError, ChatUnreadCountResponse, CheckoutDetailsData, CheckoutDetailsError, CheckoutDetailsResponse, CheckoutVerifyData, CheckoutVerifyError, CheckoutVerifyResponse, FavoritesListData, FavoritesListError, FavoritesListResponse, FavoritesRemoveData, FavoritesRemoveError, FavoritesRemoveResponse, FavoritesSaveData, FavoritesSaveError, FavoritesSaveResponse, FavoritesStatusData, FavoritesStatusError, FavoritesStatusResponse, FeedHomeData, FeedHomeError, FeedHomeResponse, HealthGetHealthData, HealthGetHealthError, HealthGetHealthResponse, ListingsCreateData, ListingsCreateError, ListingsCreateResponse, ListingsDeleteData, ListingsDeleteError, ListingsDeleteResponse, ListingsGetPublicData, ListingsGetPublicError, ListingsGetPublicResponse, ListingsMarkSoldData, ListingsMarkSoldError, ListingsMarkSoldResponse, ListingsPublishData, ListingsPublishError, ListingsPublishResponse, ListingsRelistData, ListingsRelistError, ListingsRelistResponse, ListingsRenewData, ListingsRenewError, ListingsRenewResponse, ListingsUpdateData, ListingsUpdateError, ListingsUpdateResponse, MarketplaceSettingsGetData, MarketplaceSettingsGetResponse, MediaCompleteData, MediaCompleteError, MediaCompleteResponse, MediaCreateUploadData, MediaCreateUploadError, MediaCreateUploadResponse, MediaDeleteData, MediaDeleteError, MediaDeleteResponse, MediaGetData, MediaGetError, MediaGetResponse, MyListingsGetData, MyListingsGetError, MyListingsGetResponse, MyListingsListData, MyListingsListError, MyListingsListResponse, NotificationSettingsGetData, NotificationSettingsGetError, NotificationSettingsGetResponse, NotificationSettingsUpdateData, NotificationSettingsUpdateError, NotificationSettingsUpdateResponse, NotificationsListData, NotificationsListError, NotificationsListResponse, NotificationsMarkReadData, NotificationsMarkReadError, NotificationsMarkReadResponse, NotificationsUnreadCountData, NotificationsUnreadCountError, NotificationsUnreadCountResponse, OffersAcceptData, OffersAcceptError, OffersAcceptResponse, OffersCancelReservationData, OffersCancelReservationError, OffersCancelReservationResponse, OffersCounterData, OffersCounterError, OffersCounterResponse, OffersDeclineData, OffersDeclineError, OffersDeclineResponse, OffersGetData, OffersGetError, OffersGetResponse, OffersListData, OffersListError, OffersListResponse, OffersOfferStateData, OffersOfferStateError, OffersOfferStateResponse, OffersStartData, OffersStartError, OffersStartResponse, OffersWithdrawData, OffersWithdrawError, OffersWithdrawResponse, OrdersCancelData, OrdersCancelError, OrdersCancelResponse, OrdersCheckoutSessionData, OrdersCheckoutSessionError, OrdersCheckoutSessionResponse, OrdersConfirmReceivedData, OrdersConfirmReceivedError, OrdersConfirmReceivedResponse, OrdersCreateData, OrdersCreateError, OrdersCreateResponse, OrdersDisputeData, OrdersDisputeError, OrdersDisputeResponse, OrdersGetData, OrdersGetError, OrdersGetResponse, OrdersHandedOverData, OrdersHandedOverError, OrdersHandedOverResponse, OrdersListData, OrdersListError, OrdersListResponse, OrdersMarkCompletedData, OrdersMarkCompletedError, OrdersMarkCompletedResponse, OrdersPurchaseOptionsData, OrdersPurchaseOptionsError, OrdersPurchaseOptionsResponse, OrdersReportProblemData, OrdersReportProblemError, OrdersReportProblemResponse, PayoutAccountsCreateData, PayoutAccountsCreateError, PayoutAccountsCreateResponse, PayoutAccountsGetData, PayoutAccountsGetError, PayoutAccountsGetResponse, PayoutAccountsRefreshData, PayoutAccountsRefreshError, PayoutAccountsRefreshResponse, PayoutAccountsUpdateData, PayoutAccountsUpdateError, PayoutAccountsUpdateResponse, ProfileGetData, ProfileGetError, ProfileGetResponse, ProfileUpdateData, ProfileUpdateError, ProfileUpdateResponse, PushTokensRegisterData, PushTokensRegisterError, PushTokensRegisterResponse, PushTokensUnregisterData, PushTokensUnregisterError, PushTokensUnregisterResponse, RecentlyViewedClearData, RecentlyViewedClearError, RecentlyViewedClearResponse, RecentlyViewedListData, RecentlyViewedListError, RecentlyViewedListResponse, RecentlyViewedRecordData, RecentlyViewedRecordError, RecentlyViewedRecordResponse, SavedSearchesCreateData, SavedSearchesCreateError, SavedSearchesCreateResponse, SavedSearchesDeleteData, SavedSearchesDeleteError, SavedSearchesDeleteResponse, SavedSearchesListData, SavedSearchesListError, SavedSearchesListResponse, SavedSearchesMarkSeenData, SavedSearchesMarkSeenError, SavedSearchesMarkSeenResponse, SavedSearchesUpdateData, SavedSearchesUpdateError, SavedSearchesUpdateResponse, SearchListingsData, SearchListingsError, SearchListingsResponse, SitemapListingsData, SitemapListingsError, SitemapListingsResponse, SitemapShardsData, SitemapShardsError, SitemapShardsResponse } from '../types.gen.js';
+import { adminAuditLogsList, adminAuthLogin, adminAuthLogout, adminAuthMe, adminAuthMfaSetupConfirm, adminAuthMfaVerify, adminAuthRefresh, adminBannedTermsCreate, adminBannedTermsList, adminBannedTermsUpdate, adminCategoriesCreate, adminCategoriesList, adminCategoriesUpdate, adminModerationGetCase, adminModerationListCases, adminModerationResolveCase, adminPayoutsListAccounts, adminPayoutsListEscrow, adminPayoutsListFailures, adminReportsList, adminReviewsHide, adminSettingsGet, adminSettingsUpdateMarketplace, adminSettingsUpdateModeration, adminStaffList, adminStaffResetMfa, adminStaffSetRole, adminStatsOverview, adminSupportTicketsGet, adminSupportTicketsList, adminSupportTicketsResolve, adminUsersBan, adminUsersGet, adminUsersSearch, adminUsersSuspend, adminUsersUnban, adminUsersUnsuspend, authDeleteAccount, authMe, authRefresh, authRegisterWithEmail, authRequestOtp, authSignInWithApple, authSignInWithEmail, authSignInWithGoogle, authSignOut, authSignOutEverywhere, authVerifyOtp, blocksCreate, blocksList, blocksRemove, blocksStatus, categoriesGet, categoriesList, chatGet, chatList, chatMarkRead, chatMessages, chatSend, chatStart, chatUnreadCount, checkoutDetails, checkoutVerify, favoritesList, favoritesRemove, favoritesSave, favoritesStatus, feedHome, healthGetHealth, listingsCreate, listingsDelete, listingsGetPublic, listingsMarkSold, listingsPublish, listingsRelist, listingsRenew, listingsUpdate, marketplaceSettingsClient, marketplaceSettingsGet, mediaComplete, mediaCreateUpload, mediaDelete, mediaGet, myListingsGet, myListingsList, notificationSettingsGet, notificationSettingsUpdate, notificationsList, notificationsMarkRead, notificationsUnreadCount, offersAccept, offersCancelReservation, offersCounter, offersDecline, offersGet, offersList, offersOfferState, offersStart, offersWithdraw, type Options, ordersCancel, ordersCheckoutSession, ordersConfirmReceived, ordersCreate, ordersDispute, ordersGet, ordersHandedOver, ordersList, ordersMarkCompleted, ordersPurchaseOptions, ordersReportProblem, payoutAccountsCreate, payoutAccountsGet, payoutAccountsRefresh, payoutAccountsUpdate, profileGet, profileUpdate, pushTokensRegister, pushTokensUnregister, recentlyViewedClear, recentlyViewedList, recentlyViewedRecord, reportsCreate, reviewsCreate, reviewsListReceived, savedSearchesCreate, savedSearchesDelete, savedSearchesList, savedSearchesMarkSeen, savedSearchesUpdate, searchListings, sitemapListings, sitemapShards, usersMine, usersProfile } from '../sdk.gen.js';
+import type { AdminAuditLogsListData, AdminAuditLogsListError, AdminAuditLogsListResponse, AdminAuthLoginData, AdminAuthLoginError, AdminAuthLoginResponse, AdminAuthLogoutData, AdminAuthLogoutError, AdminAuthLogoutResponse, AdminAuthMeData, AdminAuthMeError, AdminAuthMeResponse, AdminAuthMfaSetupConfirmData, AdminAuthMfaSetupConfirmError, AdminAuthMfaSetupConfirmResponse, AdminAuthMfaVerifyData, AdminAuthMfaVerifyError, AdminAuthMfaVerifyResponse, AdminAuthRefreshData, AdminAuthRefreshError, AdminAuthRefreshResponse, AdminBannedTermsCreateData, AdminBannedTermsCreateError, AdminBannedTermsCreateResponse, AdminBannedTermsListData, AdminBannedTermsListError, AdminBannedTermsListResponse, AdminBannedTermsUpdateData, AdminBannedTermsUpdateError, AdminBannedTermsUpdateResponse, AdminCategoriesCreateData, AdminCategoriesCreateError, AdminCategoriesCreateResponse, AdminCategoriesListData, AdminCategoriesListError, AdminCategoriesListResponse, AdminCategoriesUpdateData, AdminCategoriesUpdateError, AdminCategoriesUpdateResponse, AdminModerationGetCaseData, AdminModerationGetCaseError, AdminModerationGetCaseResponse, AdminModerationListCasesData, AdminModerationListCasesError, AdminModerationListCasesResponse, AdminModerationResolveCaseData, AdminModerationResolveCaseError, AdminModerationResolveCaseResponse, AdminPayoutsListAccountsData, AdminPayoutsListAccountsError, AdminPayoutsListAccountsResponse, AdminPayoutsListEscrowData, AdminPayoutsListEscrowError, AdminPayoutsListEscrowResponse, AdminPayoutsListFailuresData, AdminPayoutsListFailuresError, AdminPayoutsListFailuresResponse, AdminReportsListData, AdminReportsListError, AdminReportsListResponse, AdminReviewsHideData, AdminReviewsHideError, AdminReviewsHideResponse, AdminSettingsGetData, AdminSettingsGetError, AdminSettingsGetResponse, AdminSettingsUpdateMarketplaceData, AdminSettingsUpdateMarketplaceError, AdminSettingsUpdateMarketplaceResponse, AdminSettingsUpdateModerationData, AdminSettingsUpdateModerationError, AdminSettingsUpdateModerationResponse, AdminStaffListData, AdminStaffListError, AdminStaffListResponse, AdminStaffResetMfaData, AdminStaffResetMfaError, AdminStaffResetMfaResponse, AdminStaffSetRoleData, AdminStaffSetRoleError, AdminStaffSetRoleResponse, AdminStatsOverviewData, AdminStatsOverviewError, AdminStatsOverviewResponse, AdminSupportTicketsGetData, AdminSupportTicketsGetError, AdminSupportTicketsGetResponse, AdminSupportTicketsListData, AdminSupportTicketsListError, AdminSupportTicketsListResponse, AdminSupportTicketsResolveData, AdminSupportTicketsResolveError, AdminSupportTicketsResolveResponse, AdminUsersBanData, AdminUsersBanError, AdminUsersBanResponse, AdminUsersGetData, AdminUsersGetError, AdminUsersGetResponse, AdminUsersSearchData, AdminUsersSearchError, AdminUsersSearchResponse, AdminUsersSuspendData, AdminUsersSuspendError, AdminUsersSuspendResponse, AdminUsersUnbanData, AdminUsersUnbanError, AdminUsersUnbanResponse, AdminUsersUnsuspendData, AdminUsersUnsuspendError, AdminUsersUnsuspendResponse, AuthDeleteAccountData, AuthDeleteAccountError, AuthDeleteAccountResponse, AuthMeData, AuthMeError, AuthMeResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthRegisterWithEmailData, AuthRegisterWithEmailError, AuthRegisterWithEmailResponse, AuthRequestOtpData, AuthRequestOtpError, AuthRequestOtpResponse, AuthSignInWithAppleData, AuthSignInWithAppleError, AuthSignInWithAppleResponse, AuthSignInWithEmailData, AuthSignInWithEmailError, AuthSignInWithEmailResponse, AuthSignInWithGoogleData, AuthSignInWithGoogleError, AuthSignInWithGoogleResponse, AuthSignOutData, AuthSignOutError, AuthSignOutEverywhereData, AuthSignOutEverywhereError, AuthSignOutEverywhereResponse, AuthSignOutResponse, AuthVerifyOtpData, AuthVerifyOtpError, AuthVerifyOtpResponse, BlocksCreateData, BlocksCreateError, BlocksCreateResponse, BlocksListData, BlocksListError, BlocksListResponse, BlocksRemoveData, BlocksRemoveError, BlocksRemoveResponse, BlocksStatusData, BlocksStatusError, BlocksStatusResponse, CategoriesGetData, CategoriesGetError, CategoriesGetResponse, CategoriesListData, CategoriesListResponse, ChatGetData, ChatGetError, ChatGetResponse, ChatListData, ChatListError, ChatListResponse, ChatMarkReadData, ChatMarkReadError, ChatMarkReadResponse, ChatMessagesData, ChatMessagesError, ChatMessagesResponse, ChatSendData, ChatSendError, ChatSendResponse, ChatStartData, ChatStartError, ChatStartResponse, ChatUnreadCountData, ChatUnreadCountError, ChatUnreadCountResponse, CheckoutDetailsData, CheckoutDetailsError, CheckoutDetailsResponse, CheckoutVerifyData, CheckoutVerifyError, CheckoutVerifyResponse, FavoritesListData, FavoritesListError, FavoritesListResponse, FavoritesRemoveData, FavoritesRemoveError, FavoritesRemoveResponse, FavoritesSaveData, FavoritesSaveError, FavoritesSaveResponse, FavoritesStatusData, FavoritesStatusError, FavoritesStatusResponse, FeedHomeData, FeedHomeError, FeedHomeResponse, HealthGetHealthData, HealthGetHealthError, HealthGetHealthResponse, ListingsCreateData, ListingsCreateError, ListingsCreateResponse, ListingsDeleteData, ListingsDeleteError, ListingsDeleteResponse, ListingsGetPublicData, ListingsGetPublicError, ListingsGetPublicResponse, ListingsMarkSoldData, ListingsMarkSoldError, ListingsMarkSoldResponse, ListingsPublishData, ListingsPublishError, ListingsPublishResponse, ListingsRelistData, ListingsRelistError, ListingsRelistResponse, ListingsRenewData, ListingsRenewError, ListingsRenewResponse, ListingsUpdateData, ListingsUpdateError, ListingsUpdateResponse, MarketplaceSettingsClientData, MarketplaceSettingsClientResponse, MarketplaceSettingsGetData, MarketplaceSettingsGetResponse, MediaCompleteData, MediaCompleteError, MediaCompleteResponse, MediaCreateUploadData, MediaCreateUploadError, MediaCreateUploadResponse, MediaDeleteData, MediaDeleteError, MediaDeleteResponse, MediaGetData, MediaGetError, MediaGetResponse, MyListingsGetData, MyListingsGetError, MyListingsGetResponse, MyListingsListData, MyListingsListError, MyListingsListResponse, NotificationSettingsGetData, NotificationSettingsGetError, NotificationSettingsGetResponse, NotificationSettingsUpdateData, NotificationSettingsUpdateError, NotificationSettingsUpdateResponse, NotificationsListData, NotificationsListError, NotificationsListResponse, NotificationsMarkReadData, NotificationsMarkReadError, NotificationsMarkReadResponse, NotificationsUnreadCountData, NotificationsUnreadCountError, NotificationsUnreadCountResponse, OffersAcceptData, OffersAcceptError, OffersAcceptResponse, OffersCancelReservationData, OffersCancelReservationError, OffersCancelReservationResponse, OffersCounterData, OffersCounterError, OffersCounterResponse, OffersDeclineData, OffersDeclineError, OffersDeclineResponse, OffersGetData, OffersGetError, OffersGetResponse, OffersListData, OffersListError, OffersListResponse, OffersOfferStateData, OffersOfferStateError, OffersOfferStateResponse, OffersStartData, OffersStartError, OffersStartResponse, OffersWithdrawData, OffersWithdrawError, OffersWithdrawResponse, OrdersCancelData, OrdersCancelError, OrdersCancelResponse, OrdersCheckoutSessionData, OrdersCheckoutSessionError, OrdersCheckoutSessionResponse, OrdersConfirmReceivedData, OrdersConfirmReceivedError, OrdersConfirmReceivedResponse, OrdersCreateData, OrdersCreateError, OrdersCreateResponse, OrdersDisputeData, OrdersDisputeError, OrdersDisputeResponse, OrdersGetData, OrdersGetError, OrdersGetResponse, OrdersHandedOverData, OrdersHandedOverError, OrdersHandedOverResponse, OrdersListData, OrdersListError, OrdersListResponse, OrdersMarkCompletedData, OrdersMarkCompletedError, OrdersMarkCompletedResponse, OrdersPurchaseOptionsData, OrdersPurchaseOptionsError, OrdersPurchaseOptionsResponse, OrdersReportProblemData, OrdersReportProblemError, OrdersReportProblemResponse, PayoutAccountsCreateData, PayoutAccountsCreateError, PayoutAccountsCreateResponse, PayoutAccountsGetData, PayoutAccountsGetError, PayoutAccountsGetResponse, PayoutAccountsRefreshData, PayoutAccountsRefreshError, PayoutAccountsRefreshResponse, PayoutAccountsUpdateData, PayoutAccountsUpdateError, PayoutAccountsUpdateResponse, ProfileGetData, ProfileGetError, ProfileGetResponse, ProfileUpdateData, ProfileUpdateError, ProfileUpdateResponse, PushTokensRegisterData, PushTokensRegisterError, PushTokensRegisterResponse, PushTokensUnregisterData, PushTokensUnregisterError, PushTokensUnregisterResponse, RecentlyViewedClearData, RecentlyViewedClearError, RecentlyViewedClearResponse, RecentlyViewedListData, RecentlyViewedListError, RecentlyViewedListResponse, RecentlyViewedRecordData, RecentlyViewedRecordError, RecentlyViewedRecordResponse, ReportsCreateData, ReportsCreateError, ReportsCreateResponse, ReviewsCreateData, ReviewsCreateError, ReviewsCreateResponse, ReviewsListReceivedData, ReviewsListReceivedError, ReviewsListReceivedResponse, SavedSearchesCreateData, SavedSearchesCreateError, SavedSearchesCreateResponse, SavedSearchesDeleteData, SavedSearchesDeleteError, SavedSearchesDeleteResponse, SavedSearchesListData, SavedSearchesListError, SavedSearchesListResponse, SavedSearchesMarkSeenData, SavedSearchesMarkSeenError, SavedSearchesMarkSeenResponse, SavedSearchesUpdateData, SavedSearchesUpdateError, SavedSearchesUpdateResponse, SearchListingsData, SearchListingsError, SearchListingsResponse, SitemapListingsData, SitemapListingsError, SitemapListingsResponse, SitemapShardsData, SitemapShardsError, SitemapShardsResponse, UsersMineData, UsersMineError, UsersMineResponse, UsersProfileData, UsersProfileError, UsersProfileResponse } from '../types.gen.js';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -634,7 +634,7 @@ export const searchListingsQueryKey = (options?: Options<SearchListingsData>) =>
 /**
  * Search active listings: text, category, filters, distance; facets and paging
  *
- * Text in Hindi, English or Hinglish ("मोबाइल" finds "mobile"). Filters: `category` (ID or slug, includes sub-categories), `condition` (comma-separated), `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`, `postedWithin` (24h, 7d, 30d), `verified=true`, and category fields as `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`.max` (numbers, years; need `category`). Sorts: relevance (default with `q`), newest (default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the first page only; pass `nextCursor` as `cursor` with the same filters and sort for the next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact one given.
+ * Text in Hindi, English or Hinglish ("मोबाइल" finds "mobile"). Filters: `category` (ID or slug, includes sub-categories), `condition` (comma-separated), `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`, `postedWithin` (24h, 7d, 30d), `verified=true`, and category fields as `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`.max` (numbers, years; need `category`). Sorts: relevance (default with `q`), newest (default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the first page only; pass `nextCursor` as `cursor` with the same filters and sort for the next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact one given. Signed in, the listings of users you blocked (or who blocked you) are left out.
  */
 export const searchListingsOptions = (options?: Options<SearchListingsData>) => queryOptions<SearchListingsResponse, SearchListingsError, SearchListingsResponse, ReturnType<typeof searchListingsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -654,7 +654,7 @@ export const searchListingsInfiniteQueryKey = (options?: Options<SearchListingsD
 /**
  * Search active listings: text, category, filters, distance; facets and paging
  *
- * Text in Hindi, English or Hinglish ("मोबाइल" finds "mobile"). Filters: `category` (ID or slug, includes sub-categories), `condition` (comma-separated), `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`, `postedWithin` (24h, 7d, 30d), `verified=true`, and category fields as `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`.max` (numbers, years; need `category`). Sorts: relevance (default with `q`), newest (default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the first page only; pass `nextCursor` as `cursor` with the same filters and sort for the next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact one given.
+ * Text in Hindi, English or Hinglish ("मोबाइल" finds "mobile"). Filters: `category` (ID or slug, includes sub-categories), `condition` (comma-separated), `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`, `postedWithin` (24h, 7d, 30d), `verified=true`, and category fields as `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`.max` (numbers, years; need `category`). Sorts: relevance (default with `q`), newest (default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the first page only; pass `nextCursor` as `cursor` with the same filters and sort for the next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact one given. Signed in, the listings of users you blocked (or who blocked you) are left out.
  */
 export const searchListingsInfiniteOptions = (options?: Options<SearchListingsData>) => {
     const opts = infiniteQueryOptions<SearchListingsResponse, SearchListingsError, InfiniteData<SearchListingsResponse>, QueryKey<Options<SearchListingsData>>, string | Pick<QueryKey<Options<SearchListingsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
@@ -1386,6 +1386,26 @@ export const chatMarkReadMutation = (options?: Partial<Options<ChatMarkReadData>
     return mutationOptions;
 };
 
+export const marketplaceSettingsClientQueryKey = (options?: Options<MarketplaceSettingsClientData>) => createQueryKey('marketplaceSettingsClient', options);
+
+/**
+ * The marketplace settings the apps show or compute with
+ *
+ * Offer rules, the Secure Pay fee and timers (escrow auto-release, hand-over, meetup), the review window and the listing timings. Admin-editable (Step 20): never hardcode them.
+ */
+export const marketplaceSettingsClientOptions = (options?: Options<MarketplaceSettingsClientData>) => queryOptions<MarketplaceSettingsClientResponse, DefaultError, MarketplaceSettingsClientResponse, ReturnType<typeof marketplaceSettingsClientQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await marketplaceSettingsClient({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: marketplaceSettingsClientQueryKey(options)
+});
+
 export const marketplaceSettingsGetQueryKey = (options?: Options<MarketplaceSettingsGetData>) => createQueryKey('marketplaceSettingsGet', options);
 
 /**
@@ -1915,7 +1935,7 @@ export const payoutAccountsUpdateMutation = (options?: Partial<Options<PayoutAcc
 /**
  * Set up Secure Pay payouts (KYC: PAN, address, bank account)
  *
- * Creates your Razorpay Route linked account. The full PAN and bank account number are sent to Razorpay and never stored. If a step fails, send the form again to continue. Razorpay reviews the account: switch Secure Pay on once it is `activated`.
+ * Creates your Razorpay Route linked account. The full PAN and bank account number are sent to Razorpay and never stored. If a step fails, send the form again to continue. Razorpay reviews the account: switch Secure Pay on once it is `activated`. While it `needs_clarification`, send the form again with the corrected details (resubmit).
  */
 export const payoutAccountsCreateMutation = (options?: Partial<Options<PayoutAccountsCreateData>>): UseMutationOptions<PayoutAccountsCreateResponse, PayoutAccountsCreateError, Options<PayoutAccountsCreateData>> => {
     const mutationOptions: UseMutationOptions<PayoutAccountsCreateResponse, PayoutAccountsCreateError, Options<PayoutAccountsCreateData>> = {
@@ -1996,13 +2016,1136 @@ export const adminSupportTicketsListInfiniteOptions = (options?: Options<AdminSu
     return opts as Omit<typeof opts, 'initialData'>;
 };
 
+export const adminSupportTicketsGetQueryKey = (options: Options<AdminSupportTicketsGetData>) => createQueryKey('adminSupportTicketsGet', options);
+
 /**
- * Resolve an order dispute: refund the buyer in full, or release the money to the seller
+ * A ticket with its order, both members, the chat size and the payment trail
+ */
+export const adminSupportTicketsGetOptions = (options: Options<AdminSupportTicketsGetData>) => queryOptions<AdminSupportTicketsGetResponse, AdminSupportTicketsGetError, AdminSupportTicketsGetResponse, ReturnType<typeof adminSupportTicketsGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminSupportTicketsGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminSupportTicketsGetQueryKey(options)
+});
+
+/**
+ * Resolve a ticket
+ *
+ * Order disputes: `refund` (the buyer in full, fee included) or `release` (the money to the seller). Meetup problems: `complete` (the order completes, the listing is sold) or `cancel` (the order is cancelled, the listing is on sale again).
  */
 export const adminSupportTicketsResolveMutation = (options?: Partial<Options<AdminSupportTicketsResolveData>>): UseMutationOptions<AdminSupportTicketsResolveResponse, AdminSupportTicketsResolveError, Options<AdminSupportTicketsResolveData>> => {
     const mutationOptions: UseMutationOptions<AdminSupportTicketsResolveResponse, AdminSupportTicketsResolveError, Options<AdminSupportTicketsResolveData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await adminSupportTicketsResolve({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Rate the other side of your completed order (1–5 + optional comment), once
+ *
+ * Buyer or seller of a `completed` order, before `Order.review.deadline`. Double-blind: the review stays hidden from everyone but you until the other side also rates or the time runs out; then both become visible. Reviews cannot be changed. Comments are public: phone numbers, UPI IDs and email addresses are refused.
+ */
+export const reviewsCreateMutation = (options?: Partial<Options<ReviewsCreateData>>): UseMutationOptions<ReviewsCreateResponse, ReviewsCreateError, Options<ReviewsCreateData>> => {
+    const mutationOptions: UseMutationOptions<ReviewsCreateResponse, ReviewsCreateError, Options<ReviewsCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await reviewsCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const reviewsListReceivedQueryKey = (options: Options<ReviewsListReceivedData>) => createQueryKey('reviewsListReceived', options);
+
+/**
+ * The visible reviews a user received, newest first (public)
+ *
+ * Hidden (double-blind) reviews and reviews hidden by a moderator are never listed.
+ */
+export const reviewsListReceivedOptions = (options: Options<ReviewsListReceivedData>) => queryOptions<ReviewsListReceivedResponse, ReviewsListReceivedError, ReviewsListReceivedResponse, ReturnType<typeof reviewsListReceivedQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await reviewsListReceived({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: reviewsListReceivedQueryKey(options)
+});
+
+export const reviewsListReceivedInfiniteQueryKey = (options: Options<ReviewsListReceivedData>): QueryKey<Options<ReviewsListReceivedData>> => createQueryKey('reviewsListReceived', options, true);
+
+/**
+ * The visible reviews a user received, newest first (public)
+ *
+ * Hidden (double-blind) reviews and reviews hidden by a moderator are never listed.
+ */
+export const reviewsListReceivedInfiniteOptions = (options: Options<ReviewsListReceivedData>) => {
+    const opts = infiniteQueryOptions<ReviewsListReceivedResponse, ReviewsListReceivedError, InfiniteData<ReviewsListReceivedResponse>, QueryKey<Options<ReviewsListReceivedData>>, string | Pick<QueryKey<Options<ReviewsListReceivedData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<ReviewsListReceivedData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await reviewsListReceived({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: reviewsListReceivedInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const usersProfileQueryKey = (options: Options<UsersProfileData>) => createQueryKey('usersProfile', options);
+
+/**
+ * A user’s public profile with Trust Score and badges (public)
+ *
+ * `trust.score` is null while the user has no completed deal (show "New"). `city` is the locality text of the profile; never coordinates.
+ */
+export const usersProfileOptions = (options: Options<UsersProfileData>) => queryOptions<UsersProfileResponse, UsersProfileError, UsersProfileResponse, ReturnType<typeof usersProfileQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await usersProfile({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: usersProfileQueryKey(options)
+});
+
+export const usersMineQueryKey = (options?: Options<UsersMineData>) => createQueryKey('usersMine', options);
+
+/**
+ * Your Trust Score: the points per part and how to raise it
+ *
+ * `score` is shown here even while you are new; null until it is first computed.
+ */
+export const usersMineOptions = (options?: Options<UsersMineData>) => queryOptions<UsersMineResponse, UsersMineError, UsersMineResponse, ReturnType<typeof usersMineQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await usersMine({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: usersMineQueryKey(options)
+});
+
+/**
+ * Report a listing or a user
+ *
+ * Exactly one target: `listingId` with `targetType: listing`, or `userId` with `targetType: user`, and a reason that fits it. The details are read by moderators only. One open report per target; at most 20 reports per day. A listing reported by several different accounts is hidden until a moderator has looked at it. Nobody is told who reported them.
+ */
+export const reportsCreateMutation = (options?: Partial<Options<ReportsCreateData>>): UseMutationOptions<ReportsCreateResponse, ReportsCreateError, Options<ReportsCreateData>> => {
+    const mutationOptions: UseMutationOptions<ReportsCreateResponse, ReportsCreateError, Options<ReportsCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await reportsCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Block a user (blocking them again changes nothing)
+ *
+ * Neither of you can chat, make offers or order on the other’s listings any more, and their listings disappear from your search and home feed. At most 500 blocked users.
+ */
+export const blocksCreateMutation = (options?: Partial<Options<BlocksCreateData>>): UseMutationOptions<BlocksCreateResponse, BlocksCreateError, Options<BlocksCreateData>> => {
+    const mutationOptions: UseMutationOptions<BlocksCreateResponse, BlocksCreateError, Options<BlocksCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await blocksCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Unblock a user (nothing happens if they are not blocked)
+ */
+export const blocksRemoveMutation = (options?: Partial<Options<BlocksRemoveData>>): UseMutationOptions<BlocksRemoveResponse, BlocksRemoveError, Options<BlocksRemoveData>> => {
+    const mutationOptions: UseMutationOptions<BlocksRemoveResponse, BlocksRemoveError, Options<BlocksRemoveData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await blocksRemove({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const blocksStatusQueryKey = (options: Options<BlocksStatusData>) => createQueryKey('blocksStatus', options);
+
+/**
+ * Whether you blocked this user (the Block / Unblock button)
+ *
+ * Only your own block is reported, never whether they blocked you.
+ */
+export const blocksStatusOptions = (options: Options<BlocksStatusData>) => queryOptions<BlocksStatusResponse, BlocksStatusError, BlocksStatusResponse, ReturnType<typeof blocksStatusQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await blocksStatus({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: blocksStatusQueryKey(options)
+});
+
+export const blocksListQueryKey = (options?: Options<BlocksListData>) => createQueryKey('blocksList', options);
+
+/**
+ * The users you blocked, newest first
+ */
+export const blocksListOptions = (options?: Options<BlocksListData>) => queryOptions<BlocksListResponse, BlocksListError, BlocksListResponse, ReturnType<typeof blocksListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await blocksList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: blocksListQueryKey(options)
+});
+
+export const blocksListInfiniteQueryKey = (options?: Options<BlocksListData>): QueryKey<Options<BlocksListData>> => createQueryKey('blocksList', options, true);
+
+/**
+ * The users you blocked, newest first
+ */
+export const blocksListInfiniteOptions = (options?: Options<BlocksListData>) => {
+    const opts = infiniteQueryOptions<BlocksListResponse, BlocksListError, InfiniteData<BlocksListResponse>, QueryKey<Options<BlocksListData>>, string | Pick<QueryKey<Options<BlocksListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<BlocksListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await blocksList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: blocksListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const adminModerationListCasesQueryKey = (options?: Options<AdminModerationListCasesData>) => createQueryKey('adminModerationListCases', options);
+
+/**
+ * Moderation cases: open ones oldest first (default), resolved ones newest first
+ */
+export const adminModerationListCasesOptions = (options?: Options<AdminModerationListCasesData>) => queryOptions<AdminModerationListCasesResponse, AdminModerationListCasesError, AdminModerationListCasesResponse, ReturnType<typeof adminModerationListCasesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminModerationListCases({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminModerationListCasesQueryKey(options)
+});
+
+export const adminModerationListCasesInfiniteQueryKey = (options?: Options<AdminModerationListCasesData>): QueryKey<Options<AdminModerationListCasesData>> => createQueryKey('adminModerationListCases', options, true);
+
+/**
+ * Moderation cases: open ones oldest first (default), resolved ones newest first
+ */
+export const adminModerationListCasesInfiniteOptions = (options?: Options<AdminModerationListCasesData>) => {
+    const opts = infiniteQueryOptions<AdminModerationListCasesResponse, AdminModerationListCasesError, InfiniteData<AdminModerationListCasesResponse>, QueryKey<Options<AdminModerationListCasesData>>, string | Pick<QueryKey<Options<AdminModerationListCasesData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<AdminModerationListCasesData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await adminModerationListCases({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: adminModerationListCasesInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const adminModerationGetCaseQueryKey = (options: Options<AdminModerationGetCaseData>) => createQueryKey('adminModerationGetCase', options);
+
+/**
+ * One case with its listing or user, the reasons and the reports
+ */
+export const adminModerationGetCaseOptions = (options: Options<AdminModerationGetCaseData>) => queryOptions<AdminModerationGetCaseResponse, AdminModerationGetCaseError, AdminModerationGetCaseResponse, ReturnType<typeof adminModerationGetCaseQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminModerationGetCase({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminModerationGetCaseQueryKey(options)
+});
+
+/**
+ * Resolve a case: approve, reject, remove, dismiss or uphold
+ *
+ * Listing cases: `approve` (waiting for review → live), `reject` (the seller sees `sellerReason` and may fix and resubmit), `remove` (taken down for good; a reservation is cancelled; refused while an order is open), and for report cases `dismiss` (reports dismissed; a listing hidden only by reports goes live again) or `uphold` (reports upheld: the seller’s Trust Score drops). User report cases: `dismiss` or `uphold`.
+ */
+export const adminModerationResolveCaseMutation = (options?: Partial<Options<AdminModerationResolveCaseData>>): UseMutationOptions<AdminModerationResolveCaseResponse, AdminModerationResolveCaseError, Options<AdminModerationResolveCaseData>> => {
+    const mutationOptions: UseMutationOptions<AdminModerationResolveCaseResponse, AdminModerationResolveCaseError, Options<AdminModerationResolveCaseData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminModerationResolveCase({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Hide an abusive review for good (hiding it again changes nothing)
+ *
+ * Hidden reviews leave the public profile and the Trust Score. `reason` is internal.
+ */
+export const adminReviewsHideMutation = (options?: Partial<Options<AdminReviewsHideData>>): UseMutationOptions<AdminReviewsHideResponse, AdminReviewsHideError, Options<AdminReviewsHideData>> => {
+    const mutationOptions: UseMutationOptions<AdminReviewsHideResponse, AdminReviewsHideError, Options<AdminReviewsHideData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminReviewsHide({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Admin sign-in, step 1: email + password of a moderator or admin
+ *
+ * Answers `mfa` (enter a code) or, on the first sign-in, `mfa_setup` with the otpauth URI for the QR code and the secret (shown once). Wrong password and non-staff accounts get the same `auth.invalid_credentials`.
+ */
+export const adminAuthLoginMutation = (options?: Partial<Options<AdminAuthLoginData>>): UseMutationOptions<AdminAuthLoginResponse, AdminAuthLoginError, Options<AdminAuthLoginData>> => {
+    const mutationOptions: UseMutationOptions<AdminAuthLoginResponse, AdminAuthLoginError, Options<AdminAuthLoginData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminAuthLogin({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Admin sign-in, step 2 (first time): confirm the authenticator app
+ *
+ * The first code from the app turns 2FA on. Answers the session and 10 one-time recovery codes, shown only this once.
+ */
+export const adminAuthMfaSetupConfirmMutation = (options?: Partial<Options<AdminAuthMfaSetupConfirmData>>): UseMutationOptions<AdminAuthMfaSetupConfirmResponse, AdminAuthMfaSetupConfirmError, Options<AdminAuthMfaSetupConfirmData>> => {
+    const mutationOptions: UseMutationOptions<AdminAuthMfaSetupConfirmResponse, AdminAuthMfaSetupConfirmError, Options<AdminAuthMfaSetupConfirmData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminAuthMfaSetupConfirm({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Admin sign-in, step 2: an authenticator code or a recovery code
+ *
+ * Send exactly one of `code` (6 digits) and `recoveryCode` (each works once).
+ */
+export const adminAuthMfaVerifyMutation = (options?: Partial<Options<AdminAuthMfaVerifyData>>): UseMutationOptions<AdminAuthMfaVerifyResponse, AdminAuthMfaVerifyError, Options<AdminAuthMfaVerifyData>> => {
+    const mutationOptions: UseMutationOptions<AdminAuthMfaVerifyResponse, AdminAuthMfaVerifyError, Options<AdminAuthMfaVerifyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminAuthMfaVerify({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * New admin tokens from the refresh cookie (rotation)
+ *
+ * Signed out after 30 minutes without a refresh and 8 hours after the sign-in. The panel refreshes only while the staff member is active.
+ */
+export const adminAuthRefreshMutation = (options?: Partial<Options<AdminAuthRefreshData>>): UseMutationOptions<AdminAuthRefreshResponse, AdminAuthRefreshError, Options<AdminAuthRefreshData>> => {
+    const mutationOptions: UseMutationOptions<AdminAuthRefreshResponse, AdminAuthRefreshError, Options<AdminAuthRefreshData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminAuthRefresh({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Sign out of the admin panel
+ */
+export const adminAuthLogoutMutation = (options?: Partial<Options<AdminAuthLogoutData>>): UseMutationOptions<AdminAuthLogoutResponse, AdminAuthLogoutError, Options<AdminAuthLogoutData>> => {
+    const mutationOptions: UseMutationOptions<AdminAuthLogoutResponse, AdminAuthLogoutError, Options<AdminAuthLogoutData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminAuthLogout({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const adminAuthMeQueryKey = (options?: Options<AdminAuthMeData>) => createQueryKey('adminAuthMe', options);
+
+/**
+ * The signed-in staff member
+ */
+export const adminAuthMeOptions = (options?: Options<AdminAuthMeData>) => queryOptions<AdminAuthMeResponse, AdminAuthMeError, AdminAuthMeResponse, ReturnType<typeof adminAuthMeQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminAuthMe({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminAuthMeQueryKey(options)
+});
+
+export const adminStatsOverviewQueryKey = (options?: Options<AdminStatsOverviewData>) => createQueryKey('adminStatsOverview', options);
+
+/**
+ * Dashboard: users, listings, orders, negotiations, moderation (7, 30 or 90 days)
+ *
+ * Totals for the range, the open moderation work and a daily series (UTC). Cached for up to 5 minutes.
+ */
+export const adminStatsOverviewOptions = (options?: Options<AdminStatsOverviewData>) => queryOptions<AdminStatsOverviewResponse, AdminStatsOverviewError, AdminStatsOverviewResponse, ReturnType<typeof adminStatsOverviewQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminStatsOverview({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminStatsOverviewQueryKey(options)
+});
+
+export const adminUsersSearchQueryKey = (options?: Options<AdminUsersSearchData>) => createQueryKey('adminUsersSearch', options);
+
+/**
+ * Search users, newest first
+ *
+ * `q`: a user ID, an email (or its beginning), a phone number (with `+`, or its last 4+ digits) or the beginning of a display name. Phone numbers are masked.
+ */
+export const adminUsersSearchOptions = (options?: Options<AdminUsersSearchData>) => queryOptions<AdminUsersSearchResponse, AdminUsersSearchError, AdminUsersSearchResponse, ReturnType<typeof adminUsersSearchQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminUsersSearch({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminUsersSearchQueryKey(options)
+});
+
+export const adminUsersSearchInfiniteQueryKey = (options?: Options<AdminUsersSearchData>): QueryKey<Options<AdminUsersSearchData>> => createQueryKey('adminUsersSearch', options, true);
+
+/**
+ * Search users, newest first
+ *
+ * `q`: a user ID, an email (or its beginning), a phone number (with `+`, or its last 4+ digits) or the beginning of a display name. Phone numbers are masked.
+ */
+export const adminUsersSearchInfiniteOptions = (options?: Options<AdminUsersSearchData>) => {
+    const opts = infiniteQueryOptions<AdminUsersSearchResponse, AdminUsersSearchError, InfiniteData<AdminUsersSearchResponse>, QueryKey<Options<AdminUsersSearchData>>, string | Pick<QueryKey<Options<AdminUsersSearchData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<AdminUsersSearchData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await adminUsersSearch({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: adminUsersSearchInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const adminUsersGetQueryKey = (options: Options<AdminUsersGetData>) => createQueryKey('adminUsersGet', options);
+
+/**
+ * A user: status, role, verifications, trust, counts and recent audit entries
+ */
+export const adminUsersGetOptions = (options: Options<AdminUsersGetData>) => queryOptions<AdminUsersGetResponse, AdminUsersGetError, AdminUsersGetResponse, ReturnType<typeof adminUsersGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminUsersGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminUsersGetQueryKey(options)
+});
+
+/**
+ * Suspend an account, until a date (at most 365 days) or until lifted
+ *
+ * Every session ends at once; their listings leave search and public pages; their open user-report case is resolved `suspended`. Sign-in answers `auth.account_suspended` with `until`; the suspension ends by itself then. Suspending again changes the end and the reason. `reason` is internal.
+ */
+export const adminUsersSuspendMutation = (options?: Partial<Options<AdminUsersSuspendData>>): UseMutationOptions<AdminUsersSuspendResponse, AdminUsersSuspendError, Options<AdminUsersSuspendData>> => {
+    const mutationOptions: UseMutationOptions<AdminUsersSuspendResponse, AdminUsersSuspendError, Options<AdminUsersSuspendData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminUsersSuspend({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Lift a suspension (nothing happens for an active account)
+ */
+export const adminUsersUnsuspendMutation = (options?: Partial<Options<AdminUsersUnsuspendData>>): UseMutationOptions<AdminUsersUnsuspendResponse, AdminUsersUnsuspendError, Options<AdminUsersUnsuspendData>> => {
+    const mutationOptions: UseMutationOptions<AdminUsersUnsuspendResponse, AdminUsersUnsuspendError, Options<AdminUsersUnsuspendData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminUsersUnsuspend({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Ban an account for good (admins only)
+ *
+ * Every session ends; their live listings are removed (reservations cancelled), listings reserved for them go back on sale, their open user-report case is resolved `banned`. Sign-in answers `auth.account_banned`. Banning again changes nothing.
+ */
+export const adminUsersBanMutation = (options?: Partial<Options<AdminUsersBanData>>): UseMutationOptions<AdminUsersBanResponse, AdminUsersBanError, Options<AdminUsersBanData>> => {
+    const mutationOptions: UseMutationOptions<AdminUsersBanResponse, AdminUsersBanError, Options<AdminUsersBanData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminUsersBan({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Lift a ban (admins only); removed listings stay removed
+ */
+export const adminUsersUnbanMutation = (options?: Partial<Options<AdminUsersUnbanData>>): UseMutationOptions<AdminUsersUnbanResponse, AdminUsersUnbanError, Options<AdminUsersUnbanData>> => {
+    const mutationOptions: UseMutationOptions<AdminUsersUnbanResponse, AdminUsersUnbanError, Options<AdminUsersUnbanData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminUsersUnban({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const adminStaffListQueryKey = (options?: Options<AdminStaffListData>) => createQueryKey('adminStaffList', options);
+
+/**
+ * Every moderator and admin, with their 2FA state
+ */
+export const adminStaffListOptions = (options?: Options<AdminStaffListData>) => queryOptions<AdminStaffListResponse, AdminStaffListError, AdminStaffListResponse, ReturnType<typeof adminStaffListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminStaffList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminStaffListQueryKey(options)
+});
+
+/**
+ * Set a user’s role: user, moderator or admin
+ *
+ * Promotes an existing account or demotes a staff member (not yourself, never the last admin). A demotion ends their admin panel sessions; back to `user` also removes their 2FA.
+ */
+export const adminStaffSetRoleMutation = (options?: Partial<Options<AdminStaffSetRoleData>>): UseMutationOptions<AdminStaffSetRoleResponse, AdminStaffSetRoleError, Options<AdminStaffSetRoleData>> => {
+    const mutationOptions: UseMutationOptions<AdminStaffSetRoleResponse, AdminStaffSetRoleError, Options<AdminStaffSetRoleData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminStaffSetRole({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Reset a staff member’s 2FA (lost phone)
+ *
+ * Their authenticator and recovery codes are removed and their admin panel sessions end; they set 2FA up again at their next sign-in. Not your own.
+ */
+export const adminStaffResetMfaMutation = (options?: Partial<Options<AdminStaffResetMfaData>>): UseMutationOptions<AdminStaffResetMfaResponse, AdminStaffResetMfaError, Options<AdminStaffResetMfaData>> => {
+    const mutationOptions: UseMutationOptions<AdminStaffResetMfaResponse, AdminStaffResetMfaError, Options<AdminStaffResetMfaData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminStaffResetMfa({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const adminReportsListQueryKey = (options?: Options<AdminReportsListData>) => createQueryKey('adminReportsList', options);
+
+/**
+ * Reports, newest first (optionally of one status or target type)
+ */
+export const adminReportsListOptions = (options?: Options<AdminReportsListData>) => queryOptions<AdminReportsListResponse, AdminReportsListError, AdminReportsListResponse, ReturnType<typeof adminReportsListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminReportsList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminReportsListQueryKey(options)
+});
+
+export const adminReportsListInfiniteQueryKey = (options?: Options<AdminReportsListData>): QueryKey<Options<AdminReportsListData>> => createQueryKey('adminReportsList', options, true);
+
+/**
+ * Reports, newest first (optionally of one status or target type)
+ */
+export const adminReportsListInfiniteOptions = (options?: Options<AdminReportsListData>) => {
+    const opts = infiniteQueryOptions<AdminReportsListResponse, AdminReportsListError, InfiniteData<AdminReportsListResponse>, QueryKey<Options<AdminReportsListData>>, string | Pick<QueryKey<Options<AdminReportsListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<AdminReportsListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await adminReportsList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: adminReportsListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const adminPayoutsListAccountsQueryKey = (options?: Options<AdminPayoutsListAccountsData>) => createQueryKey('adminPayoutsListAccounts', options);
+
+/**
+ * Payout accounts, newest first (last 4 characters of PAN and bank account only)
+ */
+export const adminPayoutsListAccountsOptions = (options?: Options<AdminPayoutsListAccountsData>) => queryOptions<AdminPayoutsListAccountsResponse, AdminPayoutsListAccountsError, AdminPayoutsListAccountsResponse, ReturnType<typeof adminPayoutsListAccountsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminPayoutsListAccounts({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminPayoutsListAccountsQueryKey(options)
+});
+
+export const adminPayoutsListAccountsInfiniteQueryKey = (options?: Options<AdminPayoutsListAccountsData>): QueryKey<Options<AdminPayoutsListAccountsData>> => createQueryKey('adminPayoutsListAccounts', options, true);
+
+/**
+ * Payout accounts, newest first (last 4 characters of PAN and bank account only)
+ */
+export const adminPayoutsListAccountsInfiniteOptions = (options?: Options<AdminPayoutsListAccountsData>) => {
+    const opts = infiniteQueryOptions<AdminPayoutsListAccountsResponse, AdminPayoutsListAccountsError, InfiniteData<AdminPayoutsListAccountsResponse>, QueryKey<Options<AdminPayoutsListAccountsData>>, string | Pick<QueryKey<Options<AdminPayoutsListAccountsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<AdminPayoutsListAccountsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await adminPayoutsListAccounts({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: adminPayoutsListAccountsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const adminPayoutsListEscrowQueryKey = (options?: Options<AdminPayoutsListEscrowData>) => createQueryKey('adminPayoutsListEscrow', options);
+
+/**
+ * Secure Pay orders with money held, newest payment first, with the release time
+ */
+export const adminPayoutsListEscrowOptions = (options?: Options<AdminPayoutsListEscrowData>) => queryOptions<AdminPayoutsListEscrowResponse, AdminPayoutsListEscrowError, AdminPayoutsListEscrowResponse, ReturnType<typeof adminPayoutsListEscrowQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminPayoutsListEscrow({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminPayoutsListEscrowQueryKey(options)
+});
+
+export const adminPayoutsListEscrowInfiniteQueryKey = (options?: Options<AdminPayoutsListEscrowData>): QueryKey<Options<AdminPayoutsListEscrowData>> => createQueryKey('adminPayoutsListEscrow', options, true);
+
+/**
+ * Secure Pay orders with money held, newest payment first, with the release time
+ */
+export const adminPayoutsListEscrowInfiniteOptions = (options?: Options<AdminPayoutsListEscrowData>) => {
+    const opts = infiniteQueryOptions<AdminPayoutsListEscrowResponse, AdminPayoutsListEscrowError, InfiniteData<AdminPayoutsListEscrowResponse>, QueryKey<Options<AdminPayoutsListEscrowData>>, string | Pick<QueryKey<Options<AdminPayoutsListEscrowData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<AdminPayoutsListEscrowData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await adminPayoutsListEscrow({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: adminPayoutsListEscrowInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const adminPayoutsListFailuresQueryKey = (options?: Options<AdminPayoutsListFailuresData>) => createQueryKey('adminPayoutsListFailures', options);
+
+/**
+ * Failed escrow releases and refunds, newest first
+ */
+export const adminPayoutsListFailuresOptions = (options?: Options<AdminPayoutsListFailuresData>) => queryOptions<AdminPayoutsListFailuresResponse, AdminPayoutsListFailuresError, AdminPayoutsListFailuresResponse, ReturnType<typeof adminPayoutsListFailuresQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminPayoutsListFailures({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminPayoutsListFailuresQueryKey(options)
+});
+
+export const adminPayoutsListFailuresInfiniteQueryKey = (options?: Options<AdminPayoutsListFailuresData>): QueryKey<Options<AdminPayoutsListFailuresData>> => createQueryKey('adminPayoutsListFailures', options, true);
+
+/**
+ * Failed escrow releases and refunds, newest first
+ */
+export const adminPayoutsListFailuresInfiniteOptions = (options?: Options<AdminPayoutsListFailuresData>) => {
+    const opts = infiniteQueryOptions<AdminPayoutsListFailuresResponse, AdminPayoutsListFailuresError, InfiniteData<AdminPayoutsListFailuresResponse>, QueryKey<Options<AdminPayoutsListFailuresData>>, string | Pick<QueryKey<Options<AdminPayoutsListFailuresData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<AdminPayoutsListFailuresData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await adminPayoutsListFailures({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: adminPayoutsListFailuresInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const adminAuditLogsListQueryKey = (options?: Options<AdminAuditLogsListData>) => createQueryKey('adminAuditLogsList', options);
+
+/**
+ * Audit log entries, newest first
+ */
+export const adminAuditLogsListOptions = (options?: Options<AdminAuditLogsListData>) => queryOptions<AdminAuditLogsListResponse, AdminAuditLogsListError, AdminAuditLogsListResponse, ReturnType<typeof adminAuditLogsListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminAuditLogsList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminAuditLogsListQueryKey(options)
+});
+
+export const adminAuditLogsListInfiniteQueryKey = (options?: Options<AdminAuditLogsListData>): QueryKey<Options<AdminAuditLogsListData>> => createQueryKey('adminAuditLogsList', options, true);
+
+/**
+ * Audit log entries, newest first
+ */
+export const adminAuditLogsListInfiniteOptions = (options?: Options<AdminAuditLogsListData>) => {
+    const opts = infiniteQueryOptions<AdminAuditLogsListResponse, AdminAuditLogsListError, InfiniteData<AdminAuditLogsListResponse>, QueryKey<Options<AdminAuditLogsListData>>, string | Pick<QueryKey<Options<AdminAuditLogsListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<AdminAuditLogsListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await adminAuditLogsList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: adminAuditLogsListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const adminCategoriesListQueryKey = (options?: Options<AdminCategoriesListData>) => createQueryKey('adminCategoriesList', options);
+
+/**
+ * The whole tree, closed categories and deprecated options included
+ */
+export const adminCategoriesListOptions = (options?: Options<AdminCategoriesListData>) => queryOptions<AdminCategoriesListResponse, AdminCategoriesListError, AdminCategoriesListResponse, ReturnType<typeof adminCategoriesListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminCategoriesList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminCategoriesListQueryKey(options)
+});
+
+/**
+ * Add a category, or a sub-category of a top-level one
+ *
+ * The slug can never change later.
+ */
+export const adminCategoriesCreateMutation = (options?: Partial<Options<AdminCategoriesCreateData>>): UseMutationOptions<AdminCategoriesCreateResponse, AdminCategoriesCreateError, Options<AdminCategoriesCreateData>> => {
+    const mutationOptions: UseMutationOptions<AdminCategoriesCreateResponse, AdminCategoriesCreateError, Options<AdminCategoriesCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminCategoriesCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Edit labels, icon, order, open/closed or the fields
+ *
+ * Fields and options can be added and their labels, order, required, min/max and filterable changed. A field cannot be removed or change its type, and an option cannot be removed: mark it `deprecated` (hidden for new listings).
+ */
+export const adminCategoriesUpdateMutation = (options?: Partial<Options<AdminCategoriesUpdateData>>): UseMutationOptions<AdminCategoriesUpdateResponse, AdminCategoriesUpdateError, Options<AdminCategoriesUpdateData>> => {
+    const mutationOptions: UseMutationOptions<AdminCategoriesUpdateResponse, AdminCategoriesUpdateError, Options<AdminCategoriesUpdateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminCategoriesUpdate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const adminSettingsGetQueryKey = (options?: Options<AdminSettingsGetData>) => createQueryKey('adminSettingsGet', options);
+
+/**
+ * The marketplace and moderation settings
+ */
+export const adminSettingsGetOptions = (options?: Options<AdminSettingsGetData>) => queryOptions<AdminSettingsGetResponse, AdminSettingsGetError, AdminSettingsGetResponse, ReturnType<typeof adminSettingsGetQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminSettingsGet({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminSettingsGetQueryKey(options)
+});
+
+/**
+ * Save the marketplace settings (every value)
+ *
+ * Bargaining, Secure Pay fee and timers, review window, listing and alert timings. New values apply to new offers, orders and listings; the apps see them within a minute.
+ */
+export const adminSettingsUpdateMarketplaceMutation = (options?: Partial<Options<AdminSettingsUpdateMarketplaceData>>): UseMutationOptions<AdminSettingsUpdateMarketplaceResponse, AdminSettingsUpdateMarketplaceError, Options<AdminSettingsUpdateMarketplaceData>> => {
+    const mutationOptions: UseMutationOptions<AdminSettingsUpdateMarketplaceResponse, AdminSettingsUpdateMarketplaceError, Options<AdminSettingsUpdateMarketplaceData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminSettingsUpdateMarketplace({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Save the moderation settings (every value)
+ *
+ * New-account limits, report threshold, price and image check thresholds.
+ */
+export const adminSettingsUpdateModerationMutation = (options?: Partial<Options<AdminSettingsUpdateModerationData>>): UseMutationOptions<AdminSettingsUpdateModerationResponse, AdminSettingsUpdateModerationError, Options<AdminSettingsUpdateModerationData>> => {
+    const mutationOptions: UseMutationOptions<AdminSettingsUpdateModerationResponse, AdminSettingsUpdateModerationError, Options<AdminSettingsUpdateModerationData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminSettingsUpdateModeration({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const adminBannedTermsListQueryKey = (options?: Options<AdminBannedTermsListData>) => createQueryKey('adminBannedTermsList', options);
+
+/**
+ * Banned terms, newest first (`q`: the beginning of the term)
+ */
+export const adminBannedTermsListOptions = (options?: Options<AdminBannedTermsListData>) => queryOptions<AdminBannedTermsListResponse, AdminBannedTermsListError, AdminBannedTermsListResponse, ReturnType<typeof adminBannedTermsListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await adminBannedTermsList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: adminBannedTermsListQueryKey(options)
+});
+
+export const adminBannedTermsListInfiniteQueryKey = (options?: Options<AdminBannedTermsListData>): QueryKey<Options<AdminBannedTermsListData>> => createQueryKey('adminBannedTermsList', options, true);
+
+/**
+ * Banned terms, newest first (`q`: the beginning of the term)
+ */
+export const adminBannedTermsListInfiniteOptions = (options?: Options<AdminBannedTermsListData>) => {
+    const opts = infiniteQueryOptions<AdminBannedTermsListResponse, AdminBannedTermsListError, InfiniteData<AdminBannedTermsListResponse>, QueryKey<Options<AdminBannedTermsListData>>, string | Pick<QueryKey<Options<AdminBannedTermsListData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<AdminBannedTermsListData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await adminBannedTermsList({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: adminBannedTermsListInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Add a banned term
+ *
+ * `block`: listings with it are rejected automatically; `review`: they wait for a moderator. Applies to listings checked from about a minute later.
+ */
+export const adminBannedTermsCreateMutation = (options?: Partial<Options<AdminBannedTermsCreateData>>): UseMutationOptions<AdminBannedTermsCreateResponse, AdminBannedTermsCreateError, Options<AdminBannedTermsCreateData>> => {
+    const mutationOptions: UseMutationOptions<AdminBannedTermsCreateResponse, AdminBannedTermsCreateError, Options<AdminBannedTermsCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminBannedTermsCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change a term’s severity or category, or switch it off / on
+ */
+export const adminBannedTermsUpdateMutation = (options?: Partial<Options<AdminBannedTermsUpdateData>>): UseMutationOptions<AdminBannedTermsUpdateResponse, AdminBannedTermsUpdateError, Options<AdminBannedTermsUpdateData>> => {
+    const mutationOptions: UseMutationOptions<AdminBannedTermsUpdateResponse, AdminBannedTermsUpdateError, Options<AdminBannedTermsUpdateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await adminBannedTermsUpdate({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

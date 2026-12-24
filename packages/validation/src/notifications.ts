@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { CHAT_ROLES } from './chat.js';
 import { ValidationMessage } from './messages.js';
 import { cursorPageSchema, paginationQuerySchema } from './pagination.js';
-import { ORDER_ROLES, orderPath } from './orders.js';
+import { ORDER_ROLES, orderPath, PAYOUT_ACCOUNT_STATUSES } from './orders.js';
 import { listingPath } from './public-urls.js';
 
 /*
@@ -32,6 +32,25 @@ export const OFFER_NOTIFICATION_TYPES = [
 ] as const;
 export type OfferNotificationType = (typeof OFFER_NOTIFICATION_TYPES)[number];
 
+/** Seller alerts about moderation of their listing (Step 19): `ListingModerationNotificationData`. */
+export const LISTING_MODERATION_NOTIFICATION_TYPES = [
+  'listing.rejected',
+  'listing.removed',
+] as const;
+export type ListingModerationNotificationType =
+  (typeof LISTING_MODERATION_NOTIFICATION_TYPES)[number];
+
+/**
+ * Seller notices about their Secure Pay payout account (Step 20): activated (Secure Pay can be
+ * switched on), or Razorpay needs details clarified (the seller can resubmit the KYC form).
+ * `data` is `PayoutNotificationData`.
+ */
+export const PAYOUT_NOTIFICATION_TYPES = [
+  'payout.activated',
+  'payout.needs_clarification',
+] as const;
+export type PayoutNotificationType = (typeof PAYOUT_NOTIFICATION_TYPES)[number];
+
 /** Types of notification center rows. */
 export const NOTIFICATION_TYPES = [
   'saved_search.new_matches',
@@ -39,6 +58,10 @@ export const NOTIFICATION_TYPES = [
   ...OFFER_NOTIFICATION_TYPES,
   'offer.listing_available',
   'order.updated',
+  'review.requested',
+  'review.received',
+  ...LISTING_MODERATION_NOTIFICATION_TYPES,
+  ...PAYOUT_NOTIFICATION_TYPES,
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -134,6 +157,50 @@ export const orderUpdatedDataSchema = z.object({
 });
 export type OrderUpdatedData = z.output<typeof orderUpdatedDataSchema>;
 
+/** `data` of `review.requested` (Step 18): the order was completed, please rate the other side. */
+export const reviewRequestedDataSchema = z.object({
+  orderId: z.uuid(),
+  listingTitle: z.string(),
+  /** The other side's public name (null: deleted account). */
+  otherUserName: z.string().nullable(),
+});
+export type ReviewRequestedData = z.output<typeof reviewRequestedDataSchema>;
+
+/** `data` of `review.received` (Step 18): a review of the recipient is now visible. */
+export const reviewReceivedDataSchema = z.object({
+  orderId: z.uuid(),
+  listingTitle: z.string(),
+  /** The reviewer's public name (null: deleted account). */
+  reviewerName: z.string().nullable(),
+  rating: z.number().int().min(1).max(5),
+});
+export type ReviewReceivedData = z.output<typeof reviewReceivedDataSchema>;
+
+/**
+ * `data` of `listing.rejected` / `listing.removed` (Step 19): moderation rejected or removed the
+ * seller's listing. `reason` is the category-level code the seller sees (`moderation.*`), never the
+ * matched word or detection scores.
+ */
+export const listingModerationNotificationDataSchema = z.object({
+  listingId: z.uuid(),
+  listingTitle: z.string(),
+  reason: z.string(),
+});
+export type ListingModerationNotificationData = z.output<
+  typeof listingModerationNotificationDataSchema
+>;
+
+/**
+ * `data` of `payout.activated` / `payout.needs_clarification` (Step 20): the account status after
+ * the change, and for `needs_clarification` the fields Razorpay asks about (field names only, never
+ * the values: no PAN, bank account or contact details).
+ */
+export const payoutNotificationDataSchema = z.object({
+  status: z.enum(PAYOUT_ACCOUNT_STATUSES),
+  fields: z.array(z.string().max(100)).max(20),
+});
+export type PayoutNotificationData = z.output<typeof payoutNotificationDataSchema>;
+
 /** The `{ type, data }` part of a notification, as the worker writes it. */
 export const notificationContentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('saved_search.new_matches'), data: savedSearchNewMatchesDataSchema }),
@@ -141,6 +208,13 @@ export const notificationContentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.enum(OFFER_NOTIFICATION_TYPES), data: offerNotificationDataSchema }),
   z.object({ type: z.literal('offer.listing_available'), data: offerListingAvailableDataSchema }),
   z.object({ type: z.literal('order.updated'), data: orderUpdatedDataSchema }),
+  z.object({ type: z.literal('review.requested'), data: reviewRequestedDataSchema }),
+  z.object({ type: z.literal('review.received'), data: reviewReceivedDataSchema }),
+  z.object({
+    type: z.enum(LISTING_MODERATION_NOTIFICATION_TYPES),
+    data: listingModerationNotificationDataSchema,
+  }),
+  z.object({ type: z.enum(PAYOUT_NOTIFICATION_TYPES), data: payoutNotificationDataSchema }),
 ]);
 export type NotificationContent = z.output<typeof notificationContentSchema>;
 
@@ -176,6 +250,26 @@ export const notificationSchema = z
       ...notificationBase,
       type: z.literal('order.updated'),
       data: orderUpdatedDataSchema,
+    }),
+    z.object({
+      ...notificationBase,
+      type: z.literal('review.requested'),
+      data: reviewRequestedDataSchema,
+    }),
+    z.object({
+      ...notificationBase,
+      type: z.literal('review.received'),
+      data: reviewReceivedDataSchema,
+    }),
+    z.object({
+      ...notificationBase,
+      type: z.enum(LISTING_MODERATION_NOTIFICATION_TYPES),
+      data: listingModerationNotificationDataSchema,
+    }),
+    z.object({
+      ...notificationBase,
+      type: z.enum(PAYOUT_NOTIFICATION_TYPES),
+      data: payoutNotificationDataSchema,
     }),
   ])
   .meta({ id: 'Notification' });
@@ -224,6 +318,7 @@ export const NOTIFICATION_CATEGORIES = [
   'saved_searches',
   'price_drops',
   'orders',
+  'listings',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
@@ -232,13 +327,22 @@ export function notificationCategoryOf(type: PushType): NotificationCategory {
   if (type === CHAT_MESSAGE_PUSH_TYPE) return 'messages';
   if (type === 'saved_search.new_matches') return 'saved_searches';
   if (type === 'favorite.price_drop') return 'price_drops';
-  if (type === 'order.updated') return 'orders';
+  if (
+    type === 'order.updated' ||
+    type === 'review.requested' ||
+    type === 'review.received' ||
+    type === 'payout.activated' ||
+    type === 'payout.needs_clarification'
+  ) {
+    return 'orders';
+  }
+  if (type === 'listing.rejected' || type === 'listing.removed') return 'listings';
   return 'offers';
 }
 
 /**
  * Android notification channels (created by the mobile app; the worker sets `channelId`). Saved
- * search and price-drop alerts share the "alerts" channel.
+ * search, price-drop and listing moderation alerts share the "alerts" channel.
  */
 export const PUSH_CHANNELS = ['messages', 'offers', 'alerts', 'orders'] as const;
 export type PushChannel = (typeof PUSH_CHANNELS)[number];
@@ -253,6 +357,7 @@ export function pushChannelOf(category: NotificationCategory): PushChannel {
       return 'orders';
     case 'saved_searches':
     case 'price_drops':
+    case 'listings':
       return 'alerts';
   }
 }
@@ -321,6 +426,8 @@ const pushSwitchesShape = {
   savedSearches: z.boolean({ error: ValidationMessage.Invalid }),
   priceDrops: z.boolean({ error: ValidationMessage.Invalid }),
   orders: z.boolean({ error: ValidationMessage.Invalid }),
+  /** Moderation alerts about the user's own listings (Step 19). */
+  listings: z.boolean({ error: ValidationMessage.Invalid }),
 };
 
 /** GET/PUT /v1/me/notification-settings response. */
@@ -343,6 +450,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = Object.freeze
     savedSearches: true,
     priceDrops: true,
     orders: true,
+    listings: true,
   }),
   quietHours: Object.freeze({
     enabled: false,
@@ -373,6 +481,7 @@ const PUSH_SWITCH_OF: Readonly<Record<NotificationCategory, keyof PushSwitches>>
   saved_searches: 'savedSearches',
   price_drops: 'priceDrops',
   orders: 'orders',
+  listings: 'listings',
 };
 
 /** Tells whether the user wants pushes of this category. */
@@ -464,6 +573,15 @@ export const pushDataSchema = z
   .meta({ id: 'PushData' });
 export type PushData = z.output<typeof pushDataSchema>;
 
+/** The seller's "My listings" screen (the same path in the website and the mobile app). */
+export const MY_LISTINGS_PATH = '/my-listings';
+
+/**
+ * The seller's Secure Pay / payout account (KYC) screen. The website page is
+ * `/settings/secure-pay`; the mobile app maps this path to its payout screen.
+ */
+export const PAYOUT_SETTINGS_PATH = '/settings/secure-pay';
+
 /** The chat screen path of a conversation. */
 export function conversationPath(conversationId: string): string {
   return `/chats/${conversationId}`;
@@ -471,8 +589,9 @@ export function conversationPath(conversationId: string): string {
 
 /**
  * The in-app path a notification opens (the same in the website and the mobile app): the chat
- * for offers, the order screen for orders, the item for a price drop or a single new match, saved
- * searches otherwise.
+ * for offers, the order screen for orders and reviews, My listings for moderation alerts, the
+ * payout account screen for payout notices, the item
+ * for a price drop or a single new match, saved searches otherwise.
  */
 export function notificationPath(content: NotificationContent): string {
   switch (content.type) {
@@ -485,7 +604,15 @@ export function notificationPath(content: NotificationContent): string {
     case 'favorite.price_drop':
       return listingPath({ id: content.data.listingId, title: content.data.listingTitle });
     case 'order.updated':
+    case 'review.requested':
+    case 'review.received':
       return orderPath(content.data.orderId);
+    case 'listing.rejected':
+    case 'listing.removed':
+      return MY_LISTINGS_PATH;
+    case 'payout.activated':
+    case 'payout.needs_clarification':
+      return PAYOUT_SETTINGS_PATH;
     default:
       return conversationPath(content.data.conversationId);
   }

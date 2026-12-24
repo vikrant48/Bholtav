@@ -1,16 +1,23 @@
 import type {
   AuthErrorCode,
+  BlockErrorCode,
   CategoryErrorCode,
   ChatErrorCode,
   FavoriteErrorCode,
   ListingErrorCode,
   MediaErrorCode,
+  ModerationErrorCode,
   NotificationErrorCode,
   OfferErrorCode,
   OrderErrorCode,
+  ReportErrorCode,
+  ReviewErrorCode,
   SavedSearchErrorCode,
   SearchErrorCode,
+  SellerModerationReason,
   SupportedLanguage,
+  UserBlockedCode,
+  UserProfileErrorCode,
   ValidationMessageKey,
 } from '@bholtav/validation';
 import { en, type MessageKey } from './en.js';
@@ -38,6 +45,13 @@ type ServerCode =
   | OfferErrorCode
   | OrderErrorCode
   | NotificationErrorCode
+  | ReviewErrorCode
+  | UserProfileErrorCode
+  | ReportErrorCode
+  | BlockErrorCode
+  | UserBlockedCode
+  | ModerationErrorCode
+  | SellerModerationReason
   | 'profile.not_found';
 type MissingServerCodes = Exclude<ServerCode, MessageKey>;
 type MustBeEmpty<T extends never> = T;

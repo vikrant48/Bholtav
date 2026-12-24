@@ -8,6 +8,16 @@ export interface ApiErrorInfo {
   readonly fields: Readonly<Record<string, string>>;
   /** For 429: seconds until the request may be retried. */
   readonly retryAfterSeconds?: number;
+  /**
+   * For limits with a known end (new-account limits, Step 19): when to try again (ISO time). Show
+   * `<key>.retry` with `{{time}}` when the catalog has it, else `key`.
+   */
+  readonly retryAt?: string;
+  /**
+   * For `auth.account_suspended` with an end (Step 20): when the suspension ends (ISO time). Show
+   * `<key>.until` with `{{date}}` when the catalog has it, else `key`.
+   */
+  readonly until?: string;
 }
 
 /** Generic texts used when an error has no more specific key. */
@@ -39,6 +49,8 @@ export function readApiError(error: unknown, known: (key: string) => boolean): A
       ...(api.data.retryAfterSeconds === undefined
         ? {}
         : { retryAfterSeconds: api.data.retryAfterSeconds }),
+      ...(api.data.retryAt === undefined ? {} : { retryAt: api.data.retryAt }),
+      ...(api.data.until === undefined ? {} : { until: api.data.until }),
     };
   }
   // fetch() rejects with a TypeError when the network is down.

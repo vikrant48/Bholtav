@@ -32,20 +32,50 @@ export interface AuthSessionOptions {
   now?: () => number;
 }
 
+/** Codes the API uses when an account may not sign in (Step 20). */
+export const ACCOUNT_RESTRICTION_CODES = ['auth.account_suspended', 'auth.account_banned'] as const;
+export type AccountRestrictionCode = (typeof ACCOUNT_RESTRICTION_CODES)[number];
+
+/** Why the API refused the session: suspended (until a time, or until lifted) or banned. */
+export interface AccountRestriction {
+  code: AccountRestrictionCode;
+  /** End of a suspension (ISO time); null when banned or suspended until lifted. */
+  until: string | null;
+}
+
+/** Reads an `auth.account_suspended` / `auth.account_banned` error body; null for anything else. */
+export function readAccountRestriction(body: unknown): AccountRestriction | null {
+  if (typeof body !== 'object' || body === null || !('message' in body)) return null;
+  const code = ACCOUNT_RESTRICTION_CODES.find((value) => value === body.message);
+  if (code === undefined) return null;
+  const until = 'until' in body && typeof body.until === 'string' ? body.until : null;
+  return { code, until: code === 'auth.account_suspended' ? until : null };
+}
+
 /** Result of `restore()`. */
 export type RestoreResult =
   | { status: 'signed-in'; session: AuthSession }
-  | { status: 'signed-out' }
+  /** `restriction` when the account is suspended or banned. */
+  | { status: 'signed-out'; restriction?: AccountRestriction }
   /** The API could not be reached: keep the stored token and try again later. */
   | { status: 'offline' };
 
 type Listener = (session: AuthSession | null) => void;
+type RestrictionListener = (restriction: AccountRestriction) => void;
 
 /** Thrown by refresh() when the API refused the refresh token (the session is over). */
 export class SessionExpiredError extends Error {
   constructor() {
     super('The session has ended; sign in again.');
     this.name = 'SessionExpiredError';
+  }
+}
+
+/** Thrown by refresh() when the account is suspended or banned (the session is over too). */
+export class AccountRestrictedError extends SessionExpiredError {
+  constructor(readonly restriction: AccountRestriction) {
+    super();
+    this.name = 'AccountRestrictedError';
   }
 }
 
@@ -66,6 +96,7 @@ export class AuthSessionManager {
   private current: AuthSession | null = null;
   private refreshing: Promise<AuthSession> | null = null;
   private readonly listeners = new Set<Listener>();
+  private readonly restrictionListeners = new Set<RestrictionListener>();
   private readonly rawClient: Client;
   private readonly baseFetch: typeof globalThis.fetch;
   private readonly now: () => number;
@@ -101,6 +132,15 @@ export class AuthSessionManager {
     return () => this.listeners.delete(listener);
   }
 
+  /**
+   * Calls `listener` when a refresh is refused because the account is suspended or banned (the
+   * session has then already been cleared). Returns an unsubscribe.
+   */
+  onAccountRestricted(listener: RestrictionListener): () => void {
+    this.restrictionListeners.add(listener);
+    return () => this.restrictionListeners.delete(listener);
+  }
+
   /** Call with the result of any sign-in (OTP, email, Google, Apple). */
   async setSession(session: AuthSession): Promise<void> {
     const store = this.options.refreshTokens;
@@ -118,6 +158,8 @@ export class AuthSessionManager {
     try {
       return { status: 'signed-in', session: await this.refresh() };
     } catch (error) {
+      if (error instanceof AccountRestrictedError)
+        return { status: 'signed-out', restriction: error.restriction };
       if (error instanceof SessionExpiredError) return { status: 'signed-out' };
       return { status: 'offline' };
     }
@@ -169,6 +211,12 @@ export class AuthSessionManager {
         return result.data;
       }
       const status = result.response?.status;
+      const restriction = readAccountRestriction(result.error);
+      if (restriction !== null) {
+        await this.clear();
+        for (const listener of this.restrictionListeners) listener(restriction);
+        throw new AccountRestrictedError(restriction);
+      }
       if (status === 401) {
         await this.clear();
         throw new SessionExpiredError();

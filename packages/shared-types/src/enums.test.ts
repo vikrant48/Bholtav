@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   ACCOUNT_STATUSES,
+  APP_DEVICE_PLATFORMS,
   AccountStatus,
   DEAL_METHODS,
   DEVICE_PLATFORMS,
@@ -73,6 +74,11 @@ describe('domain values', () => {
     expect(OfferStatus.AwaitingSeller).toBe('awaiting_seller');
     expect(OrderStatus.Paid).toBe('paid');
     expect(DealMethod.SecurePay).toBe('secure_pay');
+  });
+
+  it('keeps the admin panel platform out of the app sign-in platforms', () => {
+    expect([...APP_DEVICE_PLATFORMS]).toEqual(DEVICE_PLATFORMS.filter((p) => p !== 'admin'));
+    expect(AccountStatus.Banned).toBe('banned');
   });
 
   it('has the chat message types and the private chat photo purpose', () => {

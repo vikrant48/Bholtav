@@ -116,6 +116,29 @@ export function notificationMessage(
         key: ORDER_ALERT_KEYS[content.data.event][content.data.role],
         params: { title: content.data.listingTitle },
       };
+    case 'review.requested':
+      return content.data.otherUserName === null
+        ? { key: 'alerts.review.requested_generic', params: { title: content.data.listingTitle } }
+        : {
+            key: 'alerts.review.requested',
+            params: { title: content.data.listingTitle, name: content.data.otherUserName },
+          };
+    case 'review.received': {
+      const params = { title: content.data.listingTitle, rating: content.data.rating };
+      return content.data.reviewerName === null
+        ? { key: 'alerts.review.received_generic', params }
+        : { key: 'alerts.review.received', params: { ...params, name: content.data.reviewerName } };
+    }
+    // The reason code is shown in My listings (translated there), not in the alert.
+    case 'listing.rejected':
+      return { key: 'alerts.listing.rejected', params: { title: content.data.listingTitle } };
+    case 'listing.removed':
+      return { key: 'alerts.listing.removed', params: { title: content.data.listingTitle } };
+    // Payout account notices (Step 20): no account details in the text.
+    case 'payout.activated':
+      return { key: 'alerts.payout.activated', params: {} };
+    case 'payout.needs_clarification':
+      return { key: 'alerts.payout.needs_clarification', params: {} };
     default:
       break;
   }
@@ -175,6 +198,12 @@ const PUSH_TITLE_KEYS: Readonly<Record<Exclude<PushContent['type'], 'chat.messag
     'offer.listing_available': 'push.offer.listing_available.title',
     'offer.reservation_ended': 'push.offer.reservation_ended.title',
     'order.updated': 'push.order.updated.title',
+    'review.requested': 'push.review.requested.title',
+    'review.received': 'push.review.received.title',
+    'listing.rejected': 'push.listing.rejected.title',
+    'listing.removed': 'push.listing.removed.title',
+    'payout.activated': 'push.payout.activated.title',
+    'payout.needs_clarification': 'push.payout.needs_clarification.title',
   };
 
 /** Title and body keys of a push notification. */

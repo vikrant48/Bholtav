@@ -4,8 +4,20 @@ export * from './generated/index.js';
 export type { Client, Config, RequestResult } from './generated/client/index.js';
 export { createApiClient } from './create-api-client.js';
 export type { ApiClientOptions } from './create-api-client.js';
-export { AuthSessionManager, SessionExpiredError } from './auth-session.js';
-export type { AuthSessionOptions, RefreshTokenStore, RestoreResult } from './auth-session.js';
+export {
+  ACCOUNT_RESTRICTION_CODES,
+  AccountRestrictedError,
+  AuthSessionManager,
+  readAccountRestriction,
+  SessionExpiredError,
+} from './auth-session.js';
+export type {
+  AccountRestriction,
+  AccountRestrictionCode,
+  AuthSessionOptions,
+  RefreshTokenStore,
+  RestoreResult,
+} from './auth-session.js';
 export { MediaUploadError } from './media-upload-error.js';
 export { uploadImage } from './upload-image.js';
 export type { ImageUploadFile, UploadImageOptions } from './upload-image.js';

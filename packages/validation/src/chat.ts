@@ -281,6 +281,11 @@ export const conversationSchema = z
     otherLastReadAt: timestampSchema.nullable(),
     /** A deal was accepted: contact details may be shared. */
     dealAccepted: z.boolean(),
+    /**
+     * One member blocked the other (either direction, Step 19): no new messages, offers or orders.
+     * Clients show "You can't contact this user" and disable the composer; never who blocked whom.
+     */
+    blocked: z.boolean(),
     createdAt: timestampSchema,
   })
   .meta({ id: 'Conversation' });

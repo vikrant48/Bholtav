@@ -1,7 +1,7 @@
 import {
   ACCOUNT_STATUSES,
+  APP_DEVICE_PLATFORMS,
   DEAL_METHODS,
-  DEVICE_PLATFORMS,
   ITEM_CONDITIONS,
   LISTING_STATUSES,
   OFFER_STATUSES,
@@ -44,12 +44,15 @@ export const orderStatusSchema = z
   .enum(ORDER_STATUSES, { error: ValidationMessage.EnumInvalid })
   .meta({ id: 'OrderStatus' });
 
-/** State of an account (active, suspended, deleted). */
+/** State of an account (active, suspended, deleted, banned). */
 export const accountStatusSchema = z
   .enum(ACCOUNT_STATUSES, { error: ValidationMessage.EnumInvalid })
   .meta({ id: 'AccountStatus' });
 
-/** Platform of a signed-in device. */
+/**
+ * Platform of a device signing in through the app endpoints. The admin panel platform (`admin`) is
+ * not accepted here: admin sessions are created only by the admin sign-in (Step 20).
+ */
 export const devicePlatformSchema = z
-  .enum(DEVICE_PLATFORMS, { error: ValidationMessage.EnumInvalid })
+  .enum(APP_DEVICE_PLATFORMS, { error: ValidationMessage.EnumInvalid })
   .meta({ id: 'DevicePlatform' });

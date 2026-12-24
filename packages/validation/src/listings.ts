@@ -9,9 +9,11 @@ import {
 } from './geo.js';
 import { mediaSchema } from './media.js';
 import { ValidationMessage, type ValidationMessageKey, typeError } from './messages.js';
+import { listingModerationSchema } from './moderation.js';
 import { priceSchema } from './money.js';
 import { cursorPageSchema, paginationQuerySchema } from './pagination.js';
 import { localitySchema } from './profile.js';
+import { trustSummarySchema } from './trust.js';
 
 /*
  * Listings (brief §2 sell flow, Step 8).
@@ -231,7 +233,10 @@ export const ListingErrorCode = {
   NotRenewable: 'listing.not_renewable',
   /** Too many drafts; publish or delete some first. */
   TooManyDrafts: 'listing.too_many_drafts',
-  /** Rejection reasons (`rejectionReason`): the seller can fix the listing and publish again. */
+  /**
+   * Rejection reasons of the basic checks (`rejectionReason`): the seller can fix the listing and
+   * publish again. Moderation rejections use `SELLER_MODERATION_REASONS` (`moderation.*`).
+   */
   RejectedIncomplete: 'listing.rejected.incomplete',
   RejectedMediaNotReady: 'listing.rejected.media_not_ready',
   RejectedCategoryUnavailable: 'listing.rejected.category_unavailable',
@@ -276,8 +281,13 @@ export const myListingSchema = z
     photos: z.array(mediaSchema),
     video: mediaSchema.nullable(),
     viewCount: z.number().int().nonnegative(),
-    /** Why automatic moderation rejected the listing (a `listing.rejected.*` code), or null. */
+    /**
+     * Why the listing was rejected (a `listing.rejected.*` or `moderation.*` code) or removed by
+     * moderation (`moderation.*`), or null.
+     */
     rejectionReason: z.string().nullable(),
+    /** Under review / rejected / removed, with the reason to translate (Step 19). */
+    moderation: listingModerationSchema,
     submittedAt: timestampSchema.nullable(),
     publishedAt: timestampSchema.nullable(),
     expiresAt: timestampSchema.nullable(),
@@ -299,6 +309,8 @@ export const myListingSummarySchema = z
     coverPhotoUrl: z.url().nullable(),
     viewCount: z.number().int().nonnegative(),
     rejectionReason: z.string().nullable(),
+    /** Under review / rejected / removed, with the reason to translate (Step 19). */
+    moderation: listingModerationSchema,
     publishedAt: timestampSchema.nullable(),
     expiresAt: timestampSchema.nullable(),
     createdAt: timestampSchema,
@@ -386,6 +398,8 @@ export const publicListingSchema = z
       memberSince: timestampSchema,
       /** A verified phone number (the number itself is never shared). */
       verified: z.boolean(),
+      /** Trust Score, badges and ratings (Step 18). */
+      trust: trustSummarySchema,
     }),
     publishedAt: timestampSchema,
   })

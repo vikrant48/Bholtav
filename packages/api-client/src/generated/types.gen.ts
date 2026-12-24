@@ -26,6 +26,8 @@ export type ApiError = {
     error: string;
     message: string;
     retryAfterSeconds?: number;
+    retryAt?: string;
+    until?: string;
 };
 
 export type OtpRequest = {
@@ -240,6 +242,7 @@ export type AttributeDefinition = {
 export type AttributeOption = {
     value: string;
     label: LocalizedText;
+    deprecated?: boolean;
 };
 
 export type CreateMediaUploadRequest = {
@@ -354,6 +357,7 @@ export type MyListing = {
     video: Media | null;
     viewCount: number;
     rejectionReason: string | null;
+    moderation: ListingModeration;
     submittedAt: string | null;
     publishedAt: string | null;
     expiresAt: string | null;
@@ -363,6 +367,11 @@ export type MyListing = {
 };
 
 export type ListingStatus = 'draft' | 'pending_review' | 'active' | 'reserved' | 'sold' | 'rejected' | 'removed' | 'archived' | 'expired';
+
+export type ListingModeration = {
+    state: 'under_review' | 'rejected' | 'removed';
+    reason: string | null;
+};
 
 export type PublicListing = {
     id: string;
@@ -416,8 +425,19 @@ export type PublicListing = {
         avatarUrl: string | null;
         memberSince: string;
         verified: boolean;
+        trust: TrustSummary;
     };
     publishedAt: string;
+};
+
+export type TrustSummary = {
+    score: number | null;
+    isNew: boolean;
+    badges: Array<'new' | 'phone_verified' | 'id_verified' | 'top_rated' | 'quick_responder' | 'experienced_seller'>;
+    ratingAvg: number | null;
+    ratingCount: number;
+    completedSales: number;
+    responseTime: 'within_hour' | 'within_day' | 'slower';
 };
 
 export type MyListingsPage = {
@@ -433,6 +453,7 @@ export type MyListingSummary = {
     coverPhotoUrl: string | null;
     viewCount: number;
     rejectionReason: string | null;
+    moderation: ListingModeration;
     publishedAt: string | null;
     expiresAt: string | null;
     createdAt: string;
@@ -659,6 +680,46 @@ export type Notification = {
         event: 'created' | 'paid' | 'handed_over' | 'marked_completed' | 'completed' | 'disputed' | 'refunded' | 'cancelled';
         role: 'buyer' | 'seller';
     };
+} | {
+    id: string;
+    readAt: string | null;
+    createdAt: string;
+    type: 'review.requested';
+    data: {
+        orderId: string;
+        listingTitle: string;
+        otherUserName: string | null;
+    };
+} | {
+    id: string;
+    readAt: string | null;
+    createdAt: string;
+    type: 'review.received';
+    data: {
+        orderId: string;
+        listingTitle: string;
+        reviewerName: string | null;
+        rating: number;
+    };
+} | {
+    id: string;
+    readAt: string | null;
+    createdAt: string;
+    type: 'listing.rejected' | 'listing.removed';
+    data: {
+        listingId: string;
+        listingTitle: string;
+        reason: string;
+    };
+} | {
+    id: string;
+    readAt: string | null;
+    createdAt: string;
+    type: 'payout.activated' | 'payout.needs_clarification';
+    data: {
+        status: 'created' | 'under_review' | 'needs_clarification' | 'activated' | 'suspended' | 'rejected';
+        fields: Array<string>;
+    };
 };
 
 export type UnreadCount = {
@@ -672,6 +733,7 @@ export type NotificationSettings = {
         savedSearches: boolean;
         priceDrops: boolean;
         orders: boolean;
+        listings: boolean;
     };
     quietHours: QuietHours;
 };
@@ -690,6 +752,7 @@ export type UpdateNotificationSettingsRequest = {
         savedSearches?: boolean;
         priceDrops?: boolean;
         orders?: boolean;
+        listings?: boolean;
     };
     quietHours?: QuietHours;
 };
@@ -716,6 +779,7 @@ export type Conversation = {
     unreadCount: number;
     otherLastReadAt: string | null;
     dealAccepted: boolean;
+    blocked: boolean;
     createdAt: string;
 };
 
@@ -804,6 +868,24 @@ export type SendMessageRequest = {
 
 export type MarkChatReadRequest = {
     lastReadMessageId: string;
+};
+
+export type ClientSettings = {
+    minOfferPercent: number;
+    maxBuyerProposals: number;
+    offerExpiryHours: number;
+    reservationHours: number;
+    negotiationCooldownHours: number;
+    maxNegotiationsPerWindow: number;
+    negotiationWindowDays: number;
+    escrowAutoReleaseHours: number;
+    buyerProtectionFeeBps: number;
+    handoverDays: number;
+    meetupConfirmHours: number;
+    meetupDays: number;
+    reviewWindowDays: number;
+    listingActiveDays: number;
+    listingRenewWindowDays: number;
 };
 
 export type MarketplaceSettings = {
@@ -962,18 +1044,40 @@ export type Order = {
     completedAt: string | null;
     refundedAt: string | null;
     cancelledAt: string | null;
-    cancelReason: 'buyer' | 'seller' | 'payment_timeout' | 'meetup_timeout' | 'reservation_cancelled' | 'listing_unavailable';
+    cancelReason: 'buyer' | 'seller' | 'payment_timeout' | 'meetup_timeout' | 'reservation_cancelled' | 'listing_unavailable' | 'support';
     refundStatus: 'pending' | 'processed' | 'failed';
     createdAt: string;
     updatedAt: string;
-    allowedActions: Array<'pay' | 'cancel' | 'mark_handed_over' | 'confirm_received' | 'dispute' | 'mark_completed' | 'report_problem'>;
+    allowedActions: Array<'pay' | 'cancel' | 'mark_handed_over' | 'confirm_received' | 'dispute' | 'mark_completed' | 'report_problem' | 'review'>;
     openTicket: OrderTicket | null;
+    review: OrderReviewState;
 };
 
 export type OrderTicket = {
     id: string;
     kind: 'order_dispute' | 'meetup_problem';
-    status: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'closed';
+    status: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'resolved_complete' | 'resolved_cancel' | 'closed';
+};
+
+export type OrderReviewState = {
+    canReview: boolean;
+    deadline: string | null;
+    mine: Review | null;
+    theirs: Review | null;
+    waitingForOther: boolean;
+};
+
+export type Review = {
+    id: string;
+    rating: number;
+    comment: string | null;
+    reviewerRole: 'buyer' | 'seller';
+    reviewer: {
+        id: string;
+        displayName: string | null;
+        avatarUrl: string | null;
+    };
+    createdAt: string;
 };
 
 export type OrdersPage = {
@@ -1060,7 +1164,7 @@ export type SupportTicket = {
     kind: 'order_dispute' | 'meetup_problem';
     reason: 'not_received' | 'not_as_described' | 'damaged' | 'seller_unresponsive' | 'other';
     description: string;
-    status: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'closed';
+    status: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'resolved_complete' | 'resolved_cancel' | 'closed';
     resolutionNote: string | null;
     resolvedBy: string | null;
     resolvedAt: string | null;
@@ -1068,9 +1172,670 @@ export type SupportTicket = {
     updatedAt: string;
 };
 
+export type AdminSupportTicketDetail = {
+    id: string;
+    orderId: string | null;
+    openedBy: string;
+    kind: 'order_dispute' | 'meetup_problem';
+    reason: 'not_received' | 'not_as_described' | 'damaged' | 'seller_unresponsive' | 'other';
+    description: string;
+    status: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'resolved_complete' | 'resolved_cancel' | 'closed';
+    resolutionNote: string | null;
+    resolvedBy: string | null;
+    resolvedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    order: {
+        id: string;
+        status: 'awaiting_meetup' | 'awaiting_payment' | 'paid' | 'disputed' | 'completed' | 'refunded' | 'cancelled';
+        method: 'meet_in_person' | 'secure_pay';
+        pricePaise: number;
+        buyerFeePaise: number;
+        totalPaise: number;
+        refundStatus: 'pending' | 'processed' | 'failed';
+        createdAt: string;
+        paidAt: string | null;
+        handedOverAt: string | null;
+        completedAt: string | null;
+        cancelledAt: string | null;
+        refundedAt: string | null;
+        listing: {
+            id: string;
+            title: string | null;
+        };
+    } | null;
+    buyer: {
+        id: string;
+        displayName: string | null;
+    } | null;
+    seller: {
+        id: string;
+        displayName: string | null;
+    } | null;
+    messagesCount: number;
+    paymentEvents: Array<{
+        id: string;
+        kind: 'order_created' | 'checkout_verified' | 'checkout_verification_failed' | 'payment_authorized' | 'payment_captured' | 'payment_failed' | 'refund_created' | 'refund_processed' | 'refund_failed' | 'transfer_created' | 'transfer_released' | 'transfer_failed' | 'account_created' | 'account_status_changed' | 'webhook_received' | 'webhook_rejected' | 'late_payment_refunded' | 'amount_mismatch';
+        status: string | null;
+        amountPaise: number | null;
+        errorCode: string | null;
+        createdAt: string;
+    }>;
+    allowedOutcomes: Array<'refund' | 'release' | 'complete' | 'cancel'>;
+};
+
 export type ResolveTicketRequest = {
-    outcome: 'refund' | 'release';
+    outcome: 'refund' | 'release' | 'complete' | 'cancel';
     note: string;
+};
+
+export type CreateReviewRequest = {
+    rating: number;
+    comment?: string;
+};
+
+export type ReviewsPage = {
+    items: Array<Review>;
+    nextCursor: string | null;
+};
+
+export type PublicProfile = {
+    id: string;
+    displayName: string;
+    avatarUrl: string | null;
+    memberSince: string;
+    city: string | null;
+    trust: TrustSummary;
+    activeListingsCount: number;
+};
+
+export type MyTrust = {
+    summary: TrustSummary;
+    score: number | null;
+    components: TrustComponents | null;
+    hints: Array<'verify_phone' | 'verify_email' | 'set_up_secure_pay' | 'complete_deals' | 'get_good_reviews' | 'reply_faster'>;
+    computedAt: string | null;
+};
+
+export type TrustComponents = {
+    phoneVerified: number;
+    emailVerified: number;
+    idVerified: number;
+    ratings: number;
+    deals: number;
+    responseTime: number;
+    accountAge: number;
+    reportsPenalty: number;
+};
+
+export type CreateReportRequest = {
+    targetType: 'listing' | 'user';
+    listingId?: string;
+    userId?: string;
+    reason: 'scam' | 'prohibited_item' | 'offensive' | 'wrong_category' | 'duplicate' | 'already_sold' | 'fake_profile' | 'harassment' | 'other';
+    description?: string;
+};
+
+export type ReportCreated = {
+    id: string;
+};
+
+export type BlockUserRequest = {
+    userId: string;
+};
+
+export type BlockStatus = {
+    blocked: boolean;
+};
+
+export type BlockedUsersPage = {
+    items: Array<BlockedUser>;
+    nextCursor: string | null;
+};
+
+export type BlockedUser = {
+    id: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    blockedAt: string;
+};
+
+export type ModerationCasesPage = {
+    items: Array<ModerationCaseSummary>;
+    nextCursor: string | null;
+};
+
+export type ModerationCaseSummary = {
+    id: string;
+    kind: 'listing_review' | 'listing_reports' | 'user_reports';
+    status: 'open' | 'resolved';
+    listingId: string | null;
+    userId: string | null;
+    reasons: Array<ModerationReason>;
+    openReports: number;
+    openedAt: string;
+    resolvedAt: string | null;
+    resolution: 'approved' | 'rejected' | 'removed' | 'dismissed' | 'upheld' | 'suspended' | 'banned';
+};
+
+export type ModerationReason = {
+    code: 'banned_term_block' | 'banned_term_review' | 'nsfw_explicit' | 'nsfw_suspected' | 'image_check_failed' | 'image_check_missing' | 'image_check_incomplete' | 'duplicate_image' | 'price_below_market' | 'new_account_burst' | 'reported' | 'user_reported';
+    detail?: string;
+};
+
+export type ModerationCase = {
+    id: string;
+    kind: 'listing_review' | 'listing_reports' | 'user_reports';
+    status: 'open' | 'resolved';
+    listingId: string | null;
+    userId: string | null;
+    reasons: Array<ModerationReason>;
+    openReports: number;
+    openedAt: string;
+    resolvedAt: string | null;
+    resolution: 'approved' | 'rejected' | 'removed' | 'dismissed' | 'upheld' | 'suspended' | 'banned';
+    listing: ModeratorListing | null;
+    user: ModeratorUser | null;
+    reports: Array<ModeratorReport>;
+    resolvedBy: string | null;
+    note: string | null;
+};
+
+export type ModeratorListing = {
+    id: string;
+    status: ListingStatus;
+    categoryId: string | null;
+    title: string | null;
+    description: string | null;
+    details: {
+        [key: string]: string | number | boolean | Array<string>;
+    };
+    pricePaise: number | null;
+    locality: string | null;
+    photos: Array<ModeratorPhoto>;
+    rejectionReason: string | null;
+    submittedAt: string | null;
+    publishedAt: string | null;
+    seller: ModeratorUser;
+};
+
+export type ModeratorPhoto = {
+    id: string;
+    url: string | null;
+    moderationStatus: 'pending' | 'checked' | 'skipped' | 'failed';
+    nsfwConfidence: number | null;
+    labels: Array<{
+        name: string;
+        confidence: number;
+    }>;
+};
+
+export type ModeratorUser = {
+    id: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    status: AccountStatus;
+    createdAt: string;
+    trust: TrustSummary | null;
+    upheldReports: number;
+};
+
+export type AccountStatus = 'active' | 'suspended' | 'deleted' | 'banned';
+
+export type ModeratorReport = {
+    id: string;
+    reporterId: string;
+    reason: 'scam' | 'prohibited_item' | 'offensive' | 'wrong_category' | 'duplicate' | 'already_sold' | 'fake_profile' | 'harassment' | 'other';
+    description: string | null;
+    status: 'open' | 'upheld' | 'dismissed';
+    createdAt: string;
+};
+
+export type ResolveCaseRequest = {
+    action: 'approve' | 'reject' | 'remove' | 'dismiss' | 'uphold';
+    sellerReason?: 'moderation.prohibited_item' | 'moderation.inappropriate_image' | 'moderation.duplicate' | 'moderation.misleading' | 'moderation.wrong_category' | 'moderation.scam' | 'moderation.offensive' | 'moderation.reported' | 'moderation.other';
+    note?: string;
+};
+
+export type HideReviewRequest = {
+    reason: string;
+};
+
+export type AdminLoginRequest = {
+    email: string;
+    password: string;
+};
+
+export type AdminLoginResult = {
+    step: 'mfa_setup';
+    challengeToken: string;
+    otpauthUri: string;
+    secret: string;
+} | {
+    step: 'mfa';
+    challengeToken: string;
+};
+
+export type AdminMfaSetupConfirmRequest = {
+    challengeToken: string;
+    code: string;
+};
+
+export type AdminMfaSetupResult = {
+    session: AdminSession;
+    recoveryCodes: Array<string>;
+};
+
+export type AdminSession = {
+    accessToken: string;
+    accessTokenExpiresAt: string;
+};
+
+export type AdminMfaVerifyRequest = {
+    challengeToken: string;
+    code?: string;
+    recoveryCode?: string;
+};
+
+export type AdminSessionResult = {
+    session: AdminSession;
+};
+
+export type AdminMe = {
+    id: string;
+    email: string | null;
+    displayName: string | null;
+    role: 'moderator' | 'admin';
+    mfaEnabled: boolean;
+};
+
+export type AdminStats = {
+    range: '7d' | '30d' | '90d';
+    from: string;
+    to: string;
+    generatedAt: string;
+    users: {
+        total: number;
+        new: number;
+    };
+    listings: {
+        published: number;
+        active: number;
+        pendingReview: number;
+    };
+    orders: {
+        created: number;
+        completed: number;
+        gmvPaise: number;
+        securePayShareBps: number;
+    };
+    negotiations: {
+        started: number;
+        accepted: number;
+    };
+    moderation: {
+        openCases: number;
+        openReports: number;
+        openTickets: number;
+        medianHoursToResolve: number | null;
+    };
+    daily: Array<AdminStatsDay>;
+};
+
+export type AdminStatsDay = {
+    date: string;
+    newUsers: number;
+    listingsPublished: number;
+    ordersCreated: number;
+    ordersCompleted: number;
+    gmvPaise: number;
+    negotiationsStarted: number;
+    negotiationsAccepted: number;
+};
+
+export type AdminUsersPage = {
+    items: Array<AdminUserSummary>;
+    nextCursor: string | null;
+};
+
+export type AdminUserSummary = {
+    id: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    email: string | null;
+    phoneMasked: string | null;
+    role: UserRole;
+    status: AccountStatus;
+    createdAt: string;
+    suspendedUntil: string | null;
+};
+
+export type AdminUserDetail = {
+    id: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    email: string | null;
+    phoneMasked: string | null;
+    role: UserRole;
+    status: AccountStatus;
+    createdAt: string;
+    suspendedUntil: string | null;
+    phoneVerified: boolean;
+    emailVerified: boolean;
+    suspendedAt: string | null;
+    suspensionReason: string | null;
+    bannedAt: string | null;
+    banReason: string | null;
+    trust: TrustSummary | null;
+    payoutStatus: 'created' | 'under_review' | 'needs_clarification' | 'activated' | 'suspended' | 'rejected';
+    counts: {
+        listings: {
+            [key: string]: number;
+        };
+        ordersAsBuyer: number;
+        ordersAsSeller: number;
+        openOrders: number;
+        reportsAgainstOpen: number;
+        reportsAgainstUpheld: number;
+        blockedBy: number;
+        blocking: number;
+    };
+    recentAudit: Array<AuditLogEntry>;
+};
+
+export type AuditLogEntry = {
+    id: string;
+    createdAt: string;
+    actorType: 'user' | 'admin' | 'system';
+    actorUserId: string | null;
+    action: string;
+    entityType: string | null;
+    entityId: string | null;
+    ip: string | null;
+    userAgent: string | null;
+    requestId: string | null;
+    metadata: {
+        [key: string]: unknown;
+    };
+};
+
+export type SuspendUserRequest = {
+    reason: string;
+    until?: string;
+};
+
+export type BanUserRequest = {
+    reason: string;
+};
+
+export type UnbanUserRequest = {
+    reason: string;
+};
+
+export type StaffList = {
+    items: Array<StaffMember>;
+};
+
+export type StaffMember = {
+    id: string;
+    email: string | null;
+    displayName: string | null;
+    role: 'moderator' | 'admin';
+    mfaEnabled: boolean;
+    createdAt: string;
+};
+
+export type SetStaffRoleRequest = {
+    role: UserRole;
+};
+
+export type AdminReportsPage = {
+    items: Array<AdminReport>;
+    nextCursor: string | null;
+};
+
+export type AdminReport = {
+    id: string;
+    status: 'open' | 'upheld' | 'dismissed';
+    reason: 'scam' | 'prohibited_item' | 'offensive' | 'wrong_category' | 'duplicate' | 'already_sold' | 'fake_profile' | 'harassment' | 'other';
+    description: string | null;
+    targetType: 'listing' | 'user';
+    reporter: {
+        id: string;
+        displayName: string | null;
+    };
+    reportedUser: {
+        id: string;
+        displayName: string | null;
+    };
+    listing: {
+        id: string;
+        title: string | null;
+        status: ListingStatus;
+    } | null;
+    caseId: string | null;
+    createdAt: string;
+    resolvedAt: string | null;
+};
+
+export type AdminPayoutAccountsPage = {
+    items: Array<AdminPayoutAccount>;
+    nextCursor: string | null;
+};
+
+export type AdminPayoutAccount = {
+    userId: string;
+    displayName: string | null;
+    status: 'created' | 'under_review' | 'needs_clarification' | 'activated' | 'suspended' | 'rejected';
+    legalName: string;
+    panLast4: string;
+    bankAccountLast4: string;
+    ifsc: string;
+    securePayEnabled: boolean;
+    razorpayAccountId: string | null;
+    requirements: Array<{
+        field: string;
+        reason: string | null;
+    }>;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type AdminEscrowPage = {
+    items: Array<AdminEscrowOrder>;
+    nextCursor: string | null;
+};
+
+export type AdminEscrowOrder = {
+    orderId: string;
+    status: 'paid' | 'disputed';
+    listing: {
+        id: string;
+        title: string | null;
+    };
+    buyerId: string;
+    sellerId: string;
+    pricePaise: number;
+    totalPaise: number;
+    paidAt: string;
+    handedOverAt: string | null;
+    handoverDeadlineAt: string | null;
+    releaseAt: string | null;
+};
+
+export type AdminPaymentFailuresPage = {
+    items: Array<AdminPaymentFailure>;
+    nextCursor: string | null;
+};
+
+export type AdminPaymentFailure = {
+    id: string;
+    kind: 'transfer_failed' | 'refund_failed';
+    orderId: string | null;
+    userId: string | null;
+    amountPaise: number | null;
+    status: string | null;
+    errorCode: string | null;
+    createdAt: string;
+};
+
+export type AuditLogsPage = {
+    items: Array<AuditLogEntry>;
+    nextCursor: string | null;
+};
+
+export type AdminCategoryTree = {
+    items: Array<AdminCategoryNode>;
+};
+
+export type AdminCategoryNode = {
+    id: string;
+    slug: string;
+    parentId: string | null;
+    name: LocalizedText;
+    icon: string | null;
+    sortOrder: number;
+    isActive: boolean;
+    attributeSchema: Array<AttributeDefinition>;
+    createdAt: string;
+    updatedAt: string;
+    children: Array<AdminCategory>;
+};
+
+export type AdminCategory = {
+    id: string;
+    slug: string;
+    parentId: string | null;
+    name: LocalizedText;
+    icon: string | null;
+    sortOrder: number;
+    isActive: boolean;
+    attributeSchema: Array<AttributeDefinition>;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CreateCategoryRequest = {
+    slug: string;
+    parentId?: string | null;
+    name: LocalizedText;
+    icon?: string | null;
+    sortOrder?: number;
+    isActive?: boolean;
+    attributeSchema?: Array<AttributeDefinition>;
+};
+
+export type UpdateCategoryRequest = {
+    name?: LocalizedText;
+    icon?: string | null;
+    sortOrder?: number;
+    isActive?: boolean;
+    attributeSchema?: Array<AttributeDefinition>;
+};
+
+export type AdminSettings = {
+    marketplace: AdminMarketplaceSettings;
+    moderation: AdminModerationSettings;
+};
+
+export type AdminMarketplaceSettings = {
+    minOfferPercent: number;
+    maxBuyerProposals: number;
+    offerExpiryHours: number;
+    reservationHours: number;
+    negotiationCooldownHours: number;
+    maxNegotiationsPerWindow: number;
+    negotiationWindowDays: number;
+    escrowAutoReleaseHours: number;
+    buyerProtectionFeeBps: number;
+    handoverDays: number;
+    meetupConfirmHours: number;
+    meetupDays: number;
+    reviewWindowDays: number;
+    listingActiveDays: number;
+    listingRenewWindowDays: number;
+    savedSearchAlertWindowMinutes: number;
+    priceDropAlertMinIntervalHours: number;
+    updatedAt: string;
+};
+
+export type AdminModerationSettings = {
+    newAccountDays: number;
+    newAccountMaxListingsPerDay: number;
+    newAccountMaxActiveListings: number;
+    newAccountBurstReviewAfter: number;
+    newAccountMaxConversationsPerDay: number;
+    newAccountMaxNegotiationsPerDay: number;
+    reportAutoHideThreshold: number;
+    priceBelowMarketRatioBps: number;
+    priceMarketMinSamples: number;
+    nsfwRejectConfidence: number;
+    nsfwReviewConfidence: number;
+    duplicateImageMaxDistance: number;
+    updatedAt: string;
+};
+
+export type UpdateMarketplaceSettingsRequest = {
+    minOfferPercent: number;
+    maxBuyerProposals: number;
+    offerExpiryHours: number;
+    reservationHours: number;
+    negotiationCooldownHours: number;
+    maxNegotiationsPerWindow: number;
+    negotiationWindowDays: number;
+    escrowAutoReleaseHours: number;
+    buyerProtectionFeeBps: number;
+    handoverDays: number;
+    meetupConfirmHours: number;
+    meetupDays: number;
+    reviewWindowDays: number;
+    listingActiveDays: number;
+    listingRenewWindowDays: number;
+    savedSearchAlertWindowMinutes: number;
+    priceDropAlertMinIntervalHours: number;
+};
+
+export type UpdateModerationSettingsRequest = {
+    newAccountDays: number;
+    newAccountMaxListingsPerDay: number;
+    newAccountMaxActiveListings: number;
+    newAccountBurstReviewAfter: number;
+    newAccountMaxConversationsPerDay: number;
+    newAccountMaxNegotiationsPerDay: number;
+    reportAutoHideThreshold: number;
+    priceBelowMarketRatioBps: number;
+    priceMarketMinSamples: number;
+    nsfwRejectConfidence: number;
+    nsfwReviewConfidence: number;
+    duplicateImageMaxDistance: number;
+};
+
+export type AdminBannedTermsPage = {
+    items: Array<AdminBannedTerm>;
+    nextCursor: string | null;
+};
+
+export type AdminBannedTerm = {
+    id: string;
+    term: string;
+    normalized: string;
+    severity: 'block' | 'review';
+    category: 'drugs' | 'weapons' | 'adult' | 'counterfeit' | 'wildlife' | 'documents' | 'financial_scam' | 'hate' | 'other';
+    active: boolean;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CreateBannedTermRequest = {
+    term: string;
+    severity: 'block' | 'review';
+    category: 'drugs' | 'weapons' | 'adult' | 'counterfeit' | 'wildlife' | 'documents' | 'financial_scam' | 'hate' | 'other';
+};
+
+export type UpdateBannedTermRequest = {
+    severity?: 'block' | 'review';
+    category?: 'drugs' | 'weapons' | 'adult' | 'counterfeit' | 'wildlife' | 'documents' | 'financial_scam' | 'hate' | 'other';
+    active?: boolean;
 };
 
 export type HealthGetHealthData = {
@@ -3010,6 +3775,22 @@ export type ChatMarkReadResponses = {
 
 export type ChatMarkReadResponse = ChatMarkReadResponses[keyof ChatMarkReadResponses];
 
+export type MarketplaceSettingsClientData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/settings/client';
+};
+
+export type MarketplaceSettingsClientResponses = {
+    /**
+     * The settings.
+     */
+    200: ClientSettings;
+};
+
+export type MarketplaceSettingsClientResponse = MarketplaceSettingsClientResponses[keyof MarketplaceSettingsClientResponses];
+
 export type MarketplaceSettingsGetData = {
     body?: never;
     path?: never;
@@ -4168,7 +4949,7 @@ export type PayoutAccountsCreateErrors = {
      */
     401: ApiError;
     /**
-     * Already set up (`payout.already_exists`).
+     * Already set up and not waiting for clarification (`payout.already_exists`).
      */
     409: ApiError;
     /**
@@ -4243,7 +5024,7 @@ export type AdminSupportTicketsListData = {
     query?: {
         cursor?: string;
         limit?: string;
-        status?: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'closed';
+        status?: 'open' | 'in_review' | 'resolved_refund' | 'resolved_release' | 'resolved_complete' | 'resolved_cancel' | 'closed';
     };
     url: '/v1/admin/support-tickets';
 };
@@ -4273,6 +5054,41 @@ export type AdminSupportTicketsListResponses = {
 };
 
 export type AdminSupportTicketsListResponse = AdminSupportTicketsListResponses[keyof AdminSupportTicketsListResponses];
+
+export type AdminSupportTicketsGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/support-tickets/{id}';
+};
+
+export type AdminSupportTicketsGetErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Moderators and admins only.
+     */
+    403: ApiError;
+    /**
+     * No such ticket (`support.ticket_not_found`).
+     */
+    404: ApiError;
+};
+
+export type AdminSupportTicketsGetError = AdminSupportTicketsGetErrors[keyof AdminSupportTicketsGetErrors];
+
+export type AdminSupportTicketsGetResponses = {
+    /**
+     * The ticket.
+     */
+    200: AdminSupportTicketDetail;
+};
+
+export type AdminSupportTicketsGetResponse = AdminSupportTicketsGetResponses[keyof AdminSupportTicketsGetResponses];
 
 export type AdminSupportTicketsResolveData = {
     body: ResolveTicketRequest;
@@ -4324,3 +5140,1607 @@ export type AdminSupportTicketsResolveResponses = {
 };
 
 export type AdminSupportTicketsResolveResponse = AdminSupportTicketsResolveResponses[keyof AdminSupportTicketsResolveResponses];
+
+export type ReviewsCreateData = {
+    body: CreateReviewRequest;
+    headers: {
+        /**
+         * A new value (e.g. a UUID) per review, reused for its retries: a retry gets the first answer and changes nothing. 1–255 characters.
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{id}/review';
+};
+
+export type ReviewsCreateErrors = {
+    /**
+     * Invalid body, missing `Idempotency-Key`, or contact details in the comment (`review.contact_details_blocked`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such order, or not yours (`review.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not completed (`review.order_not_completed`), already rated (`review.already_reviewed`), too late (`review.window_closed`).
+     */
+    409: ApiError;
+    /**
+     * The `Idempotency-Key` was used for a different request (`idempotency.key_reused`).
+     */
+    422: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type ReviewsCreateError = ReviewsCreateErrors[keyof ReviewsCreateErrors];
+
+export type ReviewsCreateResponses = {
+    /**
+     * Your review.
+     */
+    201: Review;
+};
+
+export type ReviewsCreateResponse = ReviewsCreateResponses[keyof ReviewsCreateResponses];
+
+export type ReviewsListReceivedData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        cursor?: string;
+        limit?: string;
+    };
+    url: '/v1/users/{id}/reviews';
+};
+
+export type ReviewsListReceivedErrors = {
+    /**
+     * Invalid cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * No such user, or the account is deleted or suspended (`user.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type ReviewsListReceivedError = ReviewsListReceivedErrors[keyof ReviewsListReceivedErrors];
+
+export type ReviewsListReceivedResponses = {
+    /**
+     * One page.
+     */
+    200: ReviewsPage;
+};
+
+export type ReviewsListReceivedResponse = ReviewsListReceivedResponses[keyof ReviewsListReceivedResponses];
+
+export type UsersProfileData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/users/{id}/profile';
+};
+
+export type UsersProfileErrors = {
+    /**
+     * No such user, no profile, or the account is deleted or suspended (`user.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type UsersProfileError = UsersProfileErrors[keyof UsersProfileErrors];
+
+export type UsersProfileResponses = {
+    /**
+     * The profile.
+     */
+    200: PublicProfile;
+};
+
+export type UsersProfileResponse = UsersProfileResponses[keyof UsersProfileResponses];
+
+export type UsersMineData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/trust';
+};
+
+export type UsersMineErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type UsersMineError = UsersMineErrors[keyof UsersMineErrors];
+
+export type UsersMineResponses = {
+    /**
+     * Your Trust Score.
+     */
+    200: MyTrust;
+};
+
+export type UsersMineResponse = UsersMineResponses[keyof UsersMineResponses];
+
+export type ReportsCreateData = {
+    body: CreateReportRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/reports';
+};
+
+export type ReportsCreateErrors = {
+    /**
+     * Invalid body, or yourself / your own listing (`report.cannot_report_self`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such listing or user (`report.not_found`).
+     */
+    404: ApiError;
+    /**
+     * You already reported it and it is not resolved yet (`report.already_reported`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type ReportsCreateError = ReportsCreateErrors[keyof ReportsCreateErrors];
+
+export type ReportsCreateResponses = {
+    /**
+     * The report.
+     */
+    201: ReportCreated;
+};
+
+export type ReportsCreateResponse = ReportsCreateResponses[keyof ReportsCreateResponses];
+
+export type BlocksCreateData = {
+    body: BlockUserRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/blocks';
+};
+
+export type BlocksCreateErrors = {
+    /**
+     * Invalid body, or yourself (`block.cannot_block_self`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * No such user (`block.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Too many blocked (`block.limit_reached`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type BlocksCreateError = BlocksCreateErrors[keyof BlocksCreateErrors];
+
+export type BlocksCreateResponses = {
+    /**
+     * Blocked.
+     */
+    204: void;
+};
+
+export type BlocksCreateResponse = BlocksCreateResponses[keyof BlocksCreateResponses];
+
+export type BlocksRemoveData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/blocks/{userId}';
+};
+
+export type BlocksRemoveErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type BlocksRemoveError = BlocksRemoveErrors[keyof BlocksRemoveErrors];
+
+export type BlocksRemoveResponses = {
+    /**
+     * Unblocked.
+     */
+    204: void;
+};
+
+export type BlocksRemoveResponse = BlocksRemoveResponses[keyof BlocksRemoveResponses];
+
+export type BlocksStatusData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/blocks/{userId}';
+};
+
+export type BlocksStatusErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type BlocksStatusError = BlocksStatusErrors[keyof BlocksStatusErrors];
+
+export type BlocksStatusResponses = {
+    /**
+     * Your block state.
+     */
+    200: BlockStatus;
+};
+
+export type BlocksStatusResponse = BlocksStatusResponses[keyof BlocksStatusResponses];
+
+export type BlocksListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+    };
+    url: '/v1/me/blocks';
+};
+
+export type BlocksListErrors = {
+    /**
+     * Invalid cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+};
+
+export type BlocksListError = BlocksListErrors[keyof BlocksListErrors];
+
+export type BlocksListResponses = {
+    /**
+     * One page.
+     */
+    200: BlockedUsersPage;
+};
+
+export type BlocksListResponse = BlocksListResponses[keyof BlocksListResponses];
+
+export type AdminModerationListCasesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        status?: 'open' | 'resolved';
+        kind?: 'listing_review' | 'listing_reports' | 'user_reports';
+    };
+    url: '/v1/admin/moderation/cases';
+};
+
+export type AdminModerationListCasesErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Moderators and admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminModerationListCasesError = AdminModerationListCasesErrors[keyof AdminModerationListCasesErrors];
+
+export type AdminModerationListCasesResponses = {
+    /**
+     * One page.
+     */
+    200: ModerationCasesPage;
+};
+
+export type AdminModerationListCasesResponse = AdminModerationListCasesResponses[keyof AdminModerationListCasesResponses];
+
+export type AdminModerationGetCaseData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/moderation/cases/{id}';
+};
+
+export type AdminModerationGetCaseErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Moderators and admins only.
+     */
+    403: ApiError;
+    /**
+     * No such case (`moderation.case_not_found`).
+     */
+    404: ApiError;
+};
+
+export type AdminModerationGetCaseError = AdminModerationGetCaseErrors[keyof AdminModerationGetCaseErrors];
+
+export type AdminModerationGetCaseResponses = {
+    /**
+     * The case.
+     */
+    200: ModerationCase;
+};
+
+export type AdminModerationGetCaseResponse = AdminModerationGetCaseResponses[keyof AdminModerationGetCaseResponses];
+
+export type AdminModerationResolveCaseData = {
+    body: ResolveCaseRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/moderation/cases/{id}/resolve';
+};
+
+export type AdminModerationResolveCaseErrors = {
+    /**
+     * Invalid body (`reject` and `remove` need `sellerReason`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Moderators and admins only.
+     */
+    403: ApiError;
+    /**
+     * No such case (`moderation.case_not_found`).
+     */
+    404: ApiError;
+    /**
+     * Already resolved (`moderation.case_resolved`), or the action does not fit the case or the listing’s state (`moderation.action_not_allowed`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminModerationResolveCaseError = AdminModerationResolveCaseErrors[keyof AdminModerationResolveCaseErrors];
+
+export type AdminModerationResolveCaseResponses = {
+    /**
+     * The resolved case.
+     */
+    200: ModerationCase;
+};
+
+export type AdminModerationResolveCaseResponse = AdminModerationResolveCaseResponses[keyof AdminModerationResolveCaseResponses];
+
+export type AdminReviewsHideData = {
+    body: HideReviewRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/reviews/{id}/hide';
+};
+
+export type AdminReviewsHideErrors = {
+    /**
+     * Invalid body.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Moderators and admins only.
+     */
+    403: ApiError;
+    /**
+     * No such review (`review.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminReviewsHideError = AdminReviewsHideErrors[keyof AdminReviewsHideErrors];
+
+export type AdminReviewsHideResponses = {
+    /**
+     * Hidden.
+     */
+    204: void;
+};
+
+export type AdminReviewsHideResponse = AdminReviewsHideResponses[keyof AdminReviewsHideResponses];
+
+export type AdminAuthLoginData = {
+    body: AdminLoginRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/auth/login';
+};
+
+export type AdminAuthLoginErrors = {
+    /**
+     * Wrong email or password.
+     */
+    401: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+    /**
+     * 2FA is not configured on this server (ADMIN_MFA_ENCRYPTION_KEY).
+     */
+    503: ApiError;
+};
+
+export type AdminAuthLoginError = AdminAuthLoginErrors[keyof AdminAuthLoginErrors];
+
+export type AdminAuthLoginResponses = {
+    /**
+     * The next step.
+     */
+    200: AdminLoginResult;
+};
+
+export type AdminAuthLoginResponse = AdminAuthLoginResponses[keyof AdminAuthLoginResponses];
+
+export type AdminAuthMfaSetupConfirmData = {
+    body: AdminMfaSetupConfirmRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/auth/mfa/setup';
+};
+
+export type AdminAuthMfaSetupConfirmErrors = {
+    /**
+     * Wrong code (`admin.mfa_code_invalid`), or the challenge expired or was used up (`admin.challenge_invalid`: sign in again).
+     */
+    401: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+    /**
+     * 2FA is not configured on this server (ADMIN_MFA_ENCRYPTION_KEY).
+     */
+    503: ApiError;
+};
+
+export type AdminAuthMfaSetupConfirmError = AdminAuthMfaSetupConfirmErrors[keyof AdminAuthMfaSetupConfirmErrors];
+
+export type AdminAuthMfaSetupConfirmResponses = {
+    /**
+     * Signed in.
+     */
+    200: AdminMfaSetupResult;
+};
+
+export type AdminAuthMfaSetupConfirmResponse = AdminAuthMfaSetupConfirmResponses[keyof AdminAuthMfaSetupConfirmResponses];
+
+export type AdminAuthMfaVerifyData = {
+    body: AdminMfaVerifyRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/auth/mfa/verify';
+};
+
+export type AdminAuthMfaVerifyErrors = {
+    /**
+     * Wrong or already used code (`admin.mfa_code_invalid`), or the challenge expired or was used up (`admin.challenge_invalid`).
+     */
+    401: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+    /**
+     * 2FA is not configured on this server (ADMIN_MFA_ENCRYPTION_KEY).
+     */
+    503: ApiError;
+};
+
+export type AdminAuthMfaVerifyError = AdminAuthMfaVerifyErrors[keyof AdminAuthMfaVerifyErrors];
+
+export type AdminAuthMfaVerifyResponses = {
+    /**
+     * Signed in.
+     */
+    200: AdminSessionResult;
+};
+
+export type AdminAuthMfaVerifyResponse = AdminAuthMfaVerifyResponses[keyof AdminAuthMfaVerifyResponses];
+
+export type AdminAuthRefreshData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/auth/refresh';
+};
+
+export type AdminAuthRefreshErrors = {
+    /**
+     * No, expired, used or revoked refresh cookie (sign in again).
+     */
+    401: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AdminAuthRefreshError = AdminAuthRefreshErrors[keyof AdminAuthRefreshErrors];
+
+export type AdminAuthRefreshResponses = {
+    /**
+     * New tokens.
+     */
+    200: AdminSessionResult;
+};
+
+export type AdminAuthRefreshResponse = AdminAuthRefreshResponses[keyof AdminAuthRefreshResponses];
+
+export type AdminAuthLogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/auth/logout';
+};
+
+export type AdminAuthLogoutErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not an admin panel session.
+     */
+    403: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AdminAuthLogoutError = AdminAuthLogoutErrors[keyof AdminAuthLogoutErrors];
+
+export type AdminAuthLogoutResponses = {
+    /**
+     * Signed out.
+     */
+    204: void;
+};
+
+export type AdminAuthLogoutResponse = AdminAuthLogoutResponses[keyof AdminAuthLogoutResponses];
+
+export type AdminAuthMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/auth/me';
+};
+
+export type AdminAuthMeErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not an admin panel session.
+     */
+    403: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AdminAuthMeError = AdminAuthMeErrors[keyof AdminAuthMeErrors];
+
+export type AdminAuthMeResponses = {
+    /**
+     * You.
+     */
+    200: AdminMe;
+};
+
+export type AdminAuthMeResponse = AdminAuthMeResponses[keyof AdminAuthMeResponses];
+
+export type AdminStatsOverviewData = {
+    body?: never;
+    path?: never;
+    query?: {
+        range?: '7d' | '30d' | '90d';
+    };
+    url: '/v1/admin/stats';
+};
+
+export type AdminStatsOverviewErrors = {
+    /**
+     * Invalid range.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of staff only.
+     */
+    403: ApiError;
+};
+
+export type AdminStatsOverviewError = AdminStatsOverviewErrors[keyof AdminStatsOverviewErrors];
+
+export type AdminStatsOverviewResponses = {
+    /**
+     * The numbers.
+     */
+    200: AdminStats;
+};
+
+export type AdminStatsOverviewResponse = AdminStatsOverviewResponses[keyof AdminStatsOverviewResponses];
+
+export type AdminUsersSearchData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        q?: string;
+        status?: AccountStatus;
+        role?: UserRole;
+    };
+    url: '/v1/admin/users';
+};
+
+export type AdminUsersSearchErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not an admin panel session (`admin.session_required`), or not allowed for your role.
+     */
+    403: ApiError;
+};
+
+export type AdminUsersSearchError = AdminUsersSearchErrors[keyof AdminUsersSearchErrors];
+
+export type AdminUsersSearchResponses = {
+    /**
+     * One page.
+     */
+    200: AdminUsersPage;
+};
+
+export type AdminUsersSearchResponse = AdminUsersSearchResponses[keyof AdminUsersSearchResponses];
+
+export type AdminUsersGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{id}';
+};
+
+export type AdminUsersGetErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not an admin panel session (`admin.session_required`), or not allowed for your role.
+     */
+    403: ApiError;
+    /**
+     * No such user (`user.not_found`).
+     */
+    404: ApiError;
+};
+
+export type AdminUsersGetError = AdminUsersGetErrors[keyof AdminUsersGetErrors];
+
+export type AdminUsersGetResponses = {
+    /**
+     * The user.
+     */
+    200: AdminUserDetail;
+};
+
+export type AdminUsersGetResponse = AdminUsersGetResponses[keyof AdminUsersGetResponses];
+
+export type AdminUsersSuspendData = {
+    body: SuspendUserRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{id}/suspend';
+};
+
+export type AdminUsersSuspendErrors = {
+    /**
+     * Invalid body or `until`.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not an admin panel session (`admin.session_required`), or not allowed for your role.
+     */
+    403: ApiError;
+    /**
+     * No such user (`user.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Yourself (`moderation.action_not_allowed`), or banned (`admin.invalid_user_state`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminUsersSuspendError = AdminUsersSuspendErrors[keyof AdminUsersSuspendErrors];
+
+export type AdminUsersSuspendResponses = {
+    /**
+     * Suspended.
+     */
+    204: void;
+};
+
+export type AdminUsersSuspendResponse = AdminUsersSuspendResponses[keyof AdminUsersSuspendResponses];
+
+export type AdminUsersUnsuspendData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{id}/unsuspend';
+};
+
+export type AdminUsersUnsuspendErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not an admin panel session (`admin.session_required`), or not allowed for your role.
+     */
+    403: ApiError;
+    /**
+     * No such user (`user.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminUsersUnsuspendError = AdminUsersUnsuspendErrors[keyof AdminUsersUnsuspendErrors];
+
+export type AdminUsersUnsuspendResponses = {
+    /**
+     * Active again.
+     */
+    204: void;
+};
+
+export type AdminUsersUnsuspendResponse = AdminUsersUnsuspendResponses[keyof AdminUsersUnsuspendResponses];
+
+export type AdminUsersBanData = {
+    body: BanUserRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{id}/ban';
+};
+
+export type AdminUsersBanErrors = {
+    /**
+     * Invalid body.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not an admin panel session (`admin.session_required`), or not allowed for your role.
+     */
+    403: ApiError;
+    /**
+     * No such user (`user.not_found`).
+     */
+    404: ApiError;
+    /**
+     * An open order as buyer or seller (`admin.user_has_open_orders`: resolve it first), or yourself (`moderation.action_not_allowed`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminUsersBanError = AdminUsersBanErrors[keyof AdminUsersBanErrors];
+
+export type AdminUsersBanResponses = {
+    /**
+     * Banned.
+     */
+    204: void;
+};
+
+export type AdminUsersBanResponse = AdminUsersBanResponses[keyof AdminUsersBanResponses];
+
+export type AdminUsersUnbanData = {
+    body: UnbanUserRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/users/{id}/unban';
+};
+
+export type AdminUsersUnbanErrors = {
+    /**
+     * Invalid body.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Not an admin panel session (`admin.session_required`), or not allowed for your role.
+     */
+    403: ApiError;
+    /**
+     * No such user (`user.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Not banned (`admin.invalid_user_state`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminUsersUnbanError = AdminUsersUnbanErrors[keyof AdminUsersUnbanErrors];
+
+export type AdminUsersUnbanResponses = {
+    /**
+     * Active again.
+     */
+    204: void;
+};
+
+export type AdminUsersUnbanResponse = AdminUsersUnbanResponses[keyof AdminUsersUnbanResponses];
+
+export type AdminStaffListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/staff';
+};
+
+export type AdminStaffListErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminStaffListError = AdminStaffListErrors[keyof AdminStaffListErrors];
+
+export type AdminStaffListResponses = {
+    /**
+     * The staff.
+     */
+    200: StaffList;
+};
+
+export type AdminStaffListResponse = AdminStaffListResponses[keyof AdminStaffListResponses];
+
+export type AdminStaffSetRoleData = {
+    body: SetStaffRoleRequest;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/admin/staff/{userId}/role';
+};
+
+export type AdminStaffSetRoleErrors = {
+    /**
+     * Invalid role.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+    /**
+     * No such user (`user.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Your own role (`admin.cannot_change_own_role`), the last admin (`admin.last_admin`), or an account that is not active (`admin.invalid_user_state`).
+     */
+    409: ApiError;
+};
+
+export type AdminStaffSetRoleError = AdminStaffSetRoleErrors[keyof AdminStaffSetRoleErrors];
+
+export type AdminStaffSetRoleResponses = {
+    /**
+     * Changed.
+     */
+    204: void;
+};
+
+export type AdminStaffSetRoleResponse = AdminStaffSetRoleResponses[keyof AdminStaffSetRoleResponses];
+
+export type AdminStaffResetMfaData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/v1/admin/staff/{userId}/mfa/reset';
+};
+
+export type AdminStaffResetMfaErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+    /**
+     * No such staff member (`user.not_found`).
+     */
+    404: ApiError;
+    /**
+     * Yourself (`admin.cannot_change_own_role`).
+     */
+    409: ApiError;
+};
+
+export type AdminStaffResetMfaError = AdminStaffResetMfaErrors[keyof AdminStaffResetMfaErrors];
+
+export type AdminStaffResetMfaResponses = {
+    /**
+     * Reset.
+     */
+    204: void;
+};
+
+export type AdminStaffResetMfaResponse = AdminStaffResetMfaResponses[keyof AdminStaffResetMfaResponses];
+
+export type AdminReportsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        status?: 'open' | 'upheld' | 'dismissed';
+        targetType?: 'listing' | 'user';
+    };
+    url: '/v1/admin/reports';
+};
+
+export type AdminReportsListErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of staff only.
+     */
+    403: ApiError;
+};
+
+export type AdminReportsListError = AdminReportsListErrors[keyof AdminReportsListErrors];
+
+export type AdminReportsListResponses = {
+    /**
+     * One page.
+     */
+    200: AdminReportsPage;
+};
+
+export type AdminReportsListResponse = AdminReportsListResponses[keyof AdminReportsListResponses];
+
+export type AdminPayoutsListAccountsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        status?: 'created' | 'under_review' | 'needs_clarification' | 'activated' | 'suspended' | 'rejected';
+    };
+    url: '/v1/admin/payouts/accounts';
+};
+
+export type AdminPayoutsListAccountsErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminPayoutsListAccountsError = AdminPayoutsListAccountsErrors[keyof AdminPayoutsListAccountsErrors];
+
+export type AdminPayoutsListAccountsResponses = {
+    /**
+     * One page.
+     */
+    200: AdminPayoutAccountsPage;
+};
+
+export type AdminPayoutsListAccountsResponse = AdminPayoutsListAccountsResponses[keyof AdminPayoutsListAccountsResponses];
+
+export type AdminPayoutsListEscrowData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+    };
+    url: '/v1/admin/payouts/escrow';
+};
+
+export type AdminPayoutsListEscrowErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminPayoutsListEscrowError = AdminPayoutsListEscrowErrors[keyof AdminPayoutsListEscrowErrors];
+
+export type AdminPayoutsListEscrowResponses = {
+    /**
+     * One page.
+     */
+    200: AdminEscrowPage;
+};
+
+export type AdminPayoutsListEscrowResponse = AdminPayoutsListEscrowResponses[keyof AdminPayoutsListEscrowResponses];
+
+export type AdminPayoutsListFailuresData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+    };
+    url: '/v1/admin/payouts/failures';
+};
+
+export type AdminPayoutsListFailuresErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminPayoutsListFailuresError = AdminPayoutsListFailuresErrors[keyof AdminPayoutsListFailuresErrors];
+
+export type AdminPayoutsListFailuresResponses = {
+    /**
+     * One page.
+     */
+    200: AdminPaymentFailuresPage;
+};
+
+export type AdminPayoutsListFailuresResponse = AdminPayoutsListFailuresResponses[keyof AdminPayoutsListFailuresResponses];
+
+export type AdminAuditLogsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        actorUserId?: string;
+        action?: string;
+        entityType?: string;
+        entityId?: string;
+    };
+    url: '/v1/admin/audit-logs';
+};
+
+export type AdminAuditLogsListErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminAuditLogsListError = AdminAuditLogsListErrors[keyof AdminAuditLogsListErrors];
+
+export type AdminAuditLogsListResponses = {
+    /**
+     * One page.
+     */
+    200: AuditLogsPage;
+};
+
+export type AdminAuditLogsListResponse = AdminAuditLogsListResponses[keyof AdminAuditLogsListResponses];
+
+export type AdminCategoriesListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/categories';
+};
+
+export type AdminCategoriesListErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminCategoriesListError = AdminCategoriesListErrors[keyof AdminCategoriesListErrors];
+
+export type AdminCategoriesListResponses = {
+    /**
+     * The tree.
+     */
+    200: AdminCategoryTree;
+};
+
+export type AdminCategoriesListResponse = AdminCategoriesListResponses[keyof AdminCategoriesListResponses];
+
+export type AdminCategoriesCreateData = {
+    body: CreateCategoryRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/categories';
+};
+
+export type AdminCategoriesCreateErrors = {
+    /**
+     * Invalid body, or the parent is missing or a sub-category (`admin.category_parent_invalid`).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+    /**
+     * Slug taken (`admin.category_slug_taken`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminCategoriesCreateError = AdminCategoriesCreateErrors[keyof AdminCategoriesCreateErrors];
+
+export type AdminCategoriesCreateResponses = {
+    /**
+     * The category.
+     */
+    201: AdminCategory;
+};
+
+export type AdminCategoriesCreateResponse = AdminCategoriesCreateResponses[keyof AdminCategoriesCreateResponses];
+
+export type AdminCategoriesUpdateData = {
+    body: UpdateCategoryRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/categories/{id}';
+};
+
+export type AdminCategoriesUpdateErrors = {
+    /**
+     * Invalid body (fields checked as a schema).
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+    /**
+     * No such category (`admin.category_not_found`).
+     */
+    404: ApiError;
+    /**
+     * A locked part would change (`admin.category_locked_change`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminCategoriesUpdateError = AdminCategoriesUpdateErrors[keyof AdminCategoriesUpdateErrors];
+
+export type AdminCategoriesUpdateResponses = {
+    /**
+     * The category.
+     */
+    200: AdminCategory;
+};
+
+export type AdminCategoriesUpdateResponse = AdminCategoriesUpdateResponses[keyof AdminCategoriesUpdateResponses];
+
+export type AdminSettingsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/settings';
+};
+
+export type AdminSettingsGetErrors = {
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminSettingsGetError = AdminSettingsGetErrors[keyof AdminSettingsGetErrors];
+
+export type AdminSettingsGetResponses = {
+    /**
+     * The settings.
+     */
+    200: AdminSettings;
+};
+
+export type AdminSettingsGetResponse = AdminSettingsGetResponses[keyof AdminSettingsGetResponses];
+
+export type AdminSettingsUpdateMarketplaceData = {
+    body: UpdateMarketplaceSettingsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/settings/marketplace';
+};
+
+export type AdminSettingsUpdateMarketplaceErrors = {
+    /**
+     * A value out of range.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminSettingsUpdateMarketplaceError = AdminSettingsUpdateMarketplaceErrors[keyof AdminSettingsUpdateMarketplaceErrors];
+
+export type AdminSettingsUpdateMarketplaceResponses = {
+    /**
+     * The saved settings.
+     */
+    200: AdminSettings;
+};
+
+export type AdminSettingsUpdateMarketplaceResponse = AdminSettingsUpdateMarketplaceResponses[keyof AdminSettingsUpdateMarketplaceResponses];
+
+export type AdminSettingsUpdateModerationData = {
+    body: UpdateModerationSettingsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/settings/moderation';
+};
+
+export type AdminSettingsUpdateModerationErrors = {
+    /**
+     * A value out of range.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminSettingsUpdateModerationError = AdminSettingsUpdateModerationErrors[keyof AdminSettingsUpdateModerationErrors];
+
+export type AdminSettingsUpdateModerationResponses = {
+    /**
+     * The saved settings.
+     */
+    200: AdminSettings;
+};
+
+export type AdminSettingsUpdateModerationResponse = AdminSettingsUpdateModerationResponses[keyof AdminSettingsUpdateModerationResponses];
+
+export type AdminBannedTermsListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+        q?: string;
+    };
+    url: '/v1/admin/banned-terms';
+};
+
+export type AdminBannedTermsListErrors = {
+    /**
+     * Invalid filter, cursor or limit.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+};
+
+export type AdminBannedTermsListError = AdminBannedTermsListErrors[keyof AdminBannedTermsListErrors];
+
+export type AdminBannedTermsListResponses = {
+    /**
+     * One page.
+     */
+    200: AdminBannedTermsPage;
+};
+
+export type AdminBannedTermsListResponse = AdminBannedTermsListResponses[keyof AdminBannedTermsListResponses];
+
+export type AdminBannedTermsCreateData = {
+    body: CreateBannedTermRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/banned-terms';
+};
+
+export type AdminBannedTermsCreateErrors = {
+    /**
+     * Invalid body.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+    /**
+     * Already listed (`admin.banned_term_exists`).
+     */
+    409: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminBannedTermsCreateError = AdminBannedTermsCreateErrors[keyof AdminBannedTermsCreateErrors];
+
+export type AdminBannedTermsCreateResponses = {
+    /**
+     * The term.
+     */
+    201: AdminBannedTerm;
+};
+
+export type AdminBannedTermsCreateResponse = AdminBannedTermsCreateResponses[keyof AdminBannedTermsCreateResponses];
+
+export type AdminBannedTermsUpdateData = {
+    body: UpdateBannedTermRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/banned-terms/{id}';
+};
+
+export type AdminBannedTermsUpdateErrors = {
+    /**
+     * Invalid body.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * Admin panel sessions of admins only.
+     */
+    403: ApiError;
+    /**
+     * No such term (`admin.banned_term_not_found`).
+     */
+    404: ApiError;
+    /**
+     * Rate limit.
+     */
+    429: ApiError;
+};
+
+export type AdminBannedTermsUpdateError = AdminBannedTermsUpdateErrors[keyof AdminBannedTermsUpdateErrors];
+
+export type AdminBannedTermsUpdateResponses = {
+    /**
+     * The term.
+     */
+    200: AdminBannedTerm;
+};
+
+export type AdminBannedTermsUpdateResponse = AdminBannedTermsUpdateResponses[keyof AdminBannedTermsUpdateResponses];

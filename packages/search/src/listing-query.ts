@@ -51,6 +51,11 @@ export interface ListingMatchParams {
   readonly origin?: GeoOrigin | undefined;
   readonly radiusKm?: number | undefined;
   readonly excludeSellerId?: string | undefined;
+  /**
+   * Sellers whose listings are left out (Step 19: users the caller blocked or who blocked the
+   * caller). Not stored in saved searches.
+   */
+  readonly excludeSellerIds?: readonly string[] | undefined;
 }
 
 export interface ListingSearchParams extends ListingMatchParams {
@@ -170,6 +175,9 @@ function baseFilters(params: ListingMatchParams): { filter: Query[]; mustNot: Qu
   if (params.excludeSellerId !== undefined) {
     mustNot.push({ term: { sellerId: params.excludeSellerId } });
   }
+  if (params.excludeSellerIds !== undefined && params.excludeSellerIds.length > 0) {
+    mustNot.push({ terms: { sellerId: [...params.excludeSellerIds] } });
+  }
   return { filter, mustNot };
 }
 
@@ -263,7 +271,8 @@ function scoreFunctions(params: ListingSearchParams): Query[] | undefined {
       { filter: { term: { hasVideo: true } }, weight: 0.5 },
       { filter: { range: { photoCount: { gte: 5 } } }, weight: 0.5 },
       { filter: { term: { sellerVerified: true } }, weight: 0.5 },
-      // TODO(Step 18): weight the seller's Trust Score (null until then).
+      // The seller's Trust Score 0–100 (Step 18; also for "New" sellers): up to +1. Sellers not
+      // scored yet count as 0.
       {
         field_value_factor: { field: 'sellerTrustScore', factor: 0.01, missing: 0 },
         weight: 1,

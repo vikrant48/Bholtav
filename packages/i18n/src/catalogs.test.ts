@@ -1,5 +1,6 @@
 import {
   AuthErrorCode,
+  BlockErrorCode,
   CategoryErrorCode,
   CHAT_OFFER_STATUSES,
   CHAT_SYSTEM_CODES,
@@ -9,6 +10,10 @@ import {
   ListingErrorCode,
   listingStatusSchema,
   MediaErrorCode,
+  MODERATION_ACTIONS,
+  MODERATION_CASE_KINDS,
+  MODERATION_REASON_CODES,
+  ModerationErrorCode,
   NEGOTIATION_CLOSED_REASONS,
   NEGOTIATION_STATUSES,
   NOTIFICATION_CATEGORIES,
@@ -23,12 +28,22 @@ import {
   orderStatusSchema,
   PAYOUT_ACCOUNT_STATUSES,
   REFUND_STATUSES,
+  REPORT_REASONS,
+  ReportErrorCode,
+  RESPONSE_TIME_BUCKETS,
+  ReviewErrorCode,
   SavedSearchErrorCode,
   SearchErrorCode,
   SELL_STEPS,
+  SELLER_MODERATION_REASONS,
   SUPPORT_TICKET_REASONS,
   SUPPORT_TICKET_STATUSES,
   SUPPORTED_LANGUAGES,
+  TRUST_BADGES,
+  TRUST_HINTS,
+  trustComponentsSchema,
+  UserBlockedCode,
+  UserProfileErrorCode,
   ValidationMessage,
 } from '@bholtav/validation';
 import { describe, expect, it } from 'vitest';
@@ -72,6 +87,12 @@ describe('shared catalogs', () => {
       ...Object.values(OfferErrorCode),
       ...Object.values(OrderErrorCode),
       ...Object.values(NotificationErrorCode),
+      ...Object.values(ReviewErrorCode),
+      ...Object.values(UserProfileErrorCode),
+      ...Object.values(ReportErrorCode),
+      ...Object.values(BlockErrorCode),
+      ...Object.values(ModerationErrorCode),
+      UserBlockedCode,
       'profile.not_found',
     ];
     for (const code of codes) expect(Object.hasOwn(en, code), code).toBe(true);
@@ -121,6 +142,23 @@ describe('shared catalogs', () => {
         'push.offer.reservation_ended.title',
       ],
       'order.updated': ['alerts.order.updated', 'push.order.updated.title'],
+      'review.requested': [
+        'alerts.review.requested',
+        'alerts.review.requested_generic',
+        'push.review.requested.title',
+      ],
+      'review.received': [
+        'alerts.review.received',
+        'alerts.review.received_generic',
+        'push.review.received.title',
+      ],
+      'listing.rejected': ['alerts.listing.rejected', 'push.listing.rejected.title'],
+      'listing.removed': ['alerts.listing.removed', 'push.listing.removed.title'],
+      'payout.activated': ['alerts.payout.activated', 'push.payout.activated.title'],
+      'payout.needs_clarification': [
+        'alerts.payout.needs_clarification',
+        'push.payout.needs_clarification.title',
+      ],
     };
     for (const type of NOTIFICATION_TYPES) {
       for (const key of ALERT_KEYS[type]) expect(Object.hasOwn(en, key), key).toBe(true);
@@ -187,5 +225,36 @@ describe('shared catalogs', () => {
     ];
     for (const key of keys) expect(Object.hasOwn(en, key), key).toBe(true);
     expect(en['buy.fee_breakdown']).toBe('Item {{price}} + buyer protection {{fee}} = {{total}}');
+  });
+
+  it('has text for every badge, hint, score part, response time and star', () => {
+    const keys = [
+      ...TRUST_BADGES.flatMap((badge) => [`trust.badge.${badge}`, `trust.badge.${badge}.help`]),
+      ...TRUST_HINTS.map((hint) => `trust.hint.${hint}`),
+      ...Object.keys(trustComponentsSchema.shape).map((part) => `trust.component.${part}`),
+      ...RESPONSE_TIME_BUCKETS.map((bucket) => `trust.response_time.${bucket}`),
+      ...[1, 2, 3, 4, 5].map((stars) => `review.form.star.${String(stars)}`),
+      'order.action.review',
+    ];
+    for (const key of keys) expect(Object.hasOwn(en, key), key).toBe(true);
+    expect(en['review.blind.explanation']).toContain('{{days}}');
+  });
+
+  it('has text for every report reason, moderation reason, case kind, action and limit', () => {
+    const keys = [
+      ...REPORT_REASONS.map((reason) => `report.reason.${reason}`),
+      ...SELLER_MODERATION_REASONS.flatMap((reason) => [reason, `${reason}.fix`]),
+      ...MODERATION_REASON_CODES.map((code) => `moderation.reason.${code}`),
+      ...MODERATION_CASE_KINDS.map((kind) => `moderation.case.kind.${kind}`),
+      ...MODERATION_ACTIONS.map((action) => `moderation.action.${action}`),
+      ...[
+        ModerationErrorCode.NewAccountListingLimit,
+        ModerationErrorCode.NewAccountActiveLimit,
+        ModerationErrorCode.NewAccountChatLimit,
+        ModerationErrorCode.NewAccountOfferLimit,
+      ].map((code) => `${code}.retry`),
+    ];
+    for (const key of keys) expect(Object.hasOwn(en, key), key).toBe(true);
+    expect(en['moderation.new_account_listing_limit.retry']).toContain('{{time}}');
   });
 });

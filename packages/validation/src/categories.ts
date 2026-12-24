@@ -60,9 +60,25 @@ export const categorySlugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .max(64);
 
+/**
+ * One choice of a select / multiselect field. `deprecated` (Step 20): the option was retired by an
+ * admin. Option values are never deleted (listings, saved searches and search filters use them):
+ * a deprecated option is hidden from the sell form and refused for NEW values, but listings that
+ * already have it keep it (see `ListingDetailsOptions.previous`) and it still has a label.
+ */
 export const attributeOptionSchema = z
-  .strictObject({ value: attributeOptionValueSchema, label: localizedTextSchema })
+  .strictObject({
+    value: attributeOptionValueSchema,
+    label: localizedTextSchema,
+    deprecated: z.boolean().optional(),
+  })
   .meta({ id: 'AttributeOption' });
+export type AttributeOption = z.output<typeof attributeOptionSchema>;
+
+/** The options a seller can choose from (not deprecated). */
+export function selectableOptions(options: readonly AttributeOption[]): AttributeOption[] {
+  return options.filter((option) => option.deprecated !== true);
+}
 
 const base = {
   key: attributeKeySchema,
@@ -184,7 +200,18 @@ export function mergeAttributeSchemas(
 export type AttributeValue = string | number | boolean | readonly string[];
 export type ListingDetails = Readonly<Record<string, AttributeValue>>;
 
-function fieldSchema(field: AttributeDefinition, currentYear: number): z.ZodType<AttributeValue> {
+/** Values of deprecated options a listing may keep: the ones it already had for this field. */
+function keptValues(previous: AttributeValue | undefined): Set<string> {
+  if (previous === undefined) return new Set();
+  const values = Array.isArray(previous) ? previous : [previous];
+  return new Set(values.filter((value): value is string => typeof value === 'string'));
+}
+
+function fieldSchema(
+  field: AttributeDefinition,
+  currentYear: number,
+  previous: AttributeValue | undefined,
+): z.ZodType<AttributeValue> {
   const invalid = typeError(
     ValidationMessage.AttributeRequired,
     ValidationMessage.AttributeInvalid,
@@ -222,13 +249,23 @@ function fieldSchema(field: AttributeDefinition, currentYear: number): z.ZodType
     case 'boolean':
       return z.boolean({ error: invalid });
     case 'select': {
-      const values = new Set(field.options.map((option) => option.value));
+      const kept = keptValues(previous);
+      const values = new Set(
+        field.options
+          .filter((option) => option.deprecated !== true || kept.has(option.value))
+          .map((option) => option.value),
+      );
       return z
         .string({ error: invalid })
         .refine((value) => values.has(value), { error: ValidationMessage.AttributeNotAnOption });
     }
     case 'multiselect': {
-      const values = new Set(field.options.map((option) => option.value));
+      const kept = keptValues(previous);
+      const values = new Set(
+        field.options
+          .filter((option) => option.deprecated !== true || kept.has(option.value))
+          .map((option) => option.value),
+      );
       return z
         .array(
           z
@@ -259,6 +296,11 @@ export interface ListingDetailsOptions {
    * listing is checked in full when it is published.
    */
   readonly partial?: boolean;
+  /**
+   * The listing's details before this change (editing a saved listing): values of deprecated
+   * options it already had stay valid. Without it, deprecated options are refused (new values).
+   */
+  readonly previous?: ListingDetails;
 }
 
 /**
@@ -277,7 +319,7 @@ export function listingDetailsSchema(
   ).getUTCFullYear();
   const shape: Record<string, z.ZodType<AttributeValue | undefined>> = {};
   for (const field of fields) {
-    const schema = fieldSchema(field, currentYear);
+    const schema = fieldSchema(field, currentYear, options.previous?.[field.key]);
     shape[field.key] = field.required && options.partial !== true ? schema : schema.optional();
   }
   // Not `catchall(z.never())`: Zod reports a never-catchall like a strict object, as one
@@ -333,3 +375,69 @@ export type CategoryDetail = z.output<typeof categoryDetailSchema>;
 export const categoryRefSchema = z.union([z.uuid(), categorySlugSchema], {
   error: ValidationMessage.Invalid,
 });
+
+// ── Admin category editor (Step 20) ─────────────────────────────────────────
+
+/** The parts of a category that are locked once it exists. */
+export interface CategoryIdentity {
+  readonly slug: string;
+  readonly parentId: string | null;
+  readonly attributeSchema: readonly AttributeDefinition[];
+}
+
+/** Kinds of locked changes `checkCategoryChange` reports. */
+export const CATEGORY_LOCKED_CHANGES = [
+  'slug_changed',
+  'parent_changed',
+  'field_removed',
+  'field_type_changed',
+  'option_removed',
+] as const;
+export type CategoryLockedChangeKind = (typeof CATEGORY_LOCKED_CHANGES)[number];
+
+/** One locked change: the field key (field changes) and the option value (option removals). */
+export interface CategoryLockedChange {
+  readonly kind: CategoryLockedChangeKind;
+  readonly key?: string;
+  readonly value?: string;
+}
+
+/**
+ * The locked changes between a stored category and an edited one (user decision, Step 20): search,
+ * saved searches and listings use slugs, field keys, field types and option values, so these never
+ * change: a slug or parent cannot change, a field cannot be removed or change its type, and an
+ * option cannot be removed (mark it `deprecated` instead). Labels, order, hints, units, required,
+ * filterable, min/max and new fields or options are free. Empty list: the change is allowed.
+ */
+export function checkCategoryChange(
+  before: CategoryIdentity,
+  after: CategoryIdentity,
+): CategoryLockedChange[] {
+  const changes: CategoryLockedChange[] = [];
+  if (before.slug !== after.slug) changes.push({ kind: 'slug_changed' });
+  if (before.parentId !== after.parentId) changes.push({ kind: 'parent_changed' });
+  const afterByKey = new Map(after.attributeSchema.map((field) => [field.key, field]));
+  for (const field of before.attributeSchema) {
+    const next = afterByKey.get(field.key);
+    if (next === undefined) {
+      changes.push({ kind: 'field_removed', key: field.key });
+      continue;
+    }
+    if (next.type !== field.type) {
+      changes.push({ kind: 'field_type_changed', key: field.key });
+      continue;
+    }
+    if (
+      (field.type === 'select' || field.type === 'multiselect') &&
+      (next.type === 'select' || next.type === 'multiselect')
+    ) {
+      const kept = new Set(next.options.map((option) => option.value));
+      for (const option of field.options) {
+        if (!kept.has(option.value)) {
+          changes.push({ kind: 'option_removed', key: field.key, value: option.value });
+        }
+      }
+    }
+  }
+  return changes;
+}

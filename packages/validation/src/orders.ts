@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { emailSchema } from './email.js';
 import { ValidationMessage, type ValidationMessageKey } from './messages.js';
 import { cursorPageSchema, paginationQuerySchema } from './pagination.js';
+import { orderReviewStateSchema } from './reviews.js';
 
 /*
  * Orders + payments (Step 17, brief §2 "After agreement", §8.3).
@@ -67,6 +68,8 @@ export const ORDER_CANCEL_REASONS = [
   'meetup_timeout',
   'reservation_cancelled',
   'listing_unavailable',
+  /** Support resolved a meetup problem by cancelling the order (Step 20). */
+  'support',
 ] as const;
 export type OrderCancelReason = (typeof ORDER_CANCEL_REASONS)[number];
 
@@ -99,6 +102,13 @@ export const ORDER_ACTIONS = [
 export type OrderAction = (typeof ORDER_ACTIONS)[number];
 
 /**
+ * What `Order.allowedActions` can contain: the member actions plus `review` (Step 18: the caller
+ * may rate the completed order, `POST /v1/orders/{id}/review`; not an order transition).
+ */
+export const ORDER_VIEW_ACTIONS = [...ORDER_ACTIONS, 'review'] as const;
+export type OrderViewAction = (typeof ORDER_VIEW_ACTIONS)[number];
+
+/**
  * What the system (worker, webhooks) or support does to an order:
  * - `mark_paid`: the payment was captured (verify or webhook) → paid;
  * - `expire_payment`: not paid by the payment deadline → cancelled (payment_timeout);
@@ -108,7 +118,9 @@ export type OrderAction = (typeof ORDER_ACTIONS)[number];
  *   confirmed) → completed. Call it after the transfer release succeeded;
  * - `handover_timeout`: paid, never handed over by the hand-over deadline → refunded;
  * - `cancel_reservation`: the Step 15 reservation was cancelled → cancelled (reservation_cancelled);
- * - `resolve_refund` / `resolve_release` (admin): a ticket resolved → refunded / completed.
+ * - `resolve_refund` / `resolve_release` (admin): a dispute resolved → refunded / completed;
+ * - `resolve_complete` / `resolve_cancel` (admin, Step 20): a meetup problem resolved → completed
+ *   (listing sold) / cancelled (`support`, listing active again).
  */
 export const ORDER_SYSTEM_EVENTS = [
   'mark_paid',
@@ -120,6 +132,8 @@ export const ORDER_SYSTEM_EVENTS = [
   'cancel_reservation',
   'resolve_refund',
   'resolve_release',
+  'resolve_complete',
+  'resolve_cancel',
 ] as const;
 export type OrderSystemEvent = (typeof ORDER_SYSTEM_EVENTS)[number];
 
@@ -320,7 +334,10 @@ const isSystemEvent = (action: OrderTransitionAction): action is OrderSystemEven
 /** Whether this kind of actor may ever take this action (else `order.not_allowed`). */
 function actorMayTake(action: OrderTransitionAction, actor: OrderActor): boolean {
   if (isSystemEvent(action)) {
-    return action === 'resolve_refund' || action === 'resolve_release'
+    return action === 'resolve_refund' ||
+      action === 'resolve_release' ||
+      action === 'resolve_complete' ||
+      action === 'resolve_cancel'
       ? actor === 'admin'
       : actor === 'system';
   }
@@ -361,7 +378,8 @@ function fail(code: OrderErrorCode): OrderTransitionResult {
  * |------------------|-------------------------------------|-------------------|-------------------------|
  * | awaiting_meetup  | mark_completed, report_problem,     | same as buyer     | auto_complete,          |
  * |                  | cancel                              |                   | expire_meetup,          |
- * |                  |                                     |                   | cancel_reservation      |
+ * |                  |                                     |                   | cancel_reservation,     |
+ * |                  |                                     |                   | resolve_complete/cancel |
  * | awaiting_payment | pay, cancel                         | cancel            | mark_paid,              |
  * |                  |                                     |                   | expire_payment,         |
  * |                  |                                     |                   | cancel_reservation      |
@@ -508,6 +526,19 @@ export function orderTransition(
       if (meetup || (order.status !== 'paid' && order.status !== 'disputed')) return invalid;
       if (order.releasedAt !== null) return invalid;
       return ok('completed', { releasedAt: now, completedAt: now }, ['release_escrow']);
+
+    case 'resolve_complete':
+      if (!meetup || order.status !== 'awaiting_meetup') return invalid;
+      return ok('completed', { completedAt: now, autoCompleteAt: null }, ['mark_listing_sold']);
+
+    case 'resolve_cancel':
+      if (!meetup || order.status !== 'awaiting_meetup') return invalid;
+      return ok(
+        'cancelled',
+        { cancelledAt: now, autoCompleteAt: null },
+        ['release_listing'],
+        'support',
+      );
   }
 }
 
@@ -528,6 +559,14 @@ export function allowedOrderActions(order: OrderState, role: OrderRole, now: Dat
   return ORDER_ACTIONS.filter(
     (action) => orderTransition(order, action, role, now, CHECK_ONLY_SETTINGS).ok,
   );
+}
+
+/** `Order.allowedActions`: the member actions, plus `review` when the caller may rate the order. */
+export function orderViewActions(
+  actions: readonly OrderAction[],
+  canReview: boolean,
+): OrderViewAction[] {
+  return canReview ? [...actions, 'review'] : [...actions];
 }
 
 /** Whether an order status is open (not final). */
@@ -564,12 +603,47 @@ export const SUPPORT_TICKET_STATUSES = [
   'in_review',
   'resolved_refund',
   'resolved_release',
+  'resolved_complete',
+  'resolved_cancel',
   'closed',
 ] as const;
 export type SupportTicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
 
 /** Tickets that block a new one on the same order. */
 export const OPEN_SUPPORT_TICKET_STATUSES = ['open', 'in_review'] as const;
+
+/**
+ * How support resolves a ticket (`POST /v1/admin/support-tickets/{id}/resolve`):
+ * - order disputes (Secure Pay): `refund` (full refund, fee included) or `release` (escrow paid to
+ *   the seller);
+ * - meetup problems (meet in person, Step 20): `complete` (order completed, listing sold) or
+ *   `cancel` (order cancelled, listing active again).
+ */
+export const TICKET_OUTCOMES = ['refund', 'release', 'complete', 'cancel'] as const;
+export type TicketOutcome = (typeof TICKET_OUTCOMES)[number];
+
+/** The outcomes each ticket kind allows. */
+export const TICKET_OUTCOMES_BY_KIND: Readonly<
+  Record<SupportTicketKind, readonly TicketOutcome[]>
+> = {
+  order_dispute: ['refund', 'release'],
+  meetup_problem: ['complete', 'cancel'],
+};
+
+/** The ticket status and the order event of each outcome. */
+export const TICKET_OUTCOME_EFFECTS: Readonly<
+  Record<TicketOutcome, { readonly status: SupportTicketStatus; readonly event: OrderSystemEvent }>
+> = {
+  refund: { status: 'resolved_refund', event: 'resolve_refund' },
+  release: { status: 'resolved_release', event: 'resolve_release' },
+  complete: { status: 'resolved_complete', event: 'resolve_complete' },
+  cancel: { status: 'resolved_cancel', event: 'resolve_cancel' },
+};
+
+/** Whether an outcome fits a ticket kind (else `order.invalid_state`). */
+export function isTicketOutcomeAllowed(kind: SupportTicketKind, outcome: TicketOutcome): boolean {
+  return TICKET_OUTCOMES_BY_KIND[kind].includes(outcome);
+}
 
 export const MIN_TICKET_DESCRIPTION_LENGTH = 10;
 export const MAX_TICKET_DESCRIPTION_LENGTH = 2000;
@@ -596,6 +670,14 @@ export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 export const BANK_ACCOUNT_PATTERN = /^[0-9]{9,18}$/;
 /** Indian PIN code: 6 digits, not starting with 0. */
 export const POSTAL_CODE_PATTERN = /^[1-9][0-9]{5}$/;
+
+/**
+ * Whether the seller may send the KYC form again (`POST /v1/me/payout-account`, Step 20): only while
+ * Razorpay asks for details to be clarified.
+ */
+export function canResubmitPayoutAccount(status: PayoutAccountStatus): boolean {
+  return status === 'needs_clarification';
+}
 
 /** The last 4 characters of a PAN or account number: the only part ever stored or shown. */
 export function lastFour(value: string): string {
@@ -756,7 +838,7 @@ export type UpdatePayoutSettingsRequest = z.output<typeof updatePayoutSettingsSc
 export const resolveTicketSchema = z
   .strictObject(
     {
-      outcome: z.enum(['refund', 'release'], { error: ValidationMessage.EnumInvalid }),
+      outcome: z.enum(TICKET_OUTCOMES, { error: ValidationMessage.EnumInvalid }),
       note: z
         .string({ error: ValidationMessage.TicketNoteInvalid })
         .trim()
@@ -847,10 +929,12 @@ export const orderSchema = z
     refundStatus: z.enum(REFUND_STATUSES).nullable(),
     createdAt: timestampSchema,
     updatedAt: timestampSchema,
-    /** What the caller can do now (`allowedOrderActions`). */
-    allowedActions: z.array(z.enum(ORDER_ACTIONS)),
+    /** What the caller can do now (`allowedOrderActions`, plus `review`: `orderViewActions`). */
+    allowedActions: z.array(z.enum(ORDER_VIEW_ACTIONS)),
     /** The order's open (or latest) support ticket. */
     openTicket: orderTicketSchema.nullable(),
+    /** Ratings of this order (Step 18; double-blind: the other side's only once visible). */
+    review: orderReviewStateSchema,
   })
   .meta({ id: 'Order' });
 export type Order = z.output<typeof orderSchema>;

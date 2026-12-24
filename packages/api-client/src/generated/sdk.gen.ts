@@ -3,7 +3,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { AdminSupportTicketsListData, AdminSupportTicketsListErrors, AdminSupportTicketsListResponses, AdminSupportTicketsResolveData, AdminSupportTicketsResolveErrors, AdminSupportTicketsResolveResponses, AuthDeleteAccountData, AuthDeleteAccountErrors, AuthDeleteAccountResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterWithEmailData, AuthRegisterWithEmailErrors, AuthRegisterWithEmailResponses, AuthRequestOtpData, AuthRequestOtpErrors, AuthRequestOtpResponses, AuthSignInWithAppleData, AuthSignInWithAppleErrors, AuthSignInWithAppleResponses, AuthSignInWithEmailData, AuthSignInWithEmailErrors, AuthSignInWithEmailResponses, AuthSignInWithGoogleData, AuthSignInWithGoogleErrors, AuthSignInWithGoogleResponses, AuthSignOutData, AuthSignOutErrors, AuthSignOutEverywhereData, AuthSignOutEverywhereErrors, AuthSignOutEverywhereResponses, AuthSignOutResponses, AuthVerifyOtpData, AuthVerifyOtpErrors, AuthVerifyOtpResponses, CategoriesGetData, CategoriesGetErrors, CategoriesGetResponses, CategoriesListData, CategoriesListResponses, ChatGetData, ChatGetErrors, ChatGetResponses, ChatListData, ChatListErrors, ChatListResponses, ChatMarkReadData, ChatMarkReadErrors, ChatMarkReadResponses, ChatMessagesData, ChatMessagesErrors, ChatMessagesResponses, ChatSendData, ChatSendErrors, ChatSendResponses, ChatStartData, ChatStartErrors, ChatStartResponses, ChatUnreadCountData, ChatUnreadCountErrors, ChatUnreadCountResponses, CheckoutDetailsData, CheckoutDetailsErrors, CheckoutDetailsResponses, CheckoutVerifyData, CheckoutVerifyErrors, CheckoutVerifyResponses, FavoritesListData, FavoritesListErrors, FavoritesListResponses, FavoritesRemoveData, FavoritesRemoveErrors, FavoritesRemoveResponses, FavoritesSaveData, FavoritesSaveErrors, FavoritesSaveResponses, FavoritesStatusData, FavoritesStatusErrors, FavoritesStatusResponses, FeedHomeData, FeedHomeErrors, FeedHomeResponses, HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses, ListingsCreateData, ListingsCreateErrors, ListingsCreateResponses, ListingsDeleteData, ListingsDeleteErrors, ListingsDeleteResponses, ListingsGetPublicData, ListingsGetPublicErrors, ListingsGetPublicResponses, ListingsMarkSoldData, ListingsMarkSoldErrors, ListingsMarkSoldResponses, ListingsPublishData, ListingsPublishErrors, ListingsPublishResponses, ListingsRelistData, ListingsRelistErrors, ListingsRelistResponses, ListingsRenewData, ListingsRenewErrors, ListingsRenewResponses, ListingsUpdateData, ListingsUpdateErrors, ListingsUpdateResponses, MarketplaceSettingsGetData, MarketplaceSettingsGetResponses, MediaCompleteData, MediaCompleteErrors, MediaCompleteResponses, MediaCreateUploadData, MediaCreateUploadErrors, MediaCreateUploadResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MyListingsGetData, MyListingsGetErrors, MyListingsGetResponses, MyListingsListData, MyListingsListErrors, MyListingsListResponses, NotificationSettingsGetData, NotificationSettingsGetErrors, NotificationSettingsGetResponses, NotificationSettingsUpdateData, NotificationSettingsUpdateErrors, NotificationSettingsUpdateResponses, NotificationsListData, NotificationsListErrors, NotificationsListResponses, NotificationsMarkReadData, NotificationsMarkReadErrors, NotificationsMarkReadResponses, NotificationsUnreadCountData, NotificationsUnreadCountErrors, NotificationsUnreadCountResponses, OffersAcceptData, OffersAcceptErrors, OffersAcceptResponses, OffersCancelReservationData, OffersCancelReservationErrors, OffersCancelReservationResponses, OffersCounterData, OffersCounterErrors, OffersCounterResponses, OffersDeclineData, OffersDeclineErrors, OffersDeclineResponses, OffersGetData, OffersGetErrors, OffersGetResponses, OffersListData, OffersListErrors, OffersListResponses, OffersOfferStateData, OffersOfferStateErrors, OffersOfferStateResponses, OffersStartData, OffersStartErrors, OffersStartResponses, OffersWithdrawData, OffersWithdrawErrors, OffersWithdrawResponses, OrdersCancelData, OrdersCancelErrors, OrdersCancelResponses, OrdersCheckoutSessionData, OrdersCheckoutSessionErrors, OrdersCheckoutSessionResponses, OrdersConfirmReceivedData, OrdersConfirmReceivedErrors, OrdersConfirmReceivedResponses, OrdersCreateData, OrdersCreateErrors, OrdersCreateResponses, OrdersDisputeData, OrdersDisputeErrors, OrdersDisputeResponses, OrdersGetData, OrdersGetErrors, OrdersGetResponses, OrdersHandedOverData, OrdersHandedOverErrors, OrdersHandedOverResponses, OrdersListData, OrdersListErrors, OrdersListResponses, OrdersMarkCompletedData, OrdersMarkCompletedErrors, OrdersMarkCompletedResponses, OrdersPurchaseOptionsData, OrdersPurchaseOptionsErrors, OrdersPurchaseOptionsResponses, OrdersReportProblemData, OrdersReportProblemErrors, OrdersReportProblemResponses, PayoutAccountsCreateData, PayoutAccountsCreateErrors, PayoutAccountsCreateResponses, PayoutAccountsGetData, PayoutAccountsGetErrors, PayoutAccountsGetResponses, PayoutAccountsRefreshData, PayoutAccountsRefreshErrors, PayoutAccountsRefreshResponses, PayoutAccountsUpdateData, PayoutAccountsUpdateErrors, PayoutAccountsUpdateResponses, ProfileGetData, ProfileGetErrors, ProfileGetResponses, ProfileUpdateData, ProfileUpdateErrors, ProfileUpdateResponses, PushTokensRegisterData, PushTokensRegisterErrors, PushTokensRegisterResponses, PushTokensUnregisterData, PushTokensUnregisterErrors, PushTokensUnregisterResponses, RecentlyViewedClearData, RecentlyViewedClearErrors, RecentlyViewedClearResponses, RecentlyViewedListData, RecentlyViewedListErrors, RecentlyViewedListResponses, RecentlyViewedRecordData, RecentlyViewedRecordErrors, RecentlyViewedRecordResponses, SavedSearchesCreateData, SavedSearchesCreateErrors, SavedSearchesCreateResponses, SavedSearchesDeleteData, SavedSearchesDeleteErrors, SavedSearchesDeleteResponses, SavedSearchesListData, SavedSearchesListErrors, SavedSearchesListResponses, SavedSearchesMarkSeenData, SavedSearchesMarkSeenErrors, SavedSearchesMarkSeenResponses, SavedSearchesUpdateData, SavedSearchesUpdateErrors, SavedSearchesUpdateResponses, SearchListingsData, SearchListingsErrors, SearchListingsResponses, SitemapListingsData, SitemapListingsErrors, SitemapListingsResponses, SitemapShardsData, SitemapShardsErrors, SitemapShardsResponses } from './types.gen.js';
+import type { AdminAuditLogsListData, AdminAuditLogsListErrors, AdminAuditLogsListResponses, AdminAuthLoginData, AdminAuthLoginErrors, AdminAuthLoginResponses, AdminAuthLogoutData, AdminAuthLogoutErrors, AdminAuthLogoutResponses, AdminAuthMeData, AdminAuthMeErrors, AdminAuthMeResponses, AdminAuthMfaSetupConfirmData, AdminAuthMfaSetupConfirmErrors, AdminAuthMfaSetupConfirmResponses, AdminAuthMfaVerifyData, AdminAuthMfaVerifyErrors, AdminAuthMfaVerifyResponses, AdminAuthRefreshData, AdminAuthRefreshErrors, AdminAuthRefreshResponses, AdminBannedTermsCreateData, AdminBannedTermsCreateErrors, AdminBannedTermsCreateResponses, AdminBannedTermsListData, AdminBannedTermsListErrors, AdminBannedTermsListResponses, AdminBannedTermsUpdateData, AdminBannedTermsUpdateErrors, AdminBannedTermsUpdateResponses, AdminCategoriesCreateData, AdminCategoriesCreateErrors, AdminCategoriesCreateResponses, AdminCategoriesListData, AdminCategoriesListErrors, AdminCategoriesListResponses, AdminCategoriesUpdateData, AdminCategoriesUpdateErrors, AdminCategoriesUpdateResponses, AdminModerationGetCaseData, AdminModerationGetCaseErrors, AdminModerationGetCaseResponses, AdminModerationListCasesData, AdminModerationListCasesErrors, AdminModerationListCasesResponses, AdminModerationResolveCaseData, AdminModerationResolveCaseErrors, AdminModerationResolveCaseResponses, AdminPayoutsListAccountsData, AdminPayoutsListAccountsErrors, AdminPayoutsListAccountsResponses, AdminPayoutsListEscrowData, AdminPayoutsListEscrowErrors, AdminPayoutsListEscrowResponses, AdminPayoutsListFailuresData, AdminPayoutsListFailuresErrors, AdminPayoutsListFailuresResponses, AdminReportsListData, AdminReportsListErrors, AdminReportsListResponses, AdminReviewsHideData, AdminReviewsHideErrors, AdminReviewsHideResponses, AdminSettingsGetData, AdminSettingsGetErrors, AdminSettingsGetResponses, AdminSettingsUpdateMarketplaceData, AdminSettingsUpdateMarketplaceErrors, AdminSettingsUpdateMarketplaceResponses, AdminSettingsUpdateModerationData, AdminSettingsUpdateModerationErrors, AdminSettingsUpdateModerationResponses, AdminStaffListData, AdminStaffListErrors, AdminStaffListResponses, AdminStaffResetMfaData, AdminStaffResetMfaErrors, AdminStaffResetMfaResponses, AdminStaffSetRoleData, AdminStaffSetRoleErrors, AdminStaffSetRoleResponses, AdminStatsOverviewData, AdminStatsOverviewErrors, AdminStatsOverviewResponses, AdminSupportTicketsGetData, AdminSupportTicketsGetErrors, AdminSupportTicketsGetResponses, AdminSupportTicketsListData, AdminSupportTicketsListErrors, AdminSupportTicketsListResponses, AdminSupportTicketsResolveData, AdminSupportTicketsResolveErrors, AdminSupportTicketsResolveResponses, AdminUsersBanData, AdminUsersBanErrors, AdminUsersBanResponses, AdminUsersGetData, AdminUsersGetErrors, AdminUsersGetResponses, AdminUsersSearchData, AdminUsersSearchErrors, AdminUsersSearchResponses, AdminUsersSuspendData, AdminUsersSuspendErrors, AdminUsersSuspendResponses, AdminUsersUnbanData, AdminUsersUnbanErrors, AdminUsersUnbanResponses, AdminUsersUnsuspendData, AdminUsersUnsuspendErrors, AdminUsersUnsuspendResponses, AuthDeleteAccountData, AuthDeleteAccountErrors, AuthDeleteAccountResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterWithEmailData, AuthRegisterWithEmailErrors, AuthRegisterWithEmailResponses, AuthRequestOtpData, AuthRequestOtpErrors, AuthRequestOtpResponses, AuthSignInWithAppleData, AuthSignInWithAppleErrors, AuthSignInWithAppleResponses, AuthSignInWithEmailData, AuthSignInWithEmailErrors, AuthSignInWithEmailResponses, AuthSignInWithGoogleData, AuthSignInWithGoogleErrors, AuthSignInWithGoogleResponses, AuthSignOutData, AuthSignOutErrors, AuthSignOutEverywhereData, AuthSignOutEverywhereErrors, AuthSignOutEverywhereResponses, AuthSignOutResponses, AuthVerifyOtpData, AuthVerifyOtpErrors, AuthVerifyOtpResponses, BlocksCreateData, BlocksCreateErrors, BlocksCreateResponses, BlocksListData, BlocksListErrors, BlocksListResponses, BlocksRemoveData, BlocksRemoveErrors, BlocksRemoveResponses, BlocksStatusData, BlocksStatusErrors, BlocksStatusResponses, CategoriesGetData, CategoriesGetErrors, CategoriesGetResponses, CategoriesListData, CategoriesListResponses, ChatGetData, ChatGetErrors, ChatGetResponses, ChatListData, ChatListErrors, ChatListResponses, ChatMarkReadData, ChatMarkReadErrors, ChatMarkReadResponses, ChatMessagesData, ChatMessagesErrors, ChatMessagesResponses, ChatSendData, ChatSendErrors, ChatSendResponses, ChatStartData, ChatStartErrors, ChatStartResponses, ChatUnreadCountData, ChatUnreadCountErrors, ChatUnreadCountResponses, CheckoutDetailsData, CheckoutDetailsErrors, CheckoutDetailsResponses, CheckoutVerifyData, CheckoutVerifyErrors, CheckoutVerifyResponses, FavoritesListData, FavoritesListErrors, FavoritesListResponses, FavoritesRemoveData, FavoritesRemoveErrors, FavoritesRemoveResponses, FavoritesSaveData, FavoritesSaveErrors, FavoritesSaveResponses, FavoritesStatusData, FavoritesStatusErrors, FavoritesStatusResponses, FeedHomeData, FeedHomeErrors, FeedHomeResponses, HealthGetHealthData, HealthGetHealthErrors, HealthGetHealthResponses, ListingsCreateData, ListingsCreateErrors, ListingsCreateResponses, ListingsDeleteData, ListingsDeleteErrors, ListingsDeleteResponses, ListingsGetPublicData, ListingsGetPublicErrors, ListingsGetPublicResponses, ListingsMarkSoldData, ListingsMarkSoldErrors, ListingsMarkSoldResponses, ListingsPublishData, ListingsPublishErrors, ListingsPublishResponses, ListingsRelistData, ListingsRelistErrors, ListingsRelistResponses, ListingsRenewData, ListingsRenewErrors, ListingsRenewResponses, ListingsUpdateData, ListingsUpdateErrors, ListingsUpdateResponses, MarketplaceSettingsClientData, MarketplaceSettingsClientResponses, MarketplaceSettingsGetData, MarketplaceSettingsGetResponses, MediaCompleteData, MediaCompleteErrors, MediaCompleteResponses, MediaCreateUploadData, MediaCreateUploadErrors, MediaCreateUploadResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MyListingsGetData, MyListingsGetErrors, MyListingsGetResponses, MyListingsListData, MyListingsListErrors, MyListingsListResponses, NotificationSettingsGetData, NotificationSettingsGetErrors, NotificationSettingsGetResponses, NotificationSettingsUpdateData, NotificationSettingsUpdateErrors, NotificationSettingsUpdateResponses, NotificationsListData, NotificationsListErrors, NotificationsListResponses, NotificationsMarkReadData, NotificationsMarkReadErrors, NotificationsMarkReadResponses, NotificationsUnreadCountData, NotificationsUnreadCountErrors, NotificationsUnreadCountResponses, OffersAcceptData, OffersAcceptErrors, OffersAcceptResponses, OffersCancelReservationData, OffersCancelReservationErrors, OffersCancelReservationResponses, OffersCounterData, OffersCounterErrors, OffersCounterResponses, OffersDeclineData, OffersDeclineErrors, OffersDeclineResponses, OffersGetData, OffersGetErrors, OffersGetResponses, OffersListData, OffersListErrors, OffersListResponses, OffersOfferStateData, OffersOfferStateErrors, OffersOfferStateResponses, OffersStartData, OffersStartErrors, OffersStartResponses, OffersWithdrawData, OffersWithdrawErrors, OffersWithdrawResponses, OrdersCancelData, OrdersCancelErrors, OrdersCancelResponses, OrdersCheckoutSessionData, OrdersCheckoutSessionErrors, OrdersCheckoutSessionResponses, OrdersConfirmReceivedData, OrdersConfirmReceivedErrors, OrdersConfirmReceivedResponses, OrdersCreateData, OrdersCreateErrors, OrdersCreateResponses, OrdersDisputeData, OrdersDisputeErrors, OrdersDisputeResponses, OrdersGetData, OrdersGetErrors, OrdersGetResponses, OrdersHandedOverData, OrdersHandedOverErrors, OrdersHandedOverResponses, OrdersListData, OrdersListErrors, OrdersListResponses, OrdersMarkCompletedData, OrdersMarkCompletedErrors, OrdersMarkCompletedResponses, OrdersPurchaseOptionsData, OrdersPurchaseOptionsErrors, OrdersPurchaseOptionsResponses, OrdersReportProblemData, OrdersReportProblemErrors, OrdersReportProblemResponses, PayoutAccountsCreateData, PayoutAccountsCreateErrors, PayoutAccountsCreateResponses, PayoutAccountsGetData, PayoutAccountsGetErrors, PayoutAccountsGetResponses, PayoutAccountsRefreshData, PayoutAccountsRefreshErrors, PayoutAccountsRefreshResponses, PayoutAccountsUpdateData, PayoutAccountsUpdateErrors, PayoutAccountsUpdateResponses, ProfileGetData, ProfileGetErrors, ProfileGetResponses, ProfileUpdateData, ProfileUpdateErrors, ProfileUpdateResponses, PushTokensRegisterData, PushTokensRegisterErrors, PushTokensRegisterResponses, PushTokensUnregisterData, PushTokensUnregisterErrors, PushTokensUnregisterResponses, RecentlyViewedClearData, RecentlyViewedClearErrors, RecentlyViewedClearResponses, RecentlyViewedListData, RecentlyViewedListErrors, RecentlyViewedListResponses, RecentlyViewedRecordData, RecentlyViewedRecordErrors, RecentlyViewedRecordResponses, ReportsCreateData, ReportsCreateErrors, ReportsCreateResponses, ReviewsCreateData, ReviewsCreateErrors, ReviewsCreateResponses, ReviewsListReceivedData, ReviewsListReceivedErrors, ReviewsListReceivedResponses, SavedSearchesCreateData, SavedSearchesCreateErrors, SavedSearchesCreateResponses, SavedSearchesDeleteData, SavedSearchesDeleteErrors, SavedSearchesDeleteResponses, SavedSearchesListData, SavedSearchesListErrors, SavedSearchesListResponses, SavedSearchesMarkSeenData, SavedSearchesMarkSeenErrors, SavedSearchesMarkSeenResponses, SavedSearchesUpdateData, SavedSearchesUpdateErrors, SavedSearchesUpdateResponses, SearchListingsData, SearchListingsErrors, SearchListingsResponses, SitemapListingsData, SitemapListingsErrors, SitemapListingsResponses, SitemapShardsData, SitemapShardsErrors, SitemapShardsResponses, UsersMineData, UsersMineErrors, UsersMineResponses, UsersProfileData, UsersProfileErrors, UsersProfileResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -324,7 +324,7 @@ export const myListingsGet = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Search active listings: text, category, filters, distance; facets and paging
  *
- * Text in Hindi, English or Hinglish ("मोबाइल" finds "mobile"). Filters: `category` (ID or slug, includes sub-categories), `condition` (comma-separated), `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`, `postedWithin` (24h, 7d, 30d), `verified=true`, and category fields as `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`.max` (numbers, years; need `category`). Sorts: relevance (default with `q`), newest (default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the first page only; pass `nextCursor` as `cursor` with the same filters and sort for the next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact one given.
+ * Text in Hindi, English or Hinglish ("मोबाइल" finds "mobile"). Filters: `category` (ID or slug, includes sub-categories), `condition` (comma-separated), `priceMin`/`priceMax` (paise), `lat`+`lng` with `radiusKm`, `postedWithin` (24h, 7d, 30d), `verified=true`, and category fields as `attr.<key>=a,b` (choices, yes/no) or `attr.<key>.min`/`.max` (numbers, years; need `category`). Sorts: relevance (default with `q`), newest (default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the first page only; pass `nextCursor` as `cursor` with the same filters and sort for the next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact one given. Signed in, the listings of users you blocked (or who blocked you) are left out.
  */
 export const searchListings = <ThrowOnError extends boolean = false>(options?: Options<SearchListingsData, ThrowOnError>): RequestResult<SearchListingsResponses, SearchListingsErrors, ThrowOnError> => (options?.client ?? client).get<SearchListingsResponses, SearchListingsErrors, ThrowOnError>({ url: '/v1/search/listings', ...options });
 
@@ -652,6 +652,13 @@ export const chatMarkRead = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
+ * The marketplace settings the apps show or compute with
+ *
+ * Offer rules, the Secure Pay fee and timers (escrow auto-release, hand-over, meetup), the review window and the listing timings. Admin-editable (Step 20): never hardcode them.
+ */
+export const marketplaceSettingsClient = <ThrowOnError extends boolean = false>(options?: Options<MarketplaceSettingsClientData, ThrowOnError>): RequestResult<MarketplaceSettingsClientResponses, unknown, ThrowOnError> => (options?.client ?? client).get<MarketplaceSettingsClientResponses, unknown, ThrowOnError>({ url: '/v1/settings/client', ...options });
+
+/**
  * Offer rules: minimum offer %, proposals, expiry, reservation, cooldown, limits
  */
 export const marketplaceSettingsGet = <ThrowOnError extends boolean = false>(options?: Options<MarketplaceSettingsGetData, ThrowOnError>): RequestResult<MarketplaceSettingsGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<MarketplaceSettingsGetResponses, unknown, ThrowOnError>({ url: '/v1/settings/marketplace', ...options });
@@ -936,7 +943,7 @@ export const payoutAccountsUpdate = <ThrowOnError extends boolean = false>(optio
 /**
  * Set up Secure Pay payouts (KYC: PAN, address, bank account)
  *
- * Creates your Razorpay Route linked account. The full PAN and bank account number are sent to Razorpay and never stored. If a step fails, send the form again to continue. Razorpay reviews the account: switch Secure Pay on once it is `activated`.
+ * Creates your Razorpay Route linked account. The full PAN and bank account number are sent to Razorpay and never stored. If a step fails, send the form again to continue. Razorpay reviews the account: switch Secure Pay on once it is `activated`. While it `needs_clarification`, send the form again with the corrected details (resubmit).
  */
 export const payoutAccountsCreate = <ThrowOnError extends boolean = false>(options: Options<PayoutAccountsCreateData, ThrowOnError>): RequestResult<PayoutAccountsCreateResponses, PayoutAccountsCreateErrors, ThrowOnError> => (options.client ?? client).post<PayoutAccountsCreateResponses, PayoutAccountsCreateErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -967,11 +974,514 @@ export const adminSupportTicketsList = <ThrowOnError extends boolean = false>(op
 });
 
 /**
- * Resolve an order dispute: refund the buyer in full, or release the money to the seller
+ * A ticket with its order, both members, the chat size and the payment trail
+ */
+export const adminSupportTicketsGet = <ThrowOnError extends boolean = false>(options: Options<AdminSupportTicketsGetData, ThrowOnError>): RequestResult<AdminSupportTicketsGetResponses, AdminSupportTicketsGetErrors, ThrowOnError> => (options.client ?? client).get<AdminSupportTicketsGetResponses, AdminSupportTicketsGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/support-tickets/{id}',
+    ...options
+});
+
+/**
+ * Resolve a ticket
+ *
+ * Order disputes: `refund` (the buyer in full, fee included) or `release` (the money to the seller). Meetup problems: `complete` (the order completes, the listing is sold) or `cancel` (the order is cancelled, the listing is on sale again).
  */
 export const adminSupportTicketsResolve = <ThrowOnError extends boolean = false>(options: Options<AdminSupportTicketsResolveData, ThrowOnError>): RequestResult<AdminSupportTicketsResolveResponses, AdminSupportTicketsResolveErrors, ThrowOnError> => (options.client ?? client).post<AdminSupportTicketsResolveResponses, AdminSupportTicketsResolveErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/admin/support-tickets/{id}/resolve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Rate the other side of your completed order (1–5 + optional comment), once
+ *
+ * Buyer or seller of a `completed` order, before `Order.review.deadline`. Double-blind: the review stays hidden from everyone but you until the other side also rates or the time runs out; then both become visible. Reviews cannot be changed. Comments are public: phone numbers, UPI IDs and email addresses are refused.
+ */
+export const reviewsCreate = <ThrowOnError extends boolean = false>(options: Options<ReviewsCreateData, ThrowOnError>): RequestResult<ReviewsCreateResponses, ReviewsCreateErrors, ThrowOnError> => (options.client ?? client).post<ReviewsCreateResponses, ReviewsCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{id}/review',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The visible reviews a user received, newest first (public)
+ *
+ * Hidden (double-blind) reviews and reviews hidden by a moderator are never listed.
+ */
+export const reviewsListReceived = <ThrowOnError extends boolean = false>(options: Options<ReviewsListReceivedData, ThrowOnError>): RequestResult<ReviewsListReceivedResponses, ReviewsListReceivedErrors, ThrowOnError> => (options.client ?? client).get<ReviewsListReceivedResponses, ReviewsListReceivedErrors, ThrowOnError>({ url: '/v1/users/{id}/reviews', ...options });
+
+/**
+ * A user’s public profile with Trust Score and badges (public)
+ *
+ * `trust.score` is null while the user has no completed deal (show "New"). `city` is the locality text of the profile; never coordinates.
+ */
+export const usersProfile = <ThrowOnError extends boolean = false>(options: Options<UsersProfileData, ThrowOnError>): RequestResult<UsersProfileResponses, UsersProfileErrors, ThrowOnError> => (options.client ?? client).get<UsersProfileResponses, UsersProfileErrors, ThrowOnError>({ url: '/v1/users/{id}/profile', ...options });
+
+/**
+ * Your Trust Score: the points per part and how to raise it
+ *
+ * `score` is shown here even while you are new; null until it is first computed.
+ */
+export const usersMine = <ThrowOnError extends boolean = false>(options?: Options<UsersMineData, ThrowOnError>): RequestResult<UsersMineResponses, UsersMineErrors, ThrowOnError> => (options?.client ?? client).get<UsersMineResponses, UsersMineErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/trust',
+    ...options
+});
+
+/**
+ * Report a listing or a user
+ *
+ * Exactly one target: `listingId` with `targetType: listing`, or `userId` with `targetType: user`, and a reason that fits it. The details are read by moderators only. One open report per target; at most 20 reports per day. A listing reported by several different accounts is hidden until a moderator has looked at it. Nobody is told who reported them.
+ */
+export const reportsCreate = <ThrowOnError extends boolean = false>(options: Options<ReportsCreateData, ThrowOnError>): RequestResult<ReportsCreateResponses, ReportsCreateErrors, ThrowOnError> => (options.client ?? client).post<ReportsCreateResponses, ReportsCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/reports',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Block a user (blocking them again changes nothing)
+ *
+ * Neither of you can chat, make offers or order on the other’s listings any more, and their listings disappear from your search and home feed. At most 500 blocked users.
+ */
+export const blocksCreate = <ThrowOnError extends boolean = false>(options: Options<BlocksCreateData, ThrowOnError>): RequestResult<BlocksCreateResponses, BlocksCreateErrors, ThrowOnError> => (options.client ?? client).post<BlocksCreateResponses, BlocksCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/blocks',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Unblock a user (nothing happens if they are not blocked)
+ */
+export const blocksRemove = <ThrowOnError extends boolean = false>(options: Options<BlocksRemoveData, ThrowOnError>): RequestResult<BlocksRemoveResponses, BlocksRemoveErrors, ThrowOnError> => (options.client ?? client).delete<BlocksRemoveResponses, BlocksRemoveErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/blocks/{userId}',
+    ...options
+});
+
+/**
+ * Whether you blocked this user (the Block / Unblock button)
+ *
+ * Only your own block is reported, never whether they blocked you.
+ */
+export const blocksStatus = <ThrowOnError extends boolean = false>(options: Options<BlocksStatusData, ThrowOnError>): RequestResult<BlocksStatusResponses, BlocksStatusErrors, ThrowOnError> => (options.client ?? client).get<BlocksStatusResponses, BlocksStatusErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/blocks/{userId}',
+    ...options
+});
+
+/**
+ * The users you blocked, newest first
+ */
+export const blocksList = <ThrowOnError extends boolean = false>(options?: Options<BlocksListData, ThrowOnError>): RequestResult<BlocksListResponses, BlocksListErrors, ThrowOnError> => (options?.client ?? client).get<BlocksListResponses, BlocksListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/blocks',
+    ...options
+});
+
+/**
+ * Moderation cases: open ones oldest first (default), resolved ones newest first
+ */
+export const adminModerationListCases = <ThrowOnError extends boolean = false>(options?: Options<AdminModerationListCasesData, ThrowOnError>): RequestResult<AdminModerationListCasesResponses, AdminModerationListCasesErrors, ThrowOnError> => (options?.client ?? client).get<AdminModerationListCasesResponses, AdminModerationListCasesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/moderation/cases',
+    ...options
+});
+
+/**
+ * One case with its listing or user, the reasons and the reports
+ */
+export const adminModerationGetCase = <ThrowOnError extends boolean = false>(options: Options<AdminModerationGetCaseData, ThrowOnError>): RequestResult<AdminModerationGetCaseResponses, AdminModerationGetCaseErrors, ThrowOnError> => (options.client ?? client).get<AdminModerationGetCaseResponses, AdminModerationGetCaseErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/moderation/cases/{id}',
+    ...options
+});
+
+/**
+ * Resolve a case: approve, reject, remove, dismiss or uphold
+ *
+ * Listing cases: `approve` (waiting for review → live), `reject` (the seller sees `sellerReason` and may fix and resubmit), `remove` (taken down for good; a reservation is cancelled; refused while an order is open), and for report cases `dismiss` (reports dismissed; a listing hidden only by reports goes live again) or `uphold` (reports upheld: the seller’s Trust Score drops). User report cases: `dismiss` or `uphold`.
+ */
+export const adminModerationResolveCase = <ThrowOnError extends boolean = false>(options: Options<AdminModerationResolveCaseData, ThrowOnError>): RequestResult<AdminModerationResolveCaseResponses, AdminModerationResolveCaseErrors, ThrowOnError> => (options.client ?? client).post<AdminModerationResolveCaseResponses, AdminModerationResolveCaseErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/moderation/cases/{id}/resolve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Hide an abusive review for good (hiding it again changes nothing)
+ *
+ * Hidden reviews leave the public profile and the Trust Score. `reason` is internal.
+ */
+export const adminReviewsHide = <ThrowOnError extends boolean = false>(options: Options<AdminReviewsHideData, ThrowOnError>): RequestResult<AdminReviewsHideResponses, AdminReviewsHideErrors, ThrowOnError> => (options.client ?? client).post<AdminReviewsHideResponses, AdminReviewsHideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/reviews/{id}/hide',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Admin sign-in, step 1: email + password of a moderator or admin
+ *
+ * Answers `mfa` (enter a code) or, on the first sign-in, `mfa_setup` with the otpauth URI for the QR code and the secret (shown once). Wrong password and non-staff accounts get the same `auth.invalid_credentials`.
+ */
+export const adminAuthLogin = <ThrowOnError extends boolean = false>(options: Options<AdminAuthLoginData, ThrowOnError>): RequestResult<AdminAuthLoginResponses, AdminAuthLoginErrors, ThrowOnError> => (options.client ?? client).post<AdminAuthLoginResponses, AdminAuthLoginErrors, ThrowOnError>({
+    url: '/v1/admin/auth/login',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Admin sign-in, step 2 (first time): confirm the authenticator app
+ *
+ * The first code from the app turns 2FA on. Answers the session and 10 one-time recovery codes, shown only this once.
+ */
+export const adminAuthMfaSetupConfirm = <ThrowOnError extends boolean = false>(options: Options<AdminAuthMfaSetupConfirmData, ThrowOnError>): RequestResult<AdminAuthMfaSetupConfirmResponses, AdminAuthMfaSetupConfirmErrors, ThrowOnError> => (options.client ?? client).post<AdminAuthMfaSetupConfirmResponses, AdminAuthMfaSetupConfirmErrors, ThrowOnError>({
+    url: '/v1/admin/auth/mfa/setup',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Admin sign-in, step 2: an authenticator code or a recovery code
+ *
+ * Send exactly one of `code` (6 digits) and `recoveryCode` (each works once).
+ */
+export const adminAuthMfaVerify = <ThrowOnError extends boolean = false>(options: Options<AdminAuthMfaVerifyData, ThrowOnError>): RequestResult<AdminAuthMfaVerifyResponses, AdminAuthMfaVerifyErrors, ThrowOnError> => (options.client ?? client).post<AdminAuthMfaVerifyResponses, AdminAuthMfaVerifyErrors, ThrowOnError>({
+    url: '/v1/admin/auth/mfa/verify',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * New admin tokens from the refresh cookie (rotation)
+ *
+ * Signed out after 30 minutes without a refresh and 8 hours after the sign-in. The panel refreshes only while the staff member is active.
+ */
+export const adminAuthRefresh = <ThrowOnError extends boolean = false>(options?: Options<AdminAuthRefreshData, ThrowOnError>): RequestResult<AdminAuthRefreshResponses, AdminAuthRefreshErrors, ThrowOnError> => (options?.client ?? client).post<AdminAuthRefreshResponses, AdminAuthRefreshErrors, ThrowOnError>({ url: '/v1/admin/auth/refresh', ...options });
+
+/**
+ * Sign out of the admin panel
+ */
+export const adminAuthLogout = <ThrowOnError extends boolean = false>(options?: Options<AdminAuthLogoutData, ThrowOnError>): RequestResult<AdminAuthLogoutResponses, AdminAuthLogoutErrors, ThrowOnError> => (options?.client ?? client).post<AdminAuthLogoutResponses, AdminAuthLogoutErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/auth/logout',
+    ...options
+});
+
+/**
+ * The signed-in staff member
+ */
+export const adminAuthMe = <ThrowOnError extends boolean = false>(options?: Options<AdminAuthMeData, ThrowOnError>): RequestResult<AdminAuthMeResponses, AdminAuthMeErrors, ThrowOnError> => (options?.client ?? client).get<AdminAuthMeResponses, AdminAuthMeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/auth/me',
+    ...options
+});
+
+/**
+ * Dashboard: users, listings, orders, negotiations, moderation (7, 30 or 90 days)
+ *
+ * Totals for the range, the open moderation work and a daily series (UTC). Cached for up to 5 minutes.
+ */
+export const adminStatsOverview = <ThrowOnError extends boolean = false>(options?: Options<AdminStatsOverviewData, ThrowOnError>): RequestResult<AdminStatsOverviewResponses, AdminStatsOverviewErrors, ThrowOnError> => (options?.client ?? client).get<AdminStatsOverviewResponses, AdminStatsOverviewErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/stats',
+    ...options
+});
+
+/**
+ * Search users, newest first
+ *
+ * `q`: a user ID, an email (or its beginning), a phone number (with `+`, or its last 4+ digits) or the beginning of a display name. Phone numbers are masked.
+ */
+export const adminUsersSearch = <ThrowOnError extends boolean = false>(options?: Options<AdminUsersSearchData, ThrowOnError>): RequestResult<AdminUsersSearchResponses, AdminUsersSearchErrors, ThrowOnError> => (options?.client ?? client).get<AdminUsersSearchResponses, AdminUsersSearchErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/users',
+    ...options
+});
+
+/**
+ * A user: status, role, verifications, trust, counts and recent audit entries
+ */
+export const adminUsersGet = <ThrowOnError extends boolean = false>(options: Options<AdminUsersGetData, ThrowOnError>): RequestResult<AdminUsersGetResponses, AdminUsersGetErrors, ThrowOnError> => (options.client ?? client).get<AdminUsersGetResponses, AdminUsersGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/users/{id}',
+    ...options
+});
+
+/**
+ * Suspend an account, until a date (at most 365 days) or until lifted
+ *
+ * Every session ends at once; their listings leave search and public pages; their open user-report case is resolved `suspended`. Sign-in answers `auth.account_suspended` with `until`; the suspension ends by itself then. Suspending again changes the end and the reason. `reason` is internal.
+ */
+export const adminUsersSuspend = <ThrowOnError extends boolean = false>(options: Options<AdminUsersSuspendData, ThrowOnError>): RequestResult<AdminUsersSuspendResponses, AdminUsersSuspendErrors, ThrowOnError> => (options.client ?? client).post<AdminUsersSuspendResponses, AdminUsersSuspendErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/users/{id}/suspend',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Lift a suspension (nothing happens for an active account)
+ */
+export const adminUsersUnsuspend = <ThrowOnError extends boolean = false>(options: Options<AdminUsersUnsuspendData, ThrowOnError>): RequestResult<AdminUsersUnsuspendResponses, AdminUsersUnsuspendErrors, ThrowOnError> => (options.client ?? client).post<AdminUsersUnsuspendResponses, AdminUsersUnsuspendErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/users/{id}/unsuspend',
+    ...options
+});
+
+/**
+ * Ban an account for good (admins only)
+ *
+ * Every session ends; their live listings are removed (reservations cancelled), listings reserved for them go back on sale, their open user-report case is resolved `banned`. Sign-in answers `auth.account_banned`. Banning again changes nothing.
+ */
+export const adminUsersBan = <ThrowOnError extends boolean = false>(options: Options<AdminUsersBanData, ThrowOnError>): RequestResult<AdminUsersBanResponses, AdminUsersBanErrors, ThrowOnError> => (options.client ?? client).post<AdminUsersBanResponses, AdminUsersBanErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/users/{id}/ban',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Lift a ban (admins only); removed listings stay removed
+ */
+export const adminUsersUnban = <ThrowOnError extends boolean = false>(options: Options<AdminUsersUnbanData, ThrowOnError>): RequestResult<AdminUsersUnbanResponses, AdminUsersUnbanErrors, ThrowOnError> => (options.client ?? client).post<AdminUsersUnbanResponses, AdminUsersUnbanErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/users/{id}/unban',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Every moderator and admin, with their 2FA state
+ */
+export const adminStaffList = <ThrowOnError extends boolean = false>(options?: Options<AdminStaffListData, ThrowOnError>): RequestResult<AdminStaffListResponses, AdminStaffListErrors, ThrowOnError> => (options?.client ?? client).get<AdminStaffListResponses, AdminStaffListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/staff',
+    ...options
+});
+
+/**
+ * Set a user’s role: user, moderator or admin
+ *
+ * Promotes an existing account or demotes a staff member (not yourself, never the last admin). A demotion ends their admin panel sessions; back to `user` also removes their 2FA.
+ */
+export const adminStaffSetRole = <ThrowOnError extends boolean = false>(options: Options<AdminStaffSetRoleData, ThrowOnError>): RequestResult<AdminStaffSetRoleResponses, AdminStaffSetRoleErrors, ThrowOnError> => (options.client ?? client).put<AdminStaffSetRoleResponses, AdminStaffSetRoleErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/staff/{userId}/role',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reset a staff member’s 2FA (lost phone)
+ *
+ * Their authenticator and recovery codes are removed and their admin panel sessions end; they set 2FA up again at their next sign-in. Not your own.
+ */
+export const adminStaffResetMfa = <ThrowOnError extends boolean = false>(options: Options<AdminStaffResetMfaData, ThrowOnError>): RequestResult<AdminStaffResetMfaResponses, AdminStaffResetMfaErrors, ThrowOnError> => (options.client ?? client).post<AdminStaffResetMfaResponses, AdminStaffResetMfaErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/staff/{userId}/mfa/reset',
+    ...options
+});
+
+/**
+ * Reports, newest first (optionally of one status or target type)
+ */
+export const adminReportsList = <ThrowOnError extends boolean = false>(options?: Options<AdminReportsListData, ThrowOnError>): RequestResult<AdminReportsListResponses, AdminReportsListErrors, ThrowOnError> => (options?.client ?? client).get<AdminReportsListResponses, AdminReportsListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/reports',
+    ...options
+});
+
+/**
+ * Payout accounts, newest first (last 4 characters of PAN and bank account only)
+ */
+export const adminPayoutsListAccounts = <ThrowOnError extends boolean = false>(options?: Options<AdminPayoutsListAccountsData, ThrowOnError>): RequestResult<AdminPayoutsListAccountsResponses, AdminPayoutsListAccountsErrors, ThrowOnError> => (options?.client ?? client).get<AdminPayoutsListAccountsResponses, AdminPayoutsListAccountsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/payouts/accounts',
+    ...options
+});
+
+/**
+ * Secure Pay orders with money held, newest payment first, with the release time
+ */
+export const adminPayoutsListEscrow = <ThrowOnError extends boolean = false>(options?: Options<AdminPayoutsListEscrowData, ThrowOnError>): RequestResult<AdminPayoutsListEscrowResponses, AdminPayoutsListEscrowErrors, ThrowOnError> => (options?.client ?? client).get<AdminPayoutsListEscrowResponses, AdminPayoutsListEscrowErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/payouts/escrow',
+    ...options
+});
+
+/**
+ * Failed escrow releases and refunds, newest first
+ */
+export const adminPayoutsListFailures = <ThrowOnError extends boolean = false>(options?: Options<AdminPayoutsListFailuresData, ThrowOnError>): RequestResult<AdminPayoutsListFailuresResponses, AdminPayoutsListFailuresErrors, ThrowOnError> => (options?.client ?? client).get<AdminPayoutsListFailuresResponses, AdminPayoutsListFailuresErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/payouts/failures',
+    ...options
+});
+
+/**
+ * Audit log entries, newest first
+ */
+export const adminAuditLogsList = <ThrowOnError extends boolean = false>(options?: Options<AdminAuditLogsListData, ThrowOnError>): RequestResult<AdminAuditLogsListResponses, AdminAuditLogsListErrors, ThrowOnError> => (options?.client ?? client).get<AdminAuditLogsListResponses, AdminAuditLogsListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/audit-logs',
+    ...options
+});
+
+/**
+ * The whole tree, closed categories and deprecated options included
+ */
+export const adminCategoriesList = <ThrowOnError extends boolean = false>(options?: Options<AdminCategoriesListData, ThrowOnError>): RequestResult<AdminCategoriesListResponses, AdminCategoriesListErrors, ThrowOnError> => (options?.client ?? client).get<AdminCategoriesListResponses, AdminCategoriesListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/categories',
+    ...options
+});
+
+/**
+ * Add a category, or a sub-category of a top-level one
+ *
+ * The slug can never change later.
+ */
+export const adminCategoriesCreate = <ThrowOnError extends boolean = false>(options: Options<AdminCategoriesCreateData, ThrowOnError>): RequestResult<AdminCategoriesCreateResponses, AdminCategoriesCreateErrors, ThrowOnError> => (options.client ?? client).post<AdminCategoriesCreateResponses, AdminCategoriesCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/categories',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit labels, icon, order, open/closed or the fields
+ *
+ * Fields and options can be added and their labels, order, required, min/max and filterable changed. A field cannot be removed or change its type, and an option cannot be removed: mark it `deprecated` (hidden for new listings).
+ */
+export const adminCategoriesUpdate = <ThrowOnError extends boolean = false>(options: Options<AdminCategoriesUpdateData, ThrowOnError>): RequestResult<AdminCategoriesUpdateResponses, AdminCategoriesUpdateErrors, ThrowOnError> => (options.client ?? client).put<AdminCategoriesUpdateResponses, AdminCategoriesUpdateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/categories/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The marketplace and moderation settings
+ */
+export const adminSettingsGet = <ThrowOnError extends boolean = false>(options?: Options<AdminSettingsGetData, ThrowOnError>): RequestResult<AdminSettingsGetResponses, AdminSettingsGetErrors, ThrowOnError> => (options?.client ?? client).get<AdminSettingsGetResponses, AdminSettingsGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/settings',
+    ...options
+});
+
+/**
+ * Save the marketplace settings (every value)
+ *
+ * Bargaining, Secure Pay fee and timers, review window, listing and alert timings. New values apply to new offers, orders and listings; the apps see them within a minute.
+ */
+export const adminSettingsUpdateMarketplace = <ThrowOnError extends boolean = false>(options: Options<AdminSettingsUpdateMarketplaceData, ThrowOnError>): RequestResult<AdminSettingsUpdateMarketplaceResponses, AdminSettingsUpdateMarketplaceErrors, ThrowOnError> => (options.client ?? client).put<AdminSettingsUpdateMarketplaceResponses, AdminSettingsUpdateMarketplaceErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/settings/marketplace',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Save the moderation settings (every value)
+ *
+ * New-account limits, report threshold, price and image check thresholds.
+ */
+export const adminSettingsUpdateModeration = <ThrowOnError extends boolean = false>(options: Options<AdminSettingsUpdateModerationData, ThrowOnError>): RequestResult<AdminSettingsUpdateModerationResponses, AdminSettingsUpdateModerationErrors, ThrowOnError> => (options.client ?? client).put<AdminSettingsUpdateModerationResponses, AdminSettingsUpdateModerationErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/settings/moderation',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Banned terms, newest first (`q`: the beginning of the term)
+ */
+export const adminBannedTermsList = <ThrowOnError extends boolean = false>(options?: Options<AdminBannedTermsListData, ThrowOnError>): RequestResult<AdminBannedTermsListResponses, AdminBannedTermsListErrors, ThrowOnError> => (options?.client ?? client).get<AdminBannedTermsListResponses, AdminBannedTermsListErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/banned-terms',
+    ...options
+});
+
+/**
+ * Add a banned term
+ *
+ * `block`: listings with it are rejected automatically; `review`: they wait for a moderator. Applies to listings checked from about a minute later.
+ */
+export const adminBannedTermsCreate = <ThrowOnError extends boolean = false>(options: Options<AdminBannedTermsCreateData, ThrowOnError>): RequestResult<AdminBannedTermsCreateResponses, AdminBannedTermsCreateErrors, ThrowOnError> => (options.client ?? client).post<AdminBannedTermsCreateResponses, AdminBannedTermsCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/banned-terms',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Change a term’s severity or category, or switch it off / on
+ */
+export const adminBannedTermsUpdate = <ThrowOnError extends boolean = false>(options: Options<AdminBannedTermsUpdateData, ThrowOnError>): RequestResult<AdminBannedTermsUpdateResponses, AdminBannedTermsUpdateErrors, ThrowOnError> => (options.client ?? client).put<AdminBannedTermsUpdateResponses, AdminBannedTermsUpdateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/admin/banned-terms/{id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

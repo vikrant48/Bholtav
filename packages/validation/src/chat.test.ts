@@ -181,6 +181,7 @@ describe('conversationSchema', () => {
     unreadCount: 2,
     otherLastReadAt: null,
     dealAccepted: false,
+    blocked: false,
     createdAt: AT,
   };
 

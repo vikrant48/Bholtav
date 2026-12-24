@@ -201,6 +201,22 @@ export const ValidationMessage = {
   /** A ticket resolution note that is empty or too long. */
   TicketNoteInvalid: 'validation.ticket.note_invalid',
 
+  /** A review rating that is not a whole number of stars from 1 to 5. */
+  ReviewRatingInvalid: 'validation.review.rating_invalid',
+  /** A review comment that is only spaces (leave it out instead). */
+  ReviewCommentEmpty: 'validation.review.comment_empty',
+  /** A review comment longer than MAX_REVIEW_COMMENT_LENGTH characters. */
+  ReviewCommentTooLong: 'validation.review.comment_too_long',
+
+  /** A report without exactly one target (a listing or a user), or a reason that does not fit it. */
+  ReportTargetInvalid: 'validation.report.target_invalid',
+  /** A report description longer than MAX_REPORT_DESCRIPTION_LENGTH characters. */
+  ReportDescriptionTooLong: 'validation.report.description_too_long',
+  /** A moderator note or reason (suspension, hidden review) that is empty or too long. */
+  ModerationNoteInvalid: 'validation.moderation.note_invalid',
+  /** A moderator reject / remove action without the reason the seller sees. */
+  ModerationSellerReasonRequired: 'validation.moderation.seller_reason_required',
+
   /** Payout (Secure Pay KYC) form: legal name missing or too long. */
   PayoutLegalNameInvalid: 'validation.payout.legal_name_invalid',
   /** Not a PAN (5 letters, 4 digits, 1 letter). */
@@ -221,6 +237,11 @@ export const ValidationMessage = {
   PayoutBeneficiaryInvalid: 'validation.payout.beneficiary_invalid',
   /** The Secure Pay terms were not accepted. */
   PayoutTermsRequired: 'validation.payout.terms_required',
+
+  /** Admin panel: a suspension end that is not in the future or more than 365 days ahead. */
+  SuspensionUntilInvalid: 'validation.moderation.suspension_until_invalid',
+  /** Admin sign-in: not a 6-digit authenticator code or a recovery code. */
+  AdminCodeInvalid: 'validation.admin.code_invalid',
 } as const;
 
 /** Any message key a schema in this package can produce. */

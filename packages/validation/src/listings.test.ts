@@ -154,6 +154,7 @@ describe('publicListingSchema', () => {
       'avatarUrl',
       'memberSince',
       'verified',
+      'trust',
     ]);
   });
 });

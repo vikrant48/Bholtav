@@ -25,6 +25,18 @@ describe('readApiError', () => {
     });
   });
 
+  it('reads the end of a suspension', () => {
+    const until = '2027-01-31T00:00:00.000Z';
+    expect(
+      readApiError(
+        { statusCode: 403, error: 'Forbidden', message: 'auth.account_suspended', until },
+        known,
+      ),
+    ).toEqual({ key: 'auth.account_suspended', fields: {}, until });
+    expect(known('auth.account_suspended.until')).toBe(true);
+    expect(known('auth.account_banned')).toBe(true);
+  });
+
   it('reads coded errors and the retry delay', () => {
     expect(
       readApiError(

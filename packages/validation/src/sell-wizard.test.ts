@@ -58,6 +58,7 @@ function draft(overrides: Partial<MyListing> = {}): MyListing {
     video: null,
     viewCount: 0,
     rejectionReason: null,
+    moderation: { state: null, reason: null },
     submittedAt: null,
     publishedAt: null,
     expiresAt: null,

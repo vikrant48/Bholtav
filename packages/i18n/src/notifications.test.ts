@@ -74,6 +74,24 @@ describe('notification texts', () => {
     ).toBe('alerts.order.paid.buyer');
   });
 
+  it('renders review pushes, also for a deleted reviewer', () => {
+    const data = { orderId: ID, listingTitle: 'iPhone 13', reviewerName: 'Priya', rating: 5 };
+    expect(renderPush('en', { type: 'review.received', data })).toEqual({
+      title: 'New review',
+      body: 'Priya rated you 5/5 for iPhone 13',
+    });
+    expect(
+      notificationMessage({ type: 'review.received', data: { ...data, reviewerName: null } }, 'en')
+        .key,
+    ).toBe('alerts.review.received_generic');
+    expect(
+      renderPush('en', {
+        type: 'review.requested',
+        data: { orderId: ID, listingTitle: 'iPhone 13', otherUserName: 'Ravi' },
+      }).body,
+    ).toBe('How was your deal for iPhone 13? Rate Ravi.');
+  });
+
   it('falls back to English for unknown languages', () => {
     expect(resolveLanguage(null)).toBe('en');
     expect(resolveLanguage('hi')).toBe('hi');

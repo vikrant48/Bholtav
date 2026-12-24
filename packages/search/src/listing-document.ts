@@ -15,7 +15,7 @@ export interface ListingIndexSource {
   readonly status: string;
   readonly sellerStatus: string;
   readonly sellerMemberSince: Date;
-  /** Null until Step 18 (Reviews + Trust Score). */
+  /** The seller's Trust Score 0–100 (`user_trust.score`, Step 18); null until first computed. */
   readonly sellerTrustScore: number | null;
   /** Whether the seller counts as verified (Step 11: their phone number is verified). */
   readonly sellerVerified: boolean;

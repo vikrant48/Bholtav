@@ -29,6 +29,8 @@ catalog:
   ioredis: 6.2.0
   # Media storage (api, worker)
   '@aws-sdk/client-s3': 3.1194.0
+  # Image moderation (worker, Step 19)
+  '@aws-sdk/client-rekognition': 3.1193.0
   reflect-metadata: 0.2.2
   rxjs: 7.8.2
   # Next.js apps (web, admin)

@@ -1,7 +1,7 @@
 import {
   ACCOUNT_STATUSES,
+  APP_DEVICE_PLATFORMS,
   DEAL_METHODS,
-  DEVICE_PLATFORMS,
   ITEM_CONDITIONS,
   LISTING_STATUSES,
   OFFER_STATUSES,
@@ -29,7 +29,7 @@ const cases = [
   ['DealMethod', dealMethodSchema, DEAL_METHODS],
   ['OrderStatus', orderStatusSchema, ORDER_STATUSES],
   ['AccountStatus', accountStatusSchema, ACCOUNT_STATUSES],
-  ['DevicePlatform', devicePlatformSchema, DEVICE_PLATFORMS],
+  ['DevicePlatform', devicePlatformSchema, APP_DEVICE_PLATFORMS],
 ] as const;
 
 describe.each(cases)('%s schema', (id, schema, values) => {

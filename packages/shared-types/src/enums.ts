@@ -172,16 +172,25 @@ export const ORDER_STATUSES = Object.freeze([
 export const AccountStatus = Object.freeze({
   /** Normal account. */
   Active: 'active',
-  /** Blocked by a moderator or admin: cannot sign in, listings hidden. */
+  /**
+   * Blocked for a while by a moderator or admin (until a date, or until lifted): cannot sign in,
+   * listings hidden from search.
+   */
   Suspended: 'suspended',
   /** Deleted at the user's request: personal data removed, sign-in impossible. */
   Deleted: 'deleted',
+  /**
+   * Banned for good by an admin (Step 20): cannot sign in, sessions revoked, live listings
+   * removed. Only an admin can unban.
+   */
+  Banned: 'banned',
 } as const);
 export type AccountStatus = (typeof AccountStatus)[keyof typeof AccountStatus];
 export const ACCOUNT_STATUSES = Object.freeze([
   'active',
   'suspended',
   'deleted',
+  'banned',
 ] as const satisfies readonly AccountStatus[]);
 
 /** Where a signed-in session (device) runs. Each device has its own refresh tokens. */
@@ -189,13 +198,26 @@ export const DevicePlatform = Object.freeze({
   Android: 'android',
   Ios: 'ios',
   Web: 'web',
+  /**
+   * The admin panel (Step 20): a separate, short staff session with two-factor sign-in. Never
+   * accepted by the app sign-in endpoints (they use `APP_DEVICE_PLATFORMS`).
+   */
+  Admin: 'admin',
 } as const);
 export type DevicePlatform = (typeof DevicePlatform)[keyof typeof DevicePlatform];
 export const DEVICE_PLATFORMS = Object.freeze([
   'android',
   'ios',
   'web',
+  'admin',
 ] as const satisfies readonly DevicePlatform[]);
+/** Platforms the app sign-in endpoints accept (every platform except the admin panel). */
+export type AppDevicePlatform = Exclude<DevicePlatform, 'admin'>;
+export const APP_DEVICE_PLATFORMS = Object.freeze([
+  'android',
+  'ios',
+  'web',
+] as const satisfies readonly AppDevicePlatform[]);
 
 /** What an uploaded file is for. It decides the allowed types, size limit and processing. */
 export const MediaPurpose = Object.freeze({

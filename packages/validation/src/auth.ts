@@ -171,7 +171,10 @@ export const AuthErrorCode = {
   RefreshReused: 'auth.refresh_reused',
   IdentityTokenInvalid: 'auth.identity_token_invalid',
   ProviderNotConfigured: 'auth.provider_not_configured',
+  /** The account is suspended; `until` in the error body when the suspension has an end. */
   AccountSuspended: 'auth.account_suspended',
+  /** The account was banned for good (Step 20). */
+  AccountBanned: 'auth.account_banned',
   ReauthenticationRequired: 'auth.reauthentication_required',
   SmsUnavailable: 'auth.sms_unavailable',
   RateLimited: 'rate_limit.exceeded',
@@ -187,6 +190,10 @@ export const apiErrorResponseSchema = z
     message: z.string(),
     /** For 429: seconds until the request may be retried (also in the `Retry-After` header). */
     retryAfterSeconds: z.number().int().nonnegative().optional(),
+    /** For limits with a known end (new-account limits, Step 19): when to try again. */
+    retryAt: z.iso.datetime({ offset: true }).optional(),
+    /** For `auth.account_suspended` (Step 20): when the suspension ends (absent: until lifted). */
+    until: z.iso.datetime({ offset: true }).optional(),
   })
   .meta({ id: 'ApiError' });
 

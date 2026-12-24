@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   allowedOrderActions,
   buyerProtectionFeePaise,
+  canResubmitPayoutAccount,
   createPayoutAccountSchema,
+  isTicketOutcomeAllowed,
   type OrderSettings,
   type OrderState,
   orderTotals,
@@ -124,6 +126,23 @@ describe('orderTransition', () => {
       code: 'order.payment_deadline_passed',
     });
     expect(orderTransition(paid, 'resolve_refund', 'system', NOW, SETTINGS).ok).toBe(false);
+  });
+
+  it('lets support resolve a meetup problem by completing or cancelling the order', () => {
+    const reported: OrderState = { ...meetup, sellerMarkedCompletedAt: NOW };
+    const complete = orderTransition(reported, 'resolve_complete', 'admin', later(1), SETTINGS);
+    expect(complete.ok && complete.transition.status).toBe('completed');
+    expect(complete.ok && complete.transition.effects).toEqual(['mark_listing_sold']);
+    const cancel = orderTransition(reported, 'resolve_cancel', 'admin', later(1), SETTINGS);
+    expect(cancel.ok && cancel.transition.cancelReason).toBe('support');
+    expect(cancel.ok && cancel.transition.effects).toEqual(['release_listing']);
+    expect(orderTransition(reported, 'resolve_cancel', 'buyer', NOW, SETTINGS).ok).toBe(false);
+    expect(orderTransition(paid, 'resolve_complete', 'admin', NOW, SETTINGS).ok).toBe(false);
+    expect(isTicketOutcomeAllowed('meetup_problem', 'complete')).toBe(true);
+    expect(isTicketOutcomeAllowed('meetup_problem', 'refund')).toBe(false);
+    expect(isTicketOutcomeAllowed('order_dispute', 'cancel')).toBe(false);
+    expect(canResubmitPayoutAccount('needs_clarification')).toBe(true);
+    expect(canResubmitPayoutAccount('activated')).toBe(false);
   });
 
   it('completes a meetup on the second mark, or after the confirm window', () => {

@@ -1,5 +1,6 @@
 export {
   ACCOUNT_STATUSES,
+  APP_DEVICE_PLATFORMS,
   AccountStatus,
   DEAL_METHODS,
   DEVICE_PLATFORMS,
@@ -22,6 +23,7 @@ export {
   USER_ROLES,
   UserRole,
 } from './enums.js';
+export type { AppDevicePlatform } from './enums.js';
 export type { DependencyCheck, HealthResponse, HealthStatus } from './health.js';
 export { CURRENCY } from './money.js';
 export type { AmountPaise } from './money.js';
