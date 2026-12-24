@@ -41,9 +41,11 @@ async function ask(question: string, hidden = false): Promise<string> {
   const output = new MutableOutput();
   const rl = createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY });
   try {
-    process.stdout.write(question);
+    // readline writes the prompt itself (in a terminal it redraws the line, which would erase a
+    // prompt written separately); typing is hidden only after the prompt is out.
+    const pending = rl.question(question);
     output.muted = hidden;
-    const answer = await rl.question('');
+    const answer = await pending;
     if (hidden) process.stdout.write('\n');
     return answer;
   } finally {
