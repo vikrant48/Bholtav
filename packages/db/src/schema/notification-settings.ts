@@ -23,6 +23,8 @@ export const notificationSettings = pgTable(
     pushSavedSearches: boolean('push_saved_searches').notNull().default(true),
     pushPriceDrops: boolean('push_price_drops').notNull().default(true),
     pushOrders: boolean('push_orders').notNull().default(true),
+    /** Moderation alerts about the user's own listings (Step 19). */
+    pushListings: boolean('push_listings').notNull().default(true),
     quietHoursEnabled: boolean('quiet_hours_enabled').notNull().default(false),
     /** 22:00 */
     quietStartMinute: smallint('quiet_start_minute').notNull().default(1320),

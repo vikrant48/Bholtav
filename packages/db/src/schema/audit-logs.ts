@@ -35,6 +35,8 @@ export const auditLogs = pgTable(
     primaryKey({ name: 'audit_logs_pkey', columns: [t.createdAt, t.id] }),
     index('audit_logs_actor_user_id_idx').on(t.actorUserId, t.createdAt),
     index('audit_logs_entity_idx').on(t.entityType, t.entityId, t.createdAt),
+    // Admin audit log viewer filtered by action (Step 20).
+    index('audit_logs_action_idx').on(t.action, t.createdAt),
     check('audit_logs_action_check', sql`${t.action} ~ '^[a-z0-9_]+(\\.[a-z0-9_]+)+$'`),
     check('audit_logs_actor_check', sql`(${t.actorType} = 'system') = (${t.actorUserId} IS NULL)`),
     check(

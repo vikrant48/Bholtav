@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { check, index, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { auditTimestamps, geographyPoint } from './columns.js';
 import { media } from './media.js';
 import { users } from './users.js';
@@ -34,6 +34,11 @@ export const profiles = pgTable(
     check(
       'profiles_preferred_language_check',
       sql`${t.preferredLanguage} ~ '^[a-z]{2,3}(-[A-Z]{2})?$'`,
+    ),
+    // Admin user search by display name prefix (Step 20).
+    index('profiles_display_name_prefix_idx').using(
+      'btree',
+      sql`lower(${t.displayName}) text_pattern_ops`,
     ),
   ],
 );

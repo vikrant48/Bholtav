@@ -33,10 +33,15 @@ that category (type, options, required, min/max, filterable), validated with
 Names and labels are `{ "en": …, "hi": … }`; a check requires a name's `en` text (migration 0012
 fixed the check of 0003, which let a name without `en` through).
 
-The tree itself is in [`src/category-data.ts`](src/category-data.ts). Edit it there and run
-`pnpm db:seed-categories`: it validates every schema first, then upserts by slug (IDs stay stable;
-categories not in the file are left alone). Never change a shipped slug or option value. The API
-caches categories in Redis for 10 minutes, so changes can take that long to show.
+From Step 20 the database is the source of truth: admins edit categories in the admin panel
+(labels, order, open/closed, fields, options). [`src/category-data.ts`](src/category-data.ts) is the
+starting tree: `pnpm db:seed-categories` validates every schema first, then INSERTS what is missing
+(categories by slug, fields by key, options by value) and never changes anything that exists, so
+admin edits survive. Locked once created: the slug and the parent (trigger
+`categories_lock_identity`, migration 0019), and field keys, field types and option values
+(`checkCategoryChange` in the API). A retired option is marked `deprecated: true` (hidden for new
+values, kept on existing listings), never deleted. The API caches categories in Redis for 10
+minutes; admin edits clear the cache.
 
 ## Media (Step 7)
 
@@ -215,6 +220,101 @@ by }`) and `payout_account.updated` (`enqueuePayoutAccountEvent`).
 
 The rollback refuses while "Buy now" reservations exist.
 
+## Reviews + Trust Score (Step 18)
+
+Migration 0017 (`0017_reviews_trust`):
+
+- `marketplace_settings` gains `review_window_days` (14, 1–60).
+- `reviews`: one per member of an order (`reviews_order_reviewer_key`), rating 1–5, optional
+  comment (1–1000 characters), `reviewer_role` buyer/seller. Double-blind: `visible_at` stays null
+  until both sides rated or the window ended. Trigger `reviews_check_change`: inserted only for a
+  `completed` order by its buyer (about the seller) or its seller (about the buyer); only
+  `visible_at` may change, and only from null to a time. Indexes: received visible reviews
+  (`reviewee_id, visible_at DESC, id DESC`, keyset paging) and hidden reviews (reveal job). Kept
+  when an account is deleted (the reviewer is shown as a deleted user).
+- `user_trust`: the worker's Trust Score per user (`score` 0–100, `is_new`, `badges`, rating
+  average and count, completed sales and purchases, median response time, upheld reports,
+  `components` = points per part, `computed_at`, `formula_version`). Deleted with the user.
+- `notifications_type_check` gains `review.requested` and `review.received` (column named without
+  the table: notifications is partitioned).
+- `review-events.ts`: `review.created`, `review.revealed` (`enqueueReviewEvent`, payload
+  `{ reviewId, orderId, reviewerId, revieweeId }`) and `trust.score_changed`
+  (`enqueueTrustScoreChanged`, payload `{ userId, score, previousScore }`).
+
+The rollback refuses while notifications of the review types exist.
+
+## Moderation + anti-fraud (Step 19)
+
+Migration 0018 (`0018_moderation`):
+
+- `moderation_settings` (one row, `id = 1`, inserted by the migration): new-account limits
+  (`new_account_days` 7, 5 published listings per day, 10 active, review from the 3rd listing in
+  24 h, 10 new chats and 10 new negotiations per day), `report_auto_hide_threshold` (3),
+  `price_below_market_ratio_bps` (3500) with `price_market_min_samples` (10),
+  `nsfw_reject_confidence` (90) / `nsfw_review_confidence` (60) and
+  `duplicate_image_max_distance` (4). All with range checks; edited in the admin panel (Step 20).
+- `banned_terms`: `term`, `normalized` (unique, `normalizeForModeration` of `@bholtav/validation`),
+  `severity` (`block` rejects, `review` sends to a moderator), `category`, `active`. The list is in
+  [`src/banned-terms-data.ts`](src/banned-terms-data.ts) (English, Hindi, Hinglish) and is
+  inserted (missing terms only, matched by normalized text; existing terms keep the severity,
+  category and `active` an admin set) with `pnpm db:seed-moderation` (reference data, every
+  environment; `pnpm db:seed` runs it too). Matched terms are shown to moderators only.
+- `reports`: a report about a listing (`reported_user_id` = its seller) or a user, with a reason,
+  optional description (≤ 1000), status `open` → `upheld` | `dismissed` and the case it belongs to.
+  One open report per reporter and target (partial unique indexes); nobody can report themselves.
+- `moderation_cases`: the moderator queue. Kinds `listing_review` (automatic checks),
+  `listing_reports`, `user_reports`; one open case per kind and listing / user (partial unique
+  indexes); `reasons` = array of `{ code, detail? }` (details for moderators only); resolution,
+  moderator and note when resolved.
+- `user_blocks`: `(blocker_id, blocked_id)`, both cascade with the user; index on `blocked_id`
+  for the other direction.
+- `media`: `phash` (64-bit DCT perceptual hash of listing photos, stored signed) with four
+  generated 16-bit parts `phash_part0..3` and partial indexes (multi-index hashing: photos within
+  Hamming distance 3 always share a part; at distance 4 a pair with one differing bit in every part
+  is missed, which is accepted). Image check results: `moderation_status` (`pending`, `checked`,
+  `skipped`, `failed`), `nsfw_confidence` (0–100), `moderation_labels` (top labels, no image data),
+  `moderation_checked_at`.
+- `listings.rejection_reason` now also holds `moderation.*` codes (category level, what the seller
+  sees): required while `rejected`, optional while `removed` or held in `pending_review` by
+  moderation, null otherwise. The status trigger also allows `active → pending_review` (hidden by
+  reports or re-moderation after an edit) and `active → rejected`.
+- `reservations.cancelled_by` gains `moderation` (the listing was removed by a moderator).
+- `reviews`: `hidden_at` + `hidden_reason` (a moderator hid an abusive review). The trigger lets
+  them be set once, together; hidden reviews leave the profile index and the Trust Score.
+- `users`: `suspended_at` + `suspension_reason` (only while suspended; status `suspended` existed).
+- `notification_settings.push_listings` (default on) and the notification types
+  `listing.rejected` / `listing.removed` (seller alerts).
+- `moderation-events.ts`: `report.created`, `moderation.case_opened`, `moderation.case_resolved`,
+  `user.suspended`, `user.unsuspended`, `review.hidden` (`enqueueModerationEvent`, typed payloads).
+
+The rollback refuses while rows use the new values (moderation reasons on listings, reservations
+cancelled by moderation, notifications of the listing types).
+
+## Admin panel (Step 20)
+
+Migration `0019_admin`:
+
+- `account_status` gains `banned` (permanent, admin only): `users.banned_at` + `ban_reason`
+  exactly while banned (`users_ban_check`). `users.suspended_until`: end of a temporary suspension
+  (null = until lifted; the worker lifts expired ones, index `users_suspended_until_idx`).
+- `device_platform` gains `admin`: admin panel sessions (8 h absolute, 30 min idle; enforced by the
+  API). The app sign-in schemas never accept it (`APP_DEVICE_PLATFORMS`).
+- `staff_mfa` (TOTP secret encrypted by the API with AES-256-GCM, `enabled_at`, `last_used_step`
+  so a code works once) and `staff_recovery_codes` (hashes only, `used_at`).
+- `marketplace_settings` gains `listing_active_days` (30), `listing_renew_window_days` (3),
+  `saved_search_alert_window_minutes` (60) and `price_drop_alert_min_interval_hours` (24), which
+  replace the former environment variables.
+- New values: notification types `payout.activated` / `payout.needs_clarification`, order cancel
+  reason `support`, ticket statuses `resolved_complete` / `resolved_cancel` (meetup problems), case
+  resolution `banned`. Outbox events `user.banned` / `user.unbanned`.
+- Indexes for the admin queries: user search (email prefix, phone suffix, display name prefix),
+  staff, reports by status, failed payouts, payout accounts by status, audit log by action, and
+  daily counts (users, listings published, orders, negotiations).
+- Trigger `categories_lock_identity`: a category's slug and parent never change.
+
+The down migration refuses while banned accounts, support-cancelled orders, meetup-resolved tickets,
+ban-resolved cases or payout notifications exist; it deletes admin panel sessions.
+
 ## Commands
 
 From the repository root (each builds this package first):
@@ -225,8 +325,9 @@ pnpm db:status                  # applied / pending
 pnpm db:rollback                # undo the last migration
 pnpm db:rollback --steps 2      # undo the last two
 pnpm db:rollback --all          # undo everything
-pnpm db:seed                    # categories + development accounts (idempotent; refuses NODE_ENV=production)
+pnpm db:seed                    # categories + banned terms + development accounts (idempotent; refuses NODE_ENV=production)
 pnpm db:seed-categories         # categories only: reference data, allowed in every environment
+pnpm db:seed-moderation         # banned terms only: reference data, allowed in every environment
 pnpm db:generate                # new migration from schema changes
 ```
 

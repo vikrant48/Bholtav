@@ -41,7 +41,8 @@ const OFFER_MESSAGE_LENGTH = 500;
 
 /**
  * The configurable marketplace numbers (brief §8.3 and §8.4): one row (`id = 1`), inserted by the
- * migration with the defaults. Services read it (cached ≤ 60 s); the admin panel edits it (Step 20).
+ * migration with the defaults. Services read it (cached ≤ 60 s); the admin panel edits it (Step 20),
+ * including the listing and alert timings that were environment variables before Step 20.
  */
 export const marketplaceSettings = pgTable(
   'marketplace_settings',
@@ -70,6 +71,20 @@ export const marketplaceSettings = pgTable(
     meetupConfirmHours: smallint('meetup_confirm_hours').notNull().default(72),
     /** Meet in person: days after the order before it is cancelled when nobody marked it (Step 17). */
     meetupDays: smallint('meetup_days').notNull().default(7),
+    /** Days after an order is completed during which both sides may rate each other (Step 18). */
+    reviewWindowDays: smallint('review_window_days').notNull().default(14),
+    /** Days a listing stays active after it is approved or renewed (Step 20; was LISTING_ACTIVE_DAYS). */
+    listingActiveDays: smallint('listing_active_days').notNull().default(30),
+    /** A live listing can be renewed when it has at most this many days left (Step 20). */
+    listingRenewWindowDays: smallint('listing_renew_window_days').notNull().default(3),
+    /** Saved-search alerts: at most one per saved search in this many minutes (Step 20). */
+    savedSearchAlertWindowMinutes: smallint('saved_search_alert_window_minutes')
+      .notNull()
+      .default(60),
+    /** Price-drop alerts: at most one per saved listing in this many hours (Step 20). */
+    priceDropAlertMinIntervalHours: smallint('price_drop_alert_min_interval_hours')
+      .notNull()
+      .default(24),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
   (t) => [
@@ -116,6 +131,26 @@ export const marketplaceSettings = pgTable(
       sql`${t.meetupConfirmHours} BETWEEN 1 AND 720`,
     ),
     check('marketplace_settings_meetup_days_check', sql`${t.meetupDays} BETWEEN 1 AND 60`),
+    check(
+      'marketplace_settings_review_window_days_check',
+      sql`${t.reviewWindowDays} BETWEEN 1 AND 60`,
+    ),
+    check(
+      'marketplace_settings_listing_active_days_check',
+      sql`${t.listingActiveDays} BETWEEN 1 AND 365`,
+    ),
+    check(
+      'marketplace_settings_listing_renew_window_days_check',
+      sql`${t.listingRenewWindowDays} BETWEEN 1 AND 30 AND ${t.listingRenewWindowDays} <= ${t.listingActiveDays}`,
+    ),
+    check(
+      'marketplace_settings_saved_search_alert_window_minutes_check',
+      sql`${t.savedSearchAlertWindowMinutes} BETWEEN 1 AND 1440`,
+    ),
+    check(
+      'marketplace_settings_price_drop_alert_min_interval_hours_check',
+      sql`${t.priceDropAlertMinIntervalHours} BETWEEN 0 AND 720`,
+    ),
   ],
 );
 
@@ -165,8 +200,8 @@ export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 export const RESERVATION_SOURCES = Object.freeze(['offer', 'buy_now'] as const);
 export type ReservationSource = (typeof RESERVATION_SOURCES)[number];
 
-/** Who cancelled a reservation. */
-export const RESERVATION_CANCELLERS = Object.freeze(['buyer', 'seller'] as const);
+/** Who cancelled a reservation (`moderation`: the listing was removed by a moderator, Step 19). */
+export const RESERVATION_CANCELLERS = Object.freeze(['buyer', 'seller', 'moderation'] as const);
 export type ReservationCanceller = (typeof RESERVATION_CANCELLERS)[number];
 
 /**
@@ -230,6 +265,8 @@ export const negotiations = pgTable(
     index('negotiations_buyer_created_at_idx').on(t.buyerId, t.createdAt.desc()),
     // A seller's negotiations, recently changed first.
     index('negotiations_seller_updated_at_idx').on(t.sellerId, t.updatedAt.desc()),
+    // Admin dashboard (Step 20): negotiations started per day.
+    index('negotiations_created_at_idx').on(t.createdAt),
     // Expiry sweep (worker).
     index('negotiations_open_expires_at_idx')
       .on(t.expiresAt)
@@ -385,7 +422,7 @@ export const reservations = pgTable(
     check(
       'reservations_cancelled_by_check',
       sql`(${t.status} = 'cancelled') = (${t.cancelledBy} IS NOT NULL)
-        AND (${t.cancelledBy} IS NULL OR ${t.cancelledBy} IN ('buyer', 'seller'))`,
+        AND (${t.cancelledBy} IS NULL OR ${t.cancelledBy} IN ('buyer', 'seller', 'moderation'))`,
     ),
     check('reservations_ended_at_check', sql`(${t.status} = 'active') = (${t.endedAt} IS NULL)`),
     check('reservations_price_check', PRICE_CHECK(t.pricePaise)),

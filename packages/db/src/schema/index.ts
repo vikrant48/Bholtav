@@ -17,3 +17,6 @@ export * from './notification-settings.js';
 export * from './chat.js';
 export * from './offers.js';
 export * from './orders.js';
+export * from './reviews.js';
+export * from './moderation.js';
+export * from './staff.js';

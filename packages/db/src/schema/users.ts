@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, pgTable, text } from 'drizzle-orm/pg-core';
+import { check, index, pgTable, text } from 'drizzle-orm/pg-core';
 import { auditTimestamps, citext, timestamptz, uuidV7PrimaryKey } from './columns.js';
 import { accountStatusEnum, userRoleEnum } from './enums.js';
 
@@ -25,6 +25,19 @@ export const users = pgTable(
     appleSubject: text('apple_subject').unique('users_apple_subject_key'),
     role: userRoleEnum('role').notNull().default('user'),
     status: accountStatusEnum('status').notNull().default('active'),
+    /** When a moderator suspended the account (Step 19); cleared when unsuspended. */
+    suspendedAt: timestamptz('suspended_at'),
+    /** The moderator's internal reason (never shown to other users). */
+    suspensionReason: text('suspension_reason'),
+    /**
+     * End of a temporary suspension (Step 20; at most 365 days): the worker lifts the suspension
+     * once it has passed. Null: suspended until a moderator lifts it.
+     */
+    suspendedUntil: timestamptz('suspended_until'),
+    /** When an admin banned the account for good (Step 20); cleared when unbanned. */
+    bannedAt: timestamptz('banned_at'),
+    /** The admin's internal reason for the ban (never shown to other users). */
+    banReason: text('ban_reason'),
     ...auditTimestamps(),
     deletedAt: timestamptz('deleted_at'),
   },
@@ -46,11 +59,43 @@ export const users = pgTable(
       sql`(${t.status} = 'deleted') = (${t.deletedAt} IS NOT NULL)
         AND (${t.status} <> 'deleted' OR num_nonnulls(${t.phone}, ${t.email}, ${t.passwordHash}, ${t.googleSubject}, ${t.appleSubject}) = 0)`,
     ),
+    // Suspension details only while suspended (a deleted account may keep them, as a record).
+    check(
+      'users_suspension_check',
+      sql`(${t.suspendedAt} IS NULL) = (${t.suspensionReason} IS NULL)
+        AND (${t.suspendedAt} IS NULL OR ${t.status} IN ('suspended', 'deleted'))
+        AND (${t.suspensionReason} IS NULL OR char_length(${t.suspensionReason}) BETWEEN 1 AND 2000)`,
+    ),
+    // A suspension end only for a suspension, after its start. Compared as text: 'banned' was
+    // added to account_status in the same migration (0019) and cannot be used as a value there.
+    check(
+      'users_suspended_until_check',
+      sql`${t.suspendedUntil} IS NULL OR (${t.suspendedAt} IS NOT NULL AND ${t.suspendedUntil} > ${t.suspendedAt})`,
+    ),
+    // Ban details exactly while banned (a deleted account may keep them, as a record).
+    check(
+      'users_ban_check',
+      sql`(${t.bannedAt} IS NULL) = (${t.banReason} IS NULL)
+        AND (${t.bannedAt} IS NULL OR ${t.status}::text IN ('banned', 'deleted'))
+        AND (${t.status}::text <> 'banned' OR ${t.bannedAt} IS NOT NULL)
+        AND (${t.banReason} IS NULL OR char_length(${t.banReason}) BETWEEN 1 AND 2000)`,
+    ),
     check(
       'users_verified_check',
       sql`(${t.phoneVerifiedAt} IS NULL OR ${t.phone} IS NOT NULL)
         AND (${t.emailVerifiedAt} IS NULL OR ${t.email} IS NOT NULL)`,
     ),
+    // Admin panel (Step 20): newest users, staff list, user search by email prefix and by the last
+    // digits of a phone number, and the worker's job that lifts expired suspensions.
+    index('users_created_at_idx').on(t.createdAt, t.id),
+    index('users_staff_idx')
+      .on(t.role)
+      .where(sql`${t.role} <> 'user'`),
+    index('users_email_prefix_idx').using('btree', sql`lower(${t.email}::text) text_pattern_ops`),
+    index('users_phone_suffix_idx').using('btree', sql`reverse(${t.phone}) text_pattern_ops`),
+    index('users_suspended_until_idx')
+      .on(t.suspendedUntil)
+      .where(sql`${t.suspendedUntil} IS NOT NULL`),
   ],
 );
 

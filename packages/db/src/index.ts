@@ -30,7 +30,7 @@ export type {
   RetentionPartitionedTable,
 } from './partitions.js';
 export { SEED_ACCOUNTS, seedDevelopmentData } from './seed.js';
-export { seedCategories, type CategorySeedResult } from './seed-categories.js';
+export { mergeSeedAttributes, seedCategories, type CategorySeedResult } from './seed-categories.js';
 export { CATEGORY_TREE, type SeedCategory, type SeedSubCategory } from './category-data.js';
 // Query building for repositories in the apps, from this package's drizzle-orm instance (one
 // copy, one version: the apps do not depend on drizzle-orm themselves).
@@ -113,3 +113,27 @@ export {
   type VideoClipRequestedPayload,
   videoClipRequestedPayloadSchema,
 } from './media-storage.js';
+export {
+  enqueueReviewEvent,
+  enqueueTrustScoreChanged,
+  ReviewOutboxEvent,
+  TrustOutboxEvent,
+  type ReviewEventPayload,
+  type ReviewOutboxEventType,
+  type TrustOutboxEventType,
+  type TrustScoreChangedPayload,
+} from './review-events.js';
+export {
+  enqueueModerationEvent,
+  ModerationOutboxEvent,
+  type ModerationCaseOpenedPayload,
+  type ModerationCaseResolvedPayload,
+  type ModerationEventPayloads,
+  type ModerationOutboxEventType,
+  type ReportCreatedPayload,
+  type ReviewHiddenPayload,
+  type UserBanPayload,
+  type UserSuspensionPayload,
+} from './moderation-events.js';
+export { seedModeration, type ModerationSeedResult } from './seed-moderation.js';
+export { BANNED_TERMS, type SeedBannedTerm } from './banned-terms-data.js';

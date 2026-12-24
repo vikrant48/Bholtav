@@ -107,6 +107,12 @@ export const sellerPayoutAccounts = pgTable(
       'seller_payout_accounts_requirements_check',
       sql`${t.requirements} IS NULL OR jsonb_typeof(${t.requirements}) = 'array'`,
     ),
+    // Admin payouts view (Step 20): accounts by status, newest first.
+    index('seller_payout_accounts_status_created_at_idx').on(
+      t.status,
+      t.createdAt.desc(),
+      t.userId.desc(),
+    ),
   ],
 );
 
@@ -213,6 +219,8 @@ export const orders = pgTable(
       .on(t.handoverDeadlineAt)
       .where(sql`${t.status} = 'paid' AND ${t.handedOverAt} IS NULL`),
     index('orders_listing_created_at_idx').on(t.listingId, t.createdAt.desc()),
+    // Admin dashboard (Step 20): orders per day.
+    index('orders_created_at_idx').on(t.createdAt),
     check(
       'orders_source_check',
       sql`${t.source} IN ('buy_now', 'offer')
@@ -266,7 +274,7 @@ export const orders = pgTable(
       sql`(${t.status} = 'cancelled') = (${t.cancelledAt} IS NOT NULL)
         AND (${t.status} = 'cancelled') = (${t.cancelReason} IS NOT NULL)
         AND (${t.cancelReason} IS NULL OR ${t.cancelReason} IN
-          ('buyer', 'seller', 'payment_timeout', 'meetup_timeout', 'reservation_cancelled', 'listing_unavailable'))`,
+          ('buyer', 'seller', 'payment_timeout', 'meetup_timeout', 'reservation_cancelled', 'listing_unavailable', 'support'))`,
     ),
     check(
       'orders_refund_status_check',
@@ -313,6 +321,10 @@ export const paymentEvents = pgTable(
   (t) => [
     index('payment_events_order_created_at_idx').on(t.orderId, t.createdAt),
     index('payment_events_razorpay_payment_idx').on(t.razorpayPaymentId),
+    // Admin payouts view (Step 20): failed releases and refunds, newest first.
+    index('payment_events_failures_idx')
+      .on(t.createdAt.desc(), t.id.desc())
+      .where(sql`${t.kind} IN ('transfer_failed', 'refund_failed')`),
     check('payment_events_provider_check', sql`${t.provider} IN ('razorpay')`),
     check(
       'payment_events_kind_check',
@@ -337,7 +349,10 @@ export type NewPaymentEvent = typeof paymentEvents.$inferInsert;
 /**
  * A support ticket: a Secure Pay dispute (`order_dispute`, opened by the buyer; the order is
  * `disputed`) or a meet-in-person problem (`meetup_problem`, stops the auto-complete). At most one
- * open (`open` / `in_review`) ticket per order. Resolved by a moderator or admin (Step 20 UI).
+ * open (`open` / `in_review`) ticket per order. Resolved by a moderator or admin (admin panel,
+ * Step 20): a dispute with `resolved_refund` / `resolved_release`, a meetup problem with
+ * `resolved_complete` (order completed, listing sold) / `resolved_cancel` (order cancelled,
+ * listing active again).
  */
 export const supportTickets = pgTable(
   'support_tickets',
@@ -369,7 +384,7 @@ export const supportTickets = pgTable(
     ),
     check(
       'support_tickets_status_check',
-      sql`${t.status} IN ('open', 'in_review', 'resolved_refund', 'resolved_release', 'closed')`,
+      sql`${t.status} IN ('open', 'in_review', 'resolved_refund', 'resolved_release', 'resolved_complete', 'resolved_cancel', 'closed')`,
     ),
     check(
       'support_tickets_description_check',

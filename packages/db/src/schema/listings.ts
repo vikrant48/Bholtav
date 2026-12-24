@@ -65,7 +65,11 @@ export const listings = pgTable(
     locality: text('locality'),
     /** Views by other people (deduplicated per viewer; flushed from Redis by the worker). */
     viewCount: bigint('view_count', { mode: 'number' }).notNull().default(0),
-    /** Why automatic moderation rejected it (a `listing.rejected.*` code) while `rejected`. */
+    /**
+     * The reason the seller sees: required while `rejected` (a `listing.rejected.*` code of the
+     * basic checks, or a `moderation.*` code); optional while `removed` (a `moderation.*` code) or
+     * while moderation holds it in `pending_review` (e.g. `moderation.reported`); null otherwise.
+     */
     rejectionReason: text('rejection_reason'),
     /** Last time the seller sent it to review. */
     submittedAt: timestamptz('submitted_at'),
@@ -90,6 +94,10 @@ export const listings = pgTable(
     index('listings_pending_submitted_at_idx')
       .on(t.submittedAt)
       .where(sql`${t.status} = 'pending_review'`),
+    // Admin dashboard (Step 20): listings published per day.
+    index('listings_published_at_idx')
+      .on(t.publishedAt)
+      .where(sql`${t.publishedAt} IS NOT NULL`),
     check(
       'listings_complete_check',
       sql`${t.status} IN ('draft', 'rejected', 'archived', 'removed') OR (
@@ -120,8 +128,10 @@ export const listings = pgTable(
     check('listings_view_count_check', sql`${t.viewCount} >= 0`),
     check(
       'listings_rejection_reason_check',
-      sql`(${t.status} = 'rejected') = (${t.rejectionReason} IS NOT NULL)
-        AND (${t.rejectionReason} IS NULL OR ${t.rejectionReason} ~ '^listing\\.rejected\\.[a-z_]{1,60}$')`,
+      sql`(${t.status} <> 'rejected' OR ${t.rejectionReason} IS NOT NULL)
+        AND (${t.status} IN ('rejected', 'removed', 'pending_review') OR ${t.rejectionReason} IS NULL)
+        AND (${t.rejectionReason} IS NULL
+          OR ${t.rejectionReason} ~ '^(listing\\.rejected|moderation)\\.[a-z_]{1,60}$')`,
     ),
     check(
       'listings_status_dates_check',

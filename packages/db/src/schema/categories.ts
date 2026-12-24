@@ -21,6 +21,12 @@ import { auditTimestamps, uuidV7PrimaryKey } from './columns.js';
  * `attributeSchema` lists the extra listing fields of this category (validated with
  * `attributeSchemaSchema` from @bholtav/validation before it is written); a sub-category inherits
  * its parent's fields. Names and labels are `{ en, hi, … }` texts.
+ *
+ * Source of truth (Step 20, user decision): the database. Admins edit categories in the admin panel;
+ * `pnpm db:seed-categories` only adds what is missing. Locked once created (search, saved searches
+ * and listings use them): the slug and the parent (trigger `categories_lock_identity`), and, checked
+ * by the API with `checkCategoryChange`, field keys, field types and option values (a removed option
+ * is marked `deprecated` instead).
  */
 export const categories = pgTable(
   'categories',

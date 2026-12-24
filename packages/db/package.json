@@ -29,7 +29,8 @@
     "rollback": "node dist/cli.js rollback",
     "status": "node dist/cli.js status",
     "seed": "node dist/cli.js seed",
-    "seed-categories": "node dist/cli.js seed-categories"
+    "seed-categories": "node dist/cli.js seed-categories",
+    "seed-moderation": "node dist/cli.js seed-moderation"
   },
   "dependencies": {
     "@bholtav/shared-types": "workspace:*",

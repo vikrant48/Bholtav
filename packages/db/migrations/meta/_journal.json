@@ -120,6 +120,27 @@
       "when": 1798048169334,
       "tag": "0016_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798054041575,
+      "tag": "0017_reviews_trust",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798090941528,
+      "tag": "0018_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798094370316,
+      "tag": "0019_admin",
+      "breakpoints": true
     }
   ]
 }

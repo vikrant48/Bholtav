@@ -20,6 +20,11 @@ export const ListingOutboxEvent = {
   Published: 'listing.published',
   /** Moderation rejected it. Extra: `reason`. */
   Rejected: 'listing.rejected',
+  /**
+   * A moderator removed it (Step 19; `previousStatus` pending_review, active or reserved).
+   * Extra: `reason` (the category-level `moderation.*` code the seller sees).
+   */
+  Removed: 'listing.removed',
   /** The seller marked it sold. */
   Sold: 'listing.sold',
   /** Its active time ran out. */

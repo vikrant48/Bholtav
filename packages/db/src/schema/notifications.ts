@@ -19,6 +19,12 @@ export const NOTIFICATION_TYPE_VALUES = [
   'offer.listing_available',
   'offer.reservation_ended',
   'order.updated',
+  'review.requested',
+  'review.received',
+  'listing.rejected',
+  'listing.removed',
+  'payout.activated',
+  'payout.needs_clarification',
 ] as const;
 export type NotificationTypeValue = (typeof NOTIFICATION_TYPE_VALUES)[number];
 
@@ -29,8 +35,9 @@ export type NotificationTypesInSync = MustBeTrue<Same<NotificationTypeValue, Not
 
 /**
  * In-app alerts (Step 13): one row per alert, shown in the user's Alerts list (the notification
- * center). Step 16 added the offer and order types and sends a push notification for each row
- * (apps/worker/src/notifications), subject to `notification_settings`. `data` holds the values the
+ * center). Step 16 added the offer and order types (Step 18 the review types, Step 19 the listing
+ * moderation types, Step 20 the payout account types) and sends a push
+ * notification for each row (apps/worker/src/notifications), subject to `notification_settings`. `data` holds the values the
  * clients render with their own translated texts (`notificationSchema` in @bholtav/validation): never sentences.
  *
  * Partitioned by month on `created_at` like audit_logs (brief §4): the migration creates the table

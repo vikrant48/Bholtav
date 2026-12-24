@@ -44,11 +44,13 @@ describe('seedCategories', () => {
     expect(await seedCategories(db.primary)).toEqual({
       topLevel: CATEGORY_TREE.length,
       subCategories: expectedChildren,
+      inserted: CATEGORY_TREE.length + expectedChildren,
+      extended: 0,
     });
     const before = await db.primary.select().from(categories);
     expect(before).toHaveLength(CATEGORY_TREE.length + expectedChildren);
 
-    await seedCategories(db.primary);
+    expect(await seedCategories(db.primary)).toMatchObject({ inserted: 0, extended: 0 });
     const after = await db.primary.select().from(categories);
     expect(after.map((row) => row.id).sort()).toEqual(before.map((row) => row.id).sort());
 
@@ -61,6 +63,88 @@ describe('seedCategories', () => {
       .filter((row) => row.parentId === null)
       .sort((a, b) => a.sortOrder - b.sortOrder);
     expect(topLevel.map((row) => row.slug)).toEqual(CATEGORY_TREE.map((c) => c.slug));
+  });
+
+  it('is insert-only: keeps admin edits and adds only missing fields and options', async () => {
+    const label = name('Colour');
+    const tree: SeedCategory[] = [
+      {
+        slug: 'seed-insert-only',
+        name: name('Seeded'),
+        icon: 'box',
+        attributes: [
+          {
+            key: 'colour',
+            type: 'select',
+            label,
+            options: [
+              { value: 'red', label: name('Red') },
+              { value: 'blue', label: name('Blue') },
+            ],
+          },
+        ],
+        children: [],
+      },
+    ];
+    await seedCategories(db.primary, tree);
+    await db.primary
+      .update(categories)
+      .set({
+        name: name('Edited by an admin'),
+        isActive: false,
+        attributeSchema: [
+          {
+            key: 'colour',
+            type: 'select',
+            label: name('Shade'),
+            required: true,
+            filterable: false,
+            options: [
+              { value: 'red', label: name('Red') },
+              { value: 'blue', label: name('Blue'), deprecated: true },
+            ],
+          },
+        ],
+      })
+      .where(eq(categories.slug, 'seed-insert-only'));
+
+    const grown: SeedCategory[] = [
+      {
+        slug: 'seed-insert-only',
+        name: name('Seeded'),
+        icon: 'box',
+        children: [],
+        attributes: [
+          {
+            key: 'colour',
+            type: 'select',
+            label,
+            options: [
+              { value: 'red', label: name('Red') },
+              { value: 'blue', label: name('Blue') },
+              { value: 'green', label: name('Green') },
+            ],
+          },
+          { key: 'boxed', type: 'boolean', label: name('Boxed') },
+        ],
+      },
+    ];
+    expect(await seedCategories(db.primary, grown)).toMatchObject({ inserted: 0, extended: 1 });
+    const [row] = await db.primary
+      .select()
+      .from(categories)
+      .where(eq(categories.slug, 'seed-insert-only'));
+    expect(row?.name).toEqual(name('Edited by an admin'));
+    expect(row?.isActive).toBe(false);
+    const colour = row?.attributeSchema[0];
+    expect(colour?.label).toEqual(name('Shade'));
+    expect(colour?.type === 'select' && colour.options.map((option) => option.value)).toEqual([
+      'red',
+      'blue',
+      'green',
+    ]);
+    expect(colour?.type === 'select' && colour.options[1]?.deprecated).toBe(true);
+    expect(row?.attributeSchema.map((field) => field.key)).toEqual(['colour', 'boxed']);
   });
 
   it('validates every schema before writing anything', async () => {
@@ -139,6 +223,25 @@ describe('categories table', () => {
         JSON.stringify(values),
       ).toBe(CHECK_VIOLATION);
     }
+  });
+
+  it('never changes a slug or a parent once the category exists', async () => {
+    const top = await insert('locked-top');
+    const child = await insert('locked-child', top.id);
+    const other = await insert('locked-other');
+    expect(
+      await sqlState(
+        db.primary.update(categories).set({ slug: 'renamed' }).where(eq(categories.id, top.id)),
+      ),
+    ).toBe(CHECK_VIOLATION);
+    expect(
+      await sqlState(
+        db.primary
+          .update(categories)
+          .set({ parentId: other.id })
+          .where(eq(categories.id, child.id)),
+      ),
+    ).toBe(CHECK_VIOLATION);
   });
 
   it('keeps updated_at current', async () => {

@@ -1,4 +1,4 @@
-// Database tools: `node dist/cli.js <migrate | rollback [--steps N | --all] | status | seed | seed-categories>`.
+// Database tools: `node dist/cli.js <migrate | rollback [--steps N | --all] | status | seed | seed-categories | seed-moderation>`.
 // Reads DATABASE_URL (and NODE_ENV) from the environment, or from `.env` in the working directory.
 import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -7,10 +7,11 @@ import { createDatabase } from './client.js';
 import { databaseEnvShape } from './env.js';
 import { Migrator } from './migrator.js';
 import { seedDevelopmentData } from './seed.js';
-import { seedCategories } from './seed-categories.js';
+import { type CategorySeedResult, seedCategories } from './seed-categories.js';
+import { seedModeration } from './seed-moderation.js';
 
 const USAGE =
-  'Usage: db <migrate | rollback [--steps N | --all] [--yes] | status | seed | seed-categories>';
+  'Usage: db <migrate | rollback [--steps N | --all] [--yes] | status | seed | seed-categories | seed-moderation>';
 
 /** CLI output goes to stdout; diagnostics go to stderr through `fail`. */
 function print(message: string): void {
@@ -22,8 +23,8 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function categorySummary(result: { topLevel: number; subCategories: number }): string {
-  return `Seeded ${String(result.topLevel)} categories with ${String(result.subCategories)} sub-categories.`;
+function categorySummary(result: CategorySeedResult): string {
+  return `Category tree: ${String(result.topLevel)} categories with ${String(result.subCategories)} sub-categories (${String(result.inserted)} inserted, ${String(result.extended)} given new fields or options; existing categories are never overwritten).`;
 }
 
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -88,6 +89,10 @@ try {
         if (NODE_ENV === 'production') fail('Refusing to seed development data in production.');
         const tree = await seedCategories(database.primary);
         print(categorySummary(tree));
+        const moderation = await seedModeration(database.primary);
+        print(
+          `Banned terms: ${String(moderation.inserted)} of ${String(moderation.terms)} inserted.`,
+        );
         const count = await seedDevelopmentData(database.primary, NODE_ENV);
         print(`Seeded ${String(count)} development accounts.`);
       } finally {
@@ -100,6 +105,19 @@ try {
       const database = createDatabase({ url: DATABASE_URL, applicationName: 'bholtav-seed' });
       try {
         print(categorySummary(await seedCategories(database.primary)));
+      } finally {
+        await database.close();
+      }
+      break;
+    }
+    case 'seed-moderation': {
+      // Reference data (banned terms): allowed in every environment.
+      const database = createDatabase({ url: DATABASE_URL, applicationName: 'bholtav-seed' });
+      try {
+        const result = await seedModeration(database.primary);
+        print(
+          `Banned terms: ${String(result.inserted)} of ${String(result.terms)} inserted (existing terms are never overwritten).`,
+        );
       } finally {
         await database.close();
       }

@@ -1,5 +1,7 @@
+import type { ImageModerationStatus } from '@bholtav/validation';
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   check,
   doublePrecision,
   index,
@@ -7,6 +9,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -25,6 +28,19 @@ export interface StoredImageVariants {
   readonly thumb: StoredImageVariant;
   readonly medium: StoredImageVariant;
   readonly large: StoredImageVariant;
+}
+
+/** One label of an image check (Rekognition moderation label), for moderators. */
+export interface StoredModerationLabel {
+  readonly name: string;
+  readonly confidence: number;
+}
+
+/** A 16-bit part of the perceptual hash (multi-index hashing), as a generated column. */
+function phashPart(name: string, shift: number) {
+  return integer(name).generatedAlwaysAs(
+    sql.raw(`(("phash" >> ${String(shift)}) & 65535)::integer`),
+  );
 }
 
 /**
@@ -69,6 +85,25 @@ export const media = pgTable(
     clipEndSeconds: doublePrecision('clip_end_seconds'),
     /** Trimmed videos only: the Mux clip asset made from `muxAssetId` (the served video). */
     muxClipAssetId: text('mux_clip_asset_id').unique('media_mux_clip_asset_id_key'),
+    /**
+     * Listing photos (Step 19): 64-bit DCT perceptual hash (stored signed, `phashToSigned`), used to
+     * find the same photo on another account's listing. Its four 16-bit parts are generated columns
+     * with partial indexes: two hashes within Hamming distance 3 always share a part (pigeonhole);
+     * at distance 4 (`duplicate_image_max_distance`) a pair whose 4 differing bits fall one per part
+     * is missed — accepted, it is rare for near-identical photos.
+     */
+    phash: bigint('phash', { mode: 'bigint' }),
+    phashPart0: phashPart('phash_part0', 48),
+    phashPart1: phashPart('phash_part1', 32),
+    phashPart2: phashPart('phash_part2', 16),
+    phashPart3: phashPart('phash_part3', 0),
+    /** Listing photos: state of the NSFW image check (null: not a checked purpose). */
+    moderationStatus: text('moderation_status').$type<ImageModerationStatus>(),
+    /** Highest explicit-nudity / sexual label confidence, 0–100 (moderators only). */
+    nsfwConfidence: smallint('nsfw_confidence'),
+    /** Top labels of the image check with their confidence (no image data; moderators only). */
+    moderationLabels: jsonb('moderation_labels').$type<StoredModerationLabel[]>(),
+    moderationCheckedAt: timestamptz('moderation_checked_at'),
     /** A `media.*` code when status is `failed`. */
     failureReason: text('failure_reason'),
     /** After this, an upload that never arrived is marked failed and cleaned up. */
@@ -79,6 +114,28 @@ export const media = pgTable(
   },
   (t) => [
     index('media_owner_id_idx').on(t.ownerId, t.status),
+    // Duplicate photo candidates (Step 19): any equal 16-bit part of the perceptual hash.
+    index('media_phash_part0_idx')
+      .on(t.phashPart0)
+      .where(sql`${t.phash} IS NOT NULL`),
+    index('media_phash_part1_idx')
+      .on(t.phashPart1)
+      .where(sql`${t.phash} IS NOT NULL`),
+    index('media_phash_part2_idx')
+      .on(t.phashPart2)
+      .where(sql`${t.phash} IS NOT NULL`),
+    index('media_phash_part3_idx')
+      .on(t.phashPart3)
+      .where(sql`${t.phash} IS NOT NULL`),
+    check(
+      'media_moderation_status_check',
+      sql`${t.moderationStatus} IN ('pending', 'checked', 'skipped', 'failed')`,
+    ),
+    check('media_nsfw_confidence_check', sql`${t.nsfwConfidence} BETWEEN 0 AND 100`),
+    check(
+      'media_moderation_labels_check',
+      sql`${t.moderationLabels} IS NULL OR jsonb_typeof(${t.moderationLabels}) = 'array'`,
+    ),
     index('media_pending_upload_idx')
       .on(t.uploadExpiresAt)
       .where(sql`${t.status} = 'pending_upload'`),
