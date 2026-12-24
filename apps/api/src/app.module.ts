@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, Reflector } from '@nestjs/core';
 import { AuthModule } from './auth/auth.module.js';
+import { AdminSessionGuard } from './auth/guards/admin-session.guard.js';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
 import { ENV, type Env } from './config/env.js';
@@ -24,7 +25,11 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { OffersModule } from './offers/offers.module.js';
 import { OrdersModule } from './orders/orders.module.js';
+import { ReviewsModule } from './reviews/reviews.module.js';
+import { UsersModule } from './users/users.module.js';
 import { IdempotencyModule } from './idempotency/idempotency.module.js';
+import { ModerationModule } from './moderation/moderation.module.js';
+import { AdminModule } from './admin/admin.module.js';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { RateLimitedExceptionFilter } from './rate-limit/rate-limited-exception.filter.js';
@@ -55,13 +60,19 @@ export class AppModule {
         ChatModule,
         OffersModule,
         OrdersModule,
+        ReviewsModule,
+        UsersModule,
+        ModerationModule,
+        AdminModule,
       ],
       providers: [
         { provide: ENV, useValue: env },
         // Guards run in this order: per-IP rate limit (before any expensive work), then the
-        // access token (every route unless @Public()), then @Roles(...).
+        // access token (every route unless @Public()), then the admin panel session rule
+        // (/v1/admin/* needs a 2FA admin session, Step 20), then @Roles(...).
         { provide: APP_GUARD, useClass: RateLimitGuard },
         { provide: APP_GUARD, useExisting: JwtAuthGuard },
+        { provide: APP_GUARD, useExisting: AdminSessionGuard },
         { provide: APP_GUARD, useExisting: RolesGuard },
         { provide: APP_FILTER, useClass: RateLimitedExceptionFilter },
         // Validates every @Body/@Query/@Param that declares a Zod schema ({ schema }), using the

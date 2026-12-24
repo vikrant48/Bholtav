@@ -22,6 +22,7 @@ function storedRow(overrides: Partial<NotificationSettingsRow> = {}): Notificati
     pushSavedSearches: true,
     pushPriceDrops: true,
     pushOrders: true,
+    pushListings: true,
     quietHoursEnabled: false,
     quietStartMinute: 1320,
     quietEndMinute: 480,
@@ -72,6 +73,7 @@ describe('NotificationSettingsService', () => {
       savedSearches: true,
       priceDrops: true,
       orders: true,
+      listings: true,
     });
     expect(result.quietHours.enabled).toBe(false);
     expect(limiter.consume).toHaveBeenCalledOnce();

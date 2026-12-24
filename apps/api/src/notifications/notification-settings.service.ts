@@ -29,6 +29,7 @@ export function toNotificationSettings(
       savedSearches: row.pushSavedSearches,
       priceDrops: row.pushPriceDrops,
       orders: row.pushOrders,
+      listings: row.pushListings,
     },
     quietHours: {
       enabled: row.quietHoursEnabled,
@@ -52,6 +53,7 @@ export function mergeNotificationSettings(
     pushSavedSearches: push.savedSearches,
     pushPriceDrops: push.priceDrops,
     pushOrders: push.orders,
+    pushListings: push.listings,
     quietHoursEnabled: quietHours.enabled,
     quietStartMinute: quietHours.startMinute,
     quietEndMinute: quietHours.endMinute,

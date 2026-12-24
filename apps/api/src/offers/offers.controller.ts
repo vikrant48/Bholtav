@@ -29,6 +29,8 @@ import {
   acceptNegotiationSchema,
   apiErrorResponseSchema,
   cancelReservationSchema,
+  type ClientSettings,
+  clientSettingsSchema,
   counterNegotiationSchema,
   type ListingOfferState,
   listingOfferStateSchema,
@@ -45,7 +47,12 @@ import { z } from 'zod';
 import type { AuthContext } from '../auth/auth.types.js';
 import { CurrentAuth, Public } from '../auth/decorators.js';
 import { IdempotencyKey } from '../idempotency/idempotency.js';
-import { MARKETPLACE_SETTINGS_CACHE_CONTROL, NO_STORE } from './offers.constants.js';
+import {
+  CLIENT_SETTINGS_CACHE_CONTROL,
+  MARKETPLACE_SETTINGS_CACHE_CONTROL,
+  NO_STORE,
+} from './offers.constants.js';
+import { MarketplaceSettingsService } from './marketplace-settings.service.js';
 import { OffersService } from './offers.service.js';
 
 const errorDoc = { standardSchema: apiErrorResponseSchema };
@@ -80,7 +87,24 @@ const keyReusedDoc = {
 @Public()
 @Controller('settings')
 export class MarketplaceSettingsController {
-  constructor(private readonly offers: OffersService) {}
+  constructor(
+    private readonly offers: OffersService,
+    private readonly settings: MarketplaceSettingsService,
+  ) {}
+
+  @Get('client')
+  @Header('Cache-Control', CLIENT_SETTINGS_CACHE_CONTROL)
+  @SerializeOptions({ schema: clientSettingsSchema })
+  @ApiOperation({
+    summary: 'The marketplace settings the apps show or compute with',
+    description:
+      'Offer rules, the Secure Pay fee and timers (escrow auto-release, hand-over, meetup), the ' +
+      'review window and the listing timings. Admin-editable (Step 20): never hardcode them.',
+  })
+  @ApiOkResponse({ description: 'The settings.', standardSchema: clientSettingsSchema })
+  client(): Promise<ClientSettings> {
+    return this.settings.clientSettings();
+  }
 
   @Get('marketplace')
   @Header('Cache-Control', MARKETPLACE_SETTINGS_CACHE_CONTROL)

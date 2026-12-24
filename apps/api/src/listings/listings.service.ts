@@ -25,7 +25,6 @@ import {
   OrderErrorCode,
   type PublicListing,
   type PublicListingQuery,
-  RENEW_WINDOW_DAYS,
   ValidationMessage,
   type WriteListingRequest,
 } from '@bholtav/validation';
@@ -35,6 +34,8 @@ import { CategoriesService } from '../categories/categories.service.js';
 import { createValidationException, type SchemaIssue } from '../common/validation-exception.js';
 import { ENV, type Env } from '../config/env.js';
 import { MediaRepository } from '../media/media.repository.js';
+import { NewAccountLimitsService } from '../moderation/new-account-limits.service.js';
+import { MarketplaceSettingsService } from '../offers/marketplace-settings.service.js';
 import { endListingReservation } from '../offers/reservation-ending.js';
 import { findOpenOrderOfListing } from '../orders/order-records.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.service.js';
@@ -59,6 +60,16 @@ const EDITABLE = new Set<Listing['status']>([
 ]);
 /** Statuses in which the listing may be incomplete (not seen by buyers, not waiting for review). */
 const INCOMPLETE_ALLOWED = new Set<Listing['status']>(['draft', 'rejected']);
+
+/** Fields whose change sends a live listing through the automatic checks again (Step 19). */
+const REMODERATED_FIELDS: ReadonlySet<string> = new Set([
+  'title',
+  'description',
+  'details',
+  'categoryId',
+  'photoIds',
+  'pricePaise',
+]);
 
 const cursorCodec = createCursorCodec(z.object({ id: z.uuid() }));
 
@@ -85,6 +96,8 @@ export class ListingsService {
     private readonly cache: ListingsCache,
     private readonly limiter: RateLimiter,
     @Inject(ENV) private readonly env: Env,
+    private readonly newAccountLimits: NewAccountLimitsService,
+    private readonly settings: MarketplaceSettingsService,
   ) {}
 
   // ---- Seller ----------------------------------------------------------------------------------
@@ -133,12 +146,18 @@ export class ListingsService {
       const merged = { ...current, ...content };
       this.checkPrices(merged);
       const mediaRows = await this.attachMedia(tx, current, currentMedia, input, lenient);
-      if (!lenient) await this.assertPublishable(merged, mediaRows, now);
+      if (!lenient) await this.assertPublishable(merged, mediaRows, now, current);
       const listing = await this.listings.update(tx, id, content);
+      const fields = Object.keys(input).sort();
       await this.event(tx, ListingOutboxEvent.Updated, listing, current.status, {
-        fields: Object.keys(input).sort(),
+        fields,
         previousPricePaise: current.pricePaise,
         pricePaise: listing.pricePaise,
+        // Step 19: the worker checks a live listing again when its content changed (title,
+        // description, details, photos, price): clear violations reject it, uncertain cases hide
+        // it for a moderator.
+        remoderate:
+          current.status === 'active' && fields.some((field) => REMODERATED_FIELDS.has(field)),
       });
       return { listing, mediaRows };
     });
@@ -157,8 +176,10 @@ export class ListingsService {
       if (!(await this.listings.sellerHasProfile(tx, sellerId))) {
         throw new ConflictException('profile.not_found');
       }
+      // Step 19: new accounts publish a few listings per day and keep a few live.
+      await this.newAccountLimits.assert(tx, sellerId, 'listing', { excludeListingId: id });
       const mediaRows = await this.listings.mediaOf(id, tx);
-      await this.assertPublishable(current, mediaRows, now);
+      await this.assertPublishable(current, mediaRows, now, current);
       const listing = await this.listings.update(tx, id, {
         status: 'pending_review',
         submittedAt: now,
@@ -203,7 +224,8 @@ export class ListingsService {
    * brings it back into search.
    */
   async relist(sellerId: string, id: string, now = new Date()): Promise<MyListing> {
-    const expiresAt = new Date(now.getTime() + this.env.LISTING_ACTIVE_DAYS * DAY_MS);
+    const { listingActiveDays } = await this.settings.listingTimings();
+    const expiresAt = new Date(now.getTime() + listingActiveDays * DAY_MS);
     return this.transition(
       sellerId,
       id,
@@ -221,10 +243,12 @@ export class ListingsService {
 
   /**
    * Starts a new active period: for an expired listing, or an active one that expires within
-   * RENEW_WINDOW_DAYS (so renewing cannot be used to bump a listing every day).
+   * the renew window (so renewing cannot be used to bump a listing every day). Both periods are
+   * marketplace settings (admin-editable, Step 20).
    */
   async renew(sellerId: string, id: string, now = new Date()): Promise<MyListing> {
-    const expiresAt = new Date(now.getTime() + this.env.LISTING_ACTIVE_DAYS * DAY_MS);
+    const { listingActiveDays, listingRenewWindowDays } = await this.settings.listingTimings();
+    const expiresAt = new Date(now.getTime() + listingActiveDays * DAY_MS);
     return this.transition(
       sellerId,
       id,
@@ -234,7 +258,7 @@ export class ListingsService {
         if (
           current.status === 'active' &&
           current.expiresAt !== null &&
-          current.expiresAt.getTime() - now.getTime() > RENEW_WINDOW_DAYS * DAY_MS
+          current.expiresAt.getTime() - now.getTime() > listingRenewWindowDays * DAY_MS
         ) {
           throw new ConflictException(ListingErrorCode.NotRenewable);
         }
@@ -462,6 +486,10 @@ export class ListingsService {
       } else {
         const validated = await this.categories.validateListingDetails(categoryId, details, now, {
           partial: lenient,
+          // Step 20: values of options deprecated since the listing saved them stay valid.
+          ...(current !== null && current.categoryId === categoryId
+            ? { previous: current.details }
+            : {}),
         });
         content.details = { ...validated.details } as ListingContent['details'];
       }
@@ -551,6 +579,7 @@ export class ListingsService {
     listing: Listing,
     mediaRows: readonly MediaRow[],
     now: Date,
+    stored: Listing,
   ): Promise<void> {
     const photos = mediaRows.filter((row) => row.purpose === 'listing_photo');
     const video = mediaRows.find((row) => row.purpose === 'listing_video');
@@ -575,7 +604,10 @@ export class ListingsService {
     });
     if (issues.length > 0) throw createValidationException(issues);
     if (listing.categoryId !== null) {
-      await this.categories.validateListingDetails(listing.categoryId, listing.details, now);
+      await this.categories.validateListingDetails(listing.categoryId, listing.details, now, {
+        // Step 20: values of options deprecated since the listing saved them stay valid.
+        ...(stored.categoryId === listing.categoryId ? { previous: stored.details } : {}),
+      });
     }
   }
 

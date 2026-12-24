@@ -67,6 +67,8 @@ export function toConversation(
   other: MemberRecord | undefined,
   cover: MediaRow | undefined,
   publicBaseUrl: string,
+  /** Either member blocked the other (Step 19): never says who. */
+  blocked = false,
 ): Conversation {
   const { row } = record;
   const role = roleOf(row, userId);
@@ -98,6 +100,7 @@ export function toConversation(
     unreadCount: role === 'buyer' ? row.buyerUnreadCount : row.sellerUnreadCount,
     otherLastReadAt: role === 'buyer' ? record.sellerLastReadAtExact : record.buyerLastReadAtExact,
     dealAccepted: row.dealAcceptedAt !== null,
+    blocked,
     createdAt: row.createdAt.toISOString(),
   };
 }

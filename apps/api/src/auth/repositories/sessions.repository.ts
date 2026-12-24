@@ -1,3 +1,4 @@
+import type { AccountStatus, DevicePlatform } from '@bholtav/shared-types';
 import { Injectable } from '@nestjs/common';
 import {
   and,
@@ -31,8 +32,11 @@ export interface RefreshTokenRecord {
   readonly usedAt: Date | null;
   readonly revokedAt: Date | null;
   readonly deviceRevokedAt: Date | null;
-  readonly devicePlatform: 'android' | 'ios' | 'web';
-  readonly userStatus: 'active' | 'suspended' | 'deleted';
+  /** `admin`: an admin panel session (Step 20); the app refresh endpoint must refuse it. */
+  readonly devicePlatform: DevicePlatform;
+  readonly userStatus: AccountStatus;
+  /** End of a suspension (Step 20); null: none, or until lifted. */
+  readonly userSuspendedUntil: Date | null;
   readonly userRole: 'user' | 'moderator' | 'admin';
 }
 
@@ -94,6 +98,7 @@ export class SessionsRepository {
         deviceRevokedAt: devices.revokedAt,
         devicePlatform: devices.platform,
         userStatus: users.status,
+        userSuspendedUntil: users.suspendedUntil,
         userRole: users.role,
       })
       .from(refreshTokens)

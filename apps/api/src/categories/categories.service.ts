@@ -66,13 +66,14 @@ export class CategoriesService {
    * Checks `listing.details` against the category's attribute schema (used when a listing is
    * created or edited, Step 8). The category must be active and have no sub-categories.
    * Problems are reported as a 400 validation error at `details.<field>`. With `partial` (a draft),
-   * required fields may still be missing.
+   * required fields may still be missing. `previous` (the saved details) keeps values of options
+   * deprecated since then valid (Step 20).
    */
   async validateListingDetails(
     categoryId: string,
     details: unknown,
     now: Date = new Date(),
-    options: { readonly partial?: boolean } = {},
+    options: { readonly partial?: boolean; readonly previous?: ListingDetails } = {},
   ): Promise<ValidatedListingDetails> {
     const catalog = await this.catalog();
     const category = catalog.find(categoryId);
@@ -84,6 +85,7 @@ export class CategoriesService {
     const result = listingDetailsSchema(catalog.fieldsOf(category), {
       now,
       ...(options.partial === undefined ? {} : { partial: options.partial }),
+      ...(options.previous === undefined ? {} : { previous: options.previous }),
     }).safeParse(details);
     if (!result.success) {
       throw createValidationException(

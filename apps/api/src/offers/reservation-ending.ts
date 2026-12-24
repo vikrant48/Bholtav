@@ -19,7 +19,8 @@ export type ListingReservationEnd =
 /**
  * Ends the listing's active reservation inside a listing change of the listings service (Step 15):
  * `completed` when the seller marks the reserved listing sold, `cancelled` by the seller when the
- * listing is archived with the seller's account. The caller has locked the listing
+ * listing is archived with the seller's account, `cancelled` by `moderation` when a moderator
+ * removes the listing (Step 19). The caller has locked the listing
  * (`SELECT … FOR UPDATE`) first, so the lock order listing → reservation of the offers service is
  * kept. Records `offer.reservation_ended` (offer reservations only: a "Buy now" reservation has no
  * negotiation). Returns the ended reservation, or undefined when the
@@ -67,7 +68,13 @@ export async function endListingReservation(
     buyerId: negotiation.buyerId,
     sellerId: negotiation.sellerId,
     status: negotiation.status,
-    by: end.status === 'cancelled' ? end.cancelledBy : 'seller',
+    // A moderator's removal (Step 19) is a system action for the members.
+    by:
+      end.status !== 'cancelled'
+        ? 'seller'
+        : end.cancelledBy === 'moderation'
+          ? 'system'
+          : end.cancelledBy,
     reservationId: ended.id,
     reservationStatus: ended.status,
   });

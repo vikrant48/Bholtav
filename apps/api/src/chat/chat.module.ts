@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MediaModule } from '../media/media.module.js';
+import { ModerationCoreModule } from '../moderation/moderation-core.module.js';
 import { OffersCoreModule } from '../offers/offers-core.module.js';
 import { ChatBroadcaster } from './chat-broadcaster.js';
 import { ChatController } from './chat.controller.js';
@@ -13,7 +14,8 @@ import { ChatService } from './chat.service.js';
  * message views from here.
  */
 @Module({
-  imports: [MediaModule, OffersCoreModule],
+  // ModerationCoreModule: blocks and the new-account chat limit (Step 19).
+  imports: [MediaModule, OffersCoreModule, ModerationCoreModule],
   controllers: [ChatController],
   providers: [ChatRepository, ChatService, ChatBroadcaster],
   exports: [ChatService, ChatBroadcaster],

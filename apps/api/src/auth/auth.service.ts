@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   Logger,
@@ -9,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { type Database, type Tx, type User } from '@bholtav/db';
 import {
+  type ApiErrorResponse,
   AuthErrorCode,
   OrderErrorCode,
   type AuthSession,
@@ -26,6 +29,7 @@ import { hasOpenOrders } from '../orders/order-records.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.service.js';
 import { RecentlyViewedService } from '../recently-viewed/recently-viewed.service.js';
 import { SavedSearchesService } from '../saved-searches/saved-searches.service.js';
+import { PublicProfileCache } from '../users/public-profile.cache.js';
 import { AUTH_LIMITS, RECENT_AUTH_SECONDS } from './auth.constants.js';
 import type { AuthContext, RequestMeta } from './auth.types.js';
 import { IdentityVerifier, type VerifiedIdentity } from './identity/identity-verifier.js';
@@ -38,6 +42,32 @@ import { SessionRevocations } from './session-revocations.js';
 import { TokenService } from './token.service.js';
 
 export type SignInMethod = 'otp' | 'password' | 'google' | 'apple';
+
+/**
+ * 403 `auth.account_suspended`, with `until` (ISO) when the suspension has an end (Step 20), so
+ * the apps can say until when. Clients translate the code.
+ */
+export class AccountSuspendedException extends HttpException {
+  constructor(until: Date | null) {
+    const body: ApiErrorResponse = {
+      statusCode: HttpStatus.FORBIDDEN,
+      error: 'Forbidden',
+      message: AuthErrorCode.AccountSuspended,
+      ...(until === null ? {} : { until: until.toISOString() }),
+    };
+    super(body, HttpStatus.FORBIDDEN);
+  }
+}
+
+/** Sign-in and refresh of a suspended or banned account (Steps 19/20); null for other statuses. */
+export function blockedAccountError(
+  status: User['status'],
+  suspendedUntil: Date | null,
+): HttpException | null {
+  if (status === 'suspended') return new AccountSuspendedException(suspendedUntil);
+  if (status === 'banned') return new ForbiddenException(AuthErrorCode.AccountBanned);
+  return null;
+}
 
 /** A session with its refresh token; the controller decides body (mobile) or cookie (web). */
 export interface IssuedSession {
@@ -92,6 +122,7 @@ export class AuthService {
     private readonly savedSearches: SavedSearchesService,
     private readonly recentlyViewed: RecentlyViewedService,
     private readonly notifications: NotificationsService,
+    private readonly publicProfiles: PublicProfileCache,
   ) {}
 
   // ---- Phone OTP -------------------------------------------------------------------------------
@@ -248,7 +279,22 @@ export class AuthService {
     const now = new Date();
     const outcome = await this.database.primary.transaction(async (tx) => {
       const record = await this.sessions.lockByHash(tx, tokenHash);
-      if (record === undefined || record.revokedAt !== null) return { kind: 'invalid' as const };
+      if (record === undefined) return { kind: 'invalid' as const };
+      // Suspended or banned (Step 20): say so, whatever the token's state (the sanction already
+      // revoked it), so the app can show why and until when.
+      const blocked =
+        record.devicePlatform === 'admin'
+          ? null
+          : blockedAccountError(record.userStatus, record.userSuspendedUntil);
+      if (blocked !== null) {
+        const revoked = await this.sessions.revokeTokens(
+          tx,
+          { familyId: record.familyId },
+          'account_suspended',
+        );
+        return { kind: 'blocked' as const, error: blocked, revoked };
+      }
+      if (record.revokedAt !== null) return { kind: 'invalid' as const };
 
       if (record.usedAt !== null) {
         const revoked = await this.sessions.revokeTokens(
@@ -265,10 +311,13 @@ export class AuthService {
         return { kind: 'reused' as const, revoked: [record.familyId, ...revoked] };
       }
 
+      // Admin panel sessions (Step 20) are refreshed only by the admin auth endpoints.
+      const platform = record.devicePlatform;
       if (
         record.expiresAt <= now ||
         record.deviceRevokedAt !== null ||
-        record.userStatus !== 'active'
+        record.userStatus !== 'active' ||
+        platform === 'admin'
       ) {
         const revoked = await this.sessions.revokeTokens(
           tx,
@@ -296,6 +345,7 @@ export class AuthService {
         kind: 'ok' as const,
         account,
         record,
+        platform,
         refreshToken: next.token,
         refreshTokenExpiresAt,
         authTime: Math.floor(startedAt.getTime() / 1000),
@@ -306,6 +356,10 @@ export class AuthService {
       await this.revocations.revoke(outcome.revoked);
       this.logger.warn(`Refresh token reuse detected; session revoked`);
       throw new UnauthorizedException(AuthErrorCode.RefreshReused);
+    }
+    if (outcome.kind === 'blocked') {
+      await this.revocations.revoke(outcome.revoked);
+      throw outcome.error;
     }
     if (outcome.kind === 'invalid') {
       if (outcome.revoked !== undefined) await this.revocations.revoke(outcome.revoked);
@@ -332,7 +386,7 @@ export class AuthService {
         isNewUser: false,
       },
       refreshTokenExpiresAt: outcome.refreshTokenExpiresAt,
-      platform: outcome.record.devicePlatform,
+      platform: outcome.platform,
     };
   }
 
@@ -412,6 +466,7 @@ export class AuthService {
     });
     await this.revocations.revoke([auth.sessionId, ...revoked]);
     await this.listings.forgetCached(listings);
+    await this.publicProfiles.invalidate(auth.userId);
   }
 
   /** The caller's own account. */
@@ -502,7 +557,8 @@ export class AuthService {
   }
 
   private assertActive(user: User): void {
-    if (user.status === 'suspended') throw new ForbiddenException(AuthErrorCode.AccountSuspended);
+    const blocked = blockedAccountError(user.status, user.suspendedUntil);
+    if (blocked !== null) throw blocked;
     if (user.status !== 'active') throw new UnauthorizedException(AuthErrorCode.Unauthenticated);
   }
 

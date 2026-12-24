@@ -19,6 +19,8 @@ import type { ChatService } from '../chat/chat.service.js';
 import { lockActiveUser } from '../common/active-user.js';
 import { IdempotencyRepository } from '../idempotency/idempotency.repository.js';
 import type { ListingsCache } from '../listings/listings.cache.js';
+import type { BlocksService } from '../moderation/blocks.service.js';
+import type { NewAccountLimitsService } from '../moderation/new-account-limits.service.js';
 import type { RateLimiter } from '../rate-limit/rate-limiter.service.js';
 import type { MarketplaceSettingsService } from './marketplace-settings.service.js';
 import type { OfferViewsService } from './offer-views.service.js';
@@ -216,6 +218,8 @@ function setup(state: State = {}) {
   const broadcaster = { messageTo: vi.fn(), offerUpdated: vi.fn() };
   const listingsCache = { invalidate: vi.fn().mockResolvedValue(undefined) };
   const limiter = { consume: vi.fn().mockResolvedValue(undefined) };
+  const blocks = { assertCanContact: vi.fn().mockResolvedValue(undefined) };
+  const newAccountLimits = { assert: vi.fn().mockResolvedValue(undefined) };
   const service = new OffersService(
     repository as unknown as OffersRepository,
     settingsService as unknown as MarketplaceSettingsService,
@@ -226,6 +230,8 @@ function setup(state: State = {}) {
     broadcaster as unknown as ChatBroadcaster,
     listingsCache as unknown as ListingsCache,
     limiter as unknown as RateLimiter,
+    blocks as unknown as BlocksService,
+    newAccountLimits as unknown as NewAccountLimitsService,
   );
   return { service, repository, idempotency, broadcaster, chat, listingsCache, limiter, views };
 }

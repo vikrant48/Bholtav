@@ -10,9 +10,37 @@ export interface AuditEntry {
   readonly metadata?: Record<string, unknown>;
 }
 
-/** Security events of the auth module (append-only audit_logs). */
+/** Any audit log entry (admin panel actions, Step 20). */
+export interface GenericAuditEntry {
+  /** `admin`: a moderator or admin acted; `system`: no person (then no actor). */
+  readonly actorType: 'user' | 'admin' | 'system';
+  readonly actorUserId: string | null;
+  /** Dotted lowercase action, e.g. `admin.user_banned`. */
+  readonly action: string;
+  readonly entityType: string | null;
+  readonly entityId: string | null;
+  readonly meta: RequestMeta | null;
+  /** Never secrets, full PAN / bank account / phone numbers. */
+  readonly metadata?: Record<string, unknown>;
+}
+
+/** Security events of the auth module and the admin panel (append-only audit_logs). */
 @Injectable()
 export class AuditLogRepository {
+  async write(executor: Db | Tx, entry: GenericAuditEntry): Promise<void> {
+    await executor.insert(auditLogs).values({
+      actorType: entry.actorType,
+      actorUserId: entry.actorType === 'system' ? null : entry.actorUserId,
+      action: entry.action,
+      entityType: entry.entityType,
+      entityId: entry.entityType === null ? null : entry.entityId,
+      ip: entry.meta?.ip ?? null,
+      userAgent: entry.meta?.userAgent ?? null,
+      requestId: entry.meta?.requestId ?? null,
+      metadata: entry.metadata ?? {},
+    });
+  }
+
   async record(executor: Db | Tx, entry: AuditEntry): Promise<void> {
     await executor.insert(auditLogs).values({
       actorType: 'user',

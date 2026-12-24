@@ -9,11 +9,10 @@ import {
   outboxEvents,
   paymentEvents,
   sellerPayoutAccounts,
-  users,
 } from '@bholtav/db';
 import { checkoutSignature, webhookSignature } from '@bholtav/payments';
 import {
-  AuthErrorCode,
+  AdminAuthErrorCode,
   type AuthSession,
   type CheckoutDetails,
   type CheckoutSession,
@@ -25,7 +24,7 @@ import {
 import type { LightMyRequestResponse } from 'fastify';
 import { PAYMENT_GATEWAY } from '../src/payments/payments.module.js';
 import { FakePaymentGateway } from './support/fake-payment-gateway.js';
-import { authHeader, MeHarness } from './support/me-harness.js';
+import { authHeader, MeHarness, type StaffSession } from './support/me-harness.js';
 
 const KEY_SECRET = 'test-only-razorpay-key-secret';
 const WEBHOOK_SECRET = 'test-only-razorpay-webhook-secret';
@@ -54,7 +53,7 @@ afterAll(async () => {
 // ---- Helpers ---------------------------------------------------------------------------------
 
 function post(
-  session: AuthSession | null,
+  session: AuthSession | StaffSession | null,
   url: string,
   payload?: Record<string, unknown>,
   key: string = randomUUID(),
@@ -76,7 +75,7 @@ async function ok<T>(
   return answer.json<T>();
 }
 
-async function get<T>(session: AuthSession, url: string): Promise<T> {
+async function get<T>(session: AuthSession | StaffSession, url: string): Promise<T> {
   return ok<T>(harness.app.inject({ method: 'GET', url, headers: authHeader(session) }));
 }
 
@@ -260,7 +259,8 @@ describe('Secure Pay: success', () => {
     expect(handed.releaseAt).not.toBeNull();
 
     const done = await ok<Order>(post(buyer, `/v1/orders/${order.id}/confirm-received`));
-    expect(done).toMatchObject({ status: 'completed', allowedActions: [] });
+    // Step 18: a completed order can be reviewed.
+    expect(done).toMatchObject({ status: 'completed', allowedActions: ['review'] });
     expect(done.releasedAt).not.toBeNull();
     expect(gateway.released).toHaveLength(1);
 
@@ -339,19 +339,8 @@ describe('Secure Pay: refunds', () => {
     expect(disputed.status).toBe('disputed');
     expect(disputed.openTicket).toMatchObject({ kind: 'order_dispute', status: 'open' });
 
-    // A support agent: the role is read again when the session is refreshed.
-    const agent = await harness.signIn();
-    await harness.db.primary
-      .update(users)
-      .set({ role: 'admin' })
-      .where(eq(users.id, agent.user.id));
-    const admin = await ok<AuthSession>(
-      harness.app.inject({
-        method: 'POST',
-        url: '/v1/auth/refresh',
-        payload: { refreshToken: agent.refreshToken },
-      }),
-    );
+    // A support agent, signed in to the admin panel (password + 2FA, Step 20).
+    const admin = await harness.staffSession('admin');
     expectError(
       await harness.app.inject({
         method: 'GET',
@@ -359,7 +348,7 @@ describe('Secure Pay: refunds', () => {
         headers: authHeader(buyer),
       }),
       403,
-      AuthErrorCode.Forbidden,
+      AdminAuthErrorCode.SessionRequired,
     );
     const open = await get<SupportTicketsPage>(admin, '/v1/admin/support-tickets?status=open');
     const ticket = open.items.find((item) => item.orderId === order.id);

@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ChatModule } from '../chat/chat.module.js';
 import { ListingsModule } from '../listings/listings.module.js';
+import { ModerationCoreModule } from '../moderation/moderation-core.module.js';
 import { OffersCoreModule } from '../offers/offers-core.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
+import { ReviewsModule } from '../reviews/reviews.module.js';
 import { CheckoutController, RazorpayWebhookController } from './checkout.controller.js';
 import { CheckoutTokens } from './checkout-tokens.js';
 import { OrderLifecycle } from './order-lifecycle.service.js';
@@ -25,7 +27,16 @@ import { SupportTicketsService } from './support-tickets.service.js';
  * are the worker's (apps/worker).
  */
 @Module({
-  imports: [OffersCoreModule, ChatModule, ListingsModule, PaymentsModule],
+  // ReviewsModule: the order view's `review` part and `review` action (Step 18).
+  // ModerationCoreModule: blocks (Step 19).
+  imports: [
+    OffersCoreModule,
+    ChatModule,
+    ListingsModule,
+    PaymentsModule,
+    ReviewsModule,
+    ModerationCoreModule,
+  ],
   controllers: [
     OrdersController,
     CheckoutController,

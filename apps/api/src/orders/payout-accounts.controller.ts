@@ -26,6 +26,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import {
+  type AdminSupportTicketDetail,
+  adminSupportTicketDetailSchema,
   apiErrorResponseSchema,
   createPayoutAccountSchema,
   type PayoutAccount,
@@ -87,14 +89,18 @@ export class PayoutAccountsController {
     description:
       'Creates your Razorpay Route linked account. The full PAN and bank account number are ' +
       'sent to Razorpay and never stored. If a step fails, send the form again to continue. ' +
-      'Razorpay reviews the account: switch Secure Pay on once it is `activated`.',
+      'Razorpay reviews the account: switch Secure Pay on once it is `activated`. While it ' +
+      '`needs_clarification`, send the form again with the corrected details (resubmit).',
   })
   @ApiCreatedResponse({ description: 'The account.', standardSchema: payoutAccountSchema })
   @ApiBadRequestResponse({
     description: 'Invalid fields, or Razorpay refused them (`payout.invalid_details`).',
     ...errorDoc,
   })
-  @ApiConflictResponse({ description: 'Already set up (`payout.already_exists`).', ...errorDoc })
+  @ApiConflictResponse({
+    description: 'Already set up and not waiting for clarification (`payout.already_exists`).',
+    ...errorDoc,
+  })
   @ApiTooManyRequestsResponse({ description: 'Rate limit.', ...errorDoc })
   @ApiBadGatewayResponse(providerDoc)
   @ApiServiceUnavailableResponse(unavailableDoc)
@@ -139,8 +145,9 @@ export class PayoutAccountsController {
 }
 
 /**
- * Support tickets for moderators and admins (Step 17 API; admin panel UI in Step 20): order
- * disputes, resolved with a full refund or a release of the escrow.
+ * Support tickets for moderators and admins (Step 17 API; admin panel Step 20, admin panel session
+ * required): order disputes (full refund or escrow release) and meetup problems (complete or
+ * cancel the order).
  */
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -163,13 +170,28 @@ export class AdminSupportTicketsController {
     return this.tickets.list(query);
   }
 
+  @Get(':id')
+  @Header('Cache-Control', NO_STORE)
+  @SerializeOptions({ schema: adminSupportTicketDetailSchema })
+  @ApiOperation({
+    summary: 'A ticket with its order, both members, the chat size and the payment trail',
+  })
+  @ApiOkResponse({ description: 'The ticket.', standardSchema: adminSupportTicketDetailSchema })
+  @ApiNotFoundResponse({ description: 'No such ticket (`support.ticket_not_found`).', ...errorDoc })
+  get(@Param('id', { schema: z.uuid() }) id: string): Promise<AdminSupportTicketDetail> {
+    return this.tickets.get(id.toLowerCase());
+  }
+
   @Post(':id/resolve')
   @HttpCode(200)
   @Header('Cache-Control', NO_STORE)
   @SerializeOptions({ schema: supportTicketSchema })
   @ApiOperation({
-    summary:
-      'Resolve an order dispute: refund the buyer in full, or release the money to the seller',
+    summary: 'Resolve a ticket',
+    description:
+      'Order disputes: `refund` (the buyer in full, fee included) or `release` (the money to ' +
+      'the seller). Meetup problems: `complete` (the order completes, the listing is sold) or ' +
+      '`cancel` (the order is cancelled, the listing is on sale again).',
   })
   @ApiOkResponse({ description: 'The resolved ticket.', standardSchema: supportTicketSchema })
   @ApiBadRequestResponse({ description: 'Invalid body.', ...errorDoc })

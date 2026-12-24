@@ -11,6 +11,7 @@ import {
 import { ENV, type Env } from '../config/env.js';
 import { ListingsService } from '../listings/listings.service.js';
 import { MediaRepository } from '../media/media.repository.js';
+import { PublicProfileCache } from '../users/public-profile.cache.js';
 import { ProfileRepository, type ProfileWithAvatar } from './profile.repository.js';
 
 /** `message` of the 404 when the profile has not been set up yet. */
@@ -52,6 +53,7 @@ export class ProfileService {
     private readonly profiles: ProfileRepository,
     private readonly media: MediaRepository,
     private readonly listings: ListingsService,
+    private readonly publicProfiles: PublicProfileCache,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -93,6 +95,8 @@ export class ProfileService {
     if (saved === undefined) throw new Error('Profile upsert returned no row');
     // The seller's public listing pages show the name and photo: drop their cached copies.
     await this.listings.forgetSellerListings(userId);
+    // Step 18: the public profile shows them too.
+    await this.publicProfiles.invalidate(userId);
     return toMyProfile(saved, this.env.MEDIA_PUBLIC_BASE_URL);
   }
 }

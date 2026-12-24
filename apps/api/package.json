@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "openapi": "nest build && node dist/openapi/export-openapi.js"
+    "openapi": "nest build && node dist/openapi/export-openapi.js",
+    "admin:create": "node dist/cli/create-admin.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:",

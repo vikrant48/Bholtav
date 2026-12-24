@@ -8,6 +8,8 @@ import type { OfferListing } from '../offers/offers.repository.js';
 import type { CheckoutTokens } from './checkout-tokens.js';
 import { OrderEffects, type OrderLifecycle } from './order-lifecycle.service.js';
 import type { OrderPaymentsService } from './order-payments.service.js';
+import type { ReviewsService } from '../reviews/reviews.service.js';
+import type { BlocksService } from '../moderation/blocks.service.js';
 import { OrdersService } from './orders.service.js';
 
 vi.mock('@bholtav/db', async (importOriginal) => ({
@@ -169,7 +171,9 @@ function setup(state: State = {}) {
     payments as unknown as OrderPaymentsService,
     settings as unknown as MarketplaceSettingsService,
     {} as unknown as CheckoutTokens,
+    { orderReviewStates: vi.fn().mockResolvedValue(new Map()) } as unknown as ReviewsService,
     { MEDIA_PUBLIC_BASE_URL: 'http://cdn.test' } as unknown as Env,
+    { assertCanContact: vi.fn().mockResolvedValue(undefined) } as unknown as BlocksService,
   );
   return { service, orders, offers, lifecycle, inserted, createOrder };
 }

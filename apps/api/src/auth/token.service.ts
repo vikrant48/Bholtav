@@ -51,6 +51,8 @@ export class TokenService {
       sid: context.sessionId,
       did: context.deviceId,
       auth_time: context.authTime,
+      // Admin panel sessions: password + authenticator code (RFC 8176 `amr` values).
+      ...(context.scope === 'admin' ? { scp: 'admin', amr: ['pwd', 'otp'] } : {}),
     })
       .setProtectedHeader({ alg: ALGORITHM, typ: 'at+jwt' })
       .setSubject(context.userId)
@@ -99,17 +101,19 @@ export class TokenService {
       typ: 'at+jwt',
       requiredClaims: ['sub', 'exp', 'iat'],
     });
-    const { sub, role, sid, did } = payload;
+    const { sub, role, sid, did, scp } = payload;
     const authTime = payload.auth_time;
     if (
       typeof sub !== 'string' ||
       !isUserRole(role) ||
       typeof sid !== 'string' ||
       typeof did !== 'string' ||
-      typeof authTime !== 'number'
+      typeof authTime !== 'number' ||
+      (scp !== undefined && scp !== 'admin')
     ) {
       throw new InvalidAccessTokenError();
     }
-    return { userId: sub, role, sessionId: sid, deviceId: did, authTime };
+    const context: AuthContext = { userId: sub, role, sessionId: sid, deviceId: did, authTime };
+    return scp === 'admin' ? { ...context, scope: 'admin' } : context;
   }
 }

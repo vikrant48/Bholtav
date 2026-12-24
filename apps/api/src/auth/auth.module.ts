@@ -5,8 +5,10 @@ import { MediaModule } from '../media/media.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { RecentlyViewedModule } from '../recently-viewed/recently-viewed.module.js';
 import { SavedSearchesModule } from '../saved-searches/saved-searches.module.js';
+import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { AdminSessionGuard } from './guards/admin-session.guard.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
 import {
@@ -33,6 +35,8 @@ import { TokenService } from './token.service.js';
     SavedSearchesModule,
     RecentlyViewedModule,
     NotificationsModule,
+    // Account deletion drops the cached public profile (Step 18).
+    UsersModule,
   ],
   controllers: [AuthController],
   providers: [
@@ -48,8 +52,19 @@ import { TokenService } from './token.service.js';
     SessionsRepository,
     AuditLogRepository,
     JwtAuthGuard,
+    AdminSessionGuard,
     RolesGuard,
   ],
-  exports: [TokenService, SessionRevocations, JwtAuthGuard, RolesGuard],
+  exports: [
+    TokenService,
+    SessionRevocations,
+    PasswordService,
+    UsersRepository,
+    SessionsRepository,
+    AuditLogRepository,
+    JwtAuthGuard,
+    AdminSessionGuard,
+    RolesGuard,
+  ],
 })
 export class AuthModule {}

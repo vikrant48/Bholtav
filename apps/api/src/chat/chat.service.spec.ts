@@ -2,16 +2,19 @@ import type * as SavedListingViewModule from '../listings/saved-listing.view.js'
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Conversation as ConversationRow, Media as MediaRow, Tx } from '@bholtav/db';
-import { ChatErrorCode } from '@bholtav/validation';
+import { ChatErrorCode, UserBlockedCode } from '@bholtav/validation';
 import { lockActiveUser } from '../common/active-user.js';
 import type { Env } from '../config/env.js';
 import { IdempotencyRepository } from '../idempotency/idempotency.repository.js';
 import type { StorageService } from '../media/storage.service.js';
+import type { BlocksService } from '../moderation/blocks.service.js';
+import type { NewAccountLimitsService } from '../moderation/new-account-limits.service.js';
 import type { OfferViewsService } from '../offers/offer-views.service.js';
 import type { RateLimiter } from '../rate-limit/rate-limiter.service.js';
 import type { ChatBroadcaster } from './chat-broadcaster.js';
@@ -104,6 +107,8 @@ function setup(
     photoUsed?: boolean;
     readExact?: { buyer: string | null; seller: string | null };
     message?: MessageRecord | undefined;
+    /** Either member blocked the other (Step 19). */
+    blocked?: boolean;
   } = {},
 ) {
   const repository = {
@@ -152,6 +157,15 @@ function setup(
   const broadcaster = { message: vi.fn(), read: vi.fn() };
   const limiter = { consume: vi.fn().mockResolvedValue(undefined) };
   const offerViews = { chatOffers: vi.fn().mockResolvedValue(new Map()) };
+  const blocks = {
+    assertCanContact: vi.fn(() =>
+      state.blocked === true
+        ? Promise.reject(new ForbiddenException(UserBlockedCode))
+        : Promise.resolve(),
+    ),
+    blockSet: vi.fn(() => Promise.resolve(new Set(state.blocked === true ? [BUYER, SELLER] : []))),
+  };
+  const newAccountLimits = { assert: vi.fn().mockResolvedValue(undefined) };
   const service = new ChatService(
     repository as unknown as ChatRepository,
     // A real instance (the class has no dependencies) with its two methods mocked.
@@ -161,8 +175,20 @@ function setup(
     limiter as unknown as RateLimiter,
     { MEDIA_PUBLIC_BASE_URL: 'https://cdn.example.test/media' } as Env,
     offerViews as unknown as OfferViewsService,
+    blocks as unknown as BlocksService,
+    newAccountLimits as unknown as NewAccountLimitsService,
   );
-  return { service, repository, idempotency, storage, broadcaster, limiter, offerViews };
+  return {
+    service,
+    repository,
+    idempotency,
+    storage,
+    broadcaster,
+    limiter,
+    offerViews,
+    blocks,
+    newAccountLimits,
+  };
 }
 
 beforeEach(() => {
@@ -275,6 +301,15 @@ describe('ChatService.send', () => {
     await expect(
       service.send(BUYER, CONVERSATION, { type: 'text', text: 'hi' }, KEY),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('refuses a message once either member blocked the other (Step 19)', async () => {
+    const { service, repository, broadcaster } = setup({ blocked: true });
+    await expect(
+      service.send(BUYER, CONVERSATION, { type: 'text', text: 'hi' }, KEY),
+    ).rejects.toEqual(new ForbiddenException(UserBlockedCode));
+    expect(repository.insertMessage).not.toHaveBeenCalled();
+    expect(broadcaster.message).not.toHaveBeenCalled();
   });
 
   it('sends a ready chat photo of the sender with signed links', async () => {
@@ -390,6 +425,30 @@ describe('ChatService.start', () => {
       sellerId: SELLER,
     });
     expect(result).toMatchObject({ created: true, conversation: { role: 'buyer' } });
+  });
+
+  it('applies the new-account chat limit to a new conversation (Step 19)', async () => {
+    const { service, repository, newAccountLimits } = setup();
+    repository.findStartableListing.mockResolvedValue(live);
+    await service.start(BUYER, LISTING);
+    expect(newAccountLimits.assert).toHaveBeenCalledWith(tx, BUYER, 'conversation');
+  });
+
+  it('refuses a new conversation when either user blocked the other (Step 19)', async () => {
+    const { service, repository, blocks } = setup({ blocked: true });
+    repository.findStartableListing.mockResolvedValue(live);
+    await expect(service.start(BUYER, LISTING)).rejects.toEqual(
+      new ForbiddenException(UserBlockedCode),
+    );
+    expect(blocks.assertCanContact).toHaveBeenCalledWith(tx, BUYER, SELLER);
+    expect(repository.insertConversation).not.toHaveBeenCalled();
+  });
+
+  it('shows an existing conversation as blocked, without saying who blocked whom', async () => {
+    const { service, repository } = setup({ blocked: true });
+    repository.findIdByListingAndBuyer.mockResolvedValue(CONVERSATION);
+    const result = await service.start(BUYER, LISTING);
+    expect(result.conversation.blocked).toBe(true);
   });
 
   it("refuses the caller's own listing", async () => {

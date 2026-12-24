@@ -94,7 +94,14 @@ describe('/v1/me/notification-settings', () => {
   it('returns the defaults, then saves a partial change', async () => {
     const user = await harness.signIn();
     expect(await get(user)).toEqual({
-      push: { messages: true, offers: true, savedSearches: true, priceDrops: true, orders: true },
+      push: {
+        messages: true,
+        offers: true,
+        savedSearches: true,
+        priceDrops: true,
+        orders: true,
+        listings: true,
+      },
       quietHours: { enabled: false, startMinute: 1320, endMinute: 480, timezone: 'Asia/Kolkata' },
     });
 

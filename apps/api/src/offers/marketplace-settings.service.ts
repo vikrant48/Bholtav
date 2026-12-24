@@ -7,6 +7,9 @@ import {
   type Tx,
 } from '@bholtav/db';
 import {
+  type AdminMarketplaceSettings,
+  type ClientSettings,
+  clientSettingsSchema,
   type MarketplaceSettings,
   marketplaceSettingsSchema,
   type OrderSettings,
@@ -15,9 +18,12 @@ import type { Redis } from 'ioredis';
 import { DATABASE } from '../database/database.module.js';
 import { REDIS } from '../redis/redis.module.js';
 import {
+  CLIENT_SETTINGS_CACHE_KEY,
   MARKETPLACE_SETTINGS_CACHE_KEY,
   MARKETPLACE_SETTINGS_CACHE_TTL_SECONDS,
 } from './offers.constants.js';
+
+type Executor = Database['primary'] | Tx;
 
 /** The numbers clients may know (the fee and escrow numbers are Step 17's and stay internal). */
 export function toMarketplaceSettings(row: MarketplaceSettingsRow): MarketplaceSettings {
@@ -41,6 +47,36 @@ export function toOrderSettings(row: MarketplaceSettingsRow): OrderSettings {
     meetupConfirmHours: row.meetupConfirmHours,
     meetupDays: row.meetupDays,
   };
+}
+
+/** Every editable number (admin panel, Step 20). */
+export function toAdminMarketplaceSettings(row: MarketplaceSettingsRow): AdminMarketplaceSettings {
+  return {
+    ...toMarketplaceSettings(row),
+    ...toOrderSettings(row),
+    reviewWindowDays: row.reviewWindowDays,
+    listingActiveDays: row.listingActiveDays,
+    listingRenewWindowDays: row.listingRenewWindowDays,
+    savedSearchAlertWindowMinutes: row.savedSearchAlertWindowMinutes,
+    priceDropAlertMinIntervalHours: row.priceDropAlertMinIntervalHours,
+  };
+}
+
+/** What the apps show or compute with (`GET /v1/settings/client`, Step 20). */
+export function toClientSettings(row: MarketplaceSettingsRow): ClientSettings {
+  return {
+    ...toMarketplaceSettings(row),
+    ...toOrderSettings(row),
+    reviewWindowDays: row.reviewWindowDays,
+    listingActiveDays: row.listingActiveDays,
+    listingRenewWindowDays: row.listingRenewWindowDays,
+  };
+}
+
+/** How long listings stay active and when they may be renewed (Step 20: admin-editable). */
+export interface ListingTimings {
+  readonly listingActiveDays: number;
+  readonly listingRenewWindowDays: number;
 }
 
 /**
@@ -75,6 +111,66 @@ export class MarketplaceSettingsService {
     return toOrderSettings(await this.read(this.database.primary));
   }
 
+  /**
+   * Days after completion during which both members may rate an order (Step 18), inside the
+   * review's transaction (`executor` = the transaction) or for reads (order views).
+   */
+  async reviewWindowDays(
+    executor: Database['primary'] | Tx = this.database.primary,
+  ): Promise<number> {
+    return (await this.read(executor)).reviewWindowDays;
+  }
+
+  /** The listing timings of this moment (inside a listing change's transaction, or for reads). */
+  async listingTimings(executor: Executor = this.database.primary): Promise<ListingTimings> {
+    const row = await this.read(executor);
+    return {
+      listingActiveDays: row.listingActiveDays,
+      listingRenewWindowDays: row.listingRenewWindowDays,
+    };
+  }
+
+  /** The whole row (admin panel), inside the caller's transaction or for reads. */
+  async row(executor: Executor = this.database.primary): Promise<MarketplaceSettingsRow> {
+    return this.read(executor);
+  }
+
+  /** The row locked for an admin change. */
+  async lockRow(tx: Tx): Promise<MarketplaceSettingsRow> {
+    const [row] = await tx
+      .select()
+      .from(marketplaceSettings)
+      .where(eq(marketplaceSettings.id, 1))
+      .for('update');
+    if (row === undefined) throw new Error('marketplace_settings has no row');
+    return row;
+  }
+
+  /** `GET /v1/settings/client`: cached like `current()`. */
+  async clientSettings(): Promise<ClientSettings> {
+    try {
+      const raw = await this.redis.get(CLIENT_SETTINGS_CACHE_KEY);
+      if (raw !== null) {
+        const parsed = clientSettingsSchema.safeParse(JSON.parse(raw));
+        if (parsed.success) return parsed.data;
+      }
+    } catch (error) {
+      this.logger.warn(`Client settings cache read failed: ${(error as Error).message}`);
+    }
+    const settings = toClientSettings(await this.read(this.database.primary));
+    try {
+      await this.redis.set(
+        CLIENT_SETTINGS_CACHE_KEY,
+        JSON.stringify(settings),
+        'EX',
+        MARKETPLACE_SETTINGS_CACHE_TTL_SECONDS,
+      );
+    } catch (error) {
+      this.logger.warn(`Client settings cache write failed: ${(error as Error).message}`);
+    }
+    return settings;
+  }
+
   async current(): Promise<MarketplaceSettings> {
     const cached = await this.cached();
     if (cached !== undefined) return cached;
@@ -94,10 +190,10 @@ export class MarketplaceSettingsService {
 
   /** Call after changing the settings (admin panel, Step 20). */
   async invalidate(): Promise<void> {
-    await this.redis.del(MARKETPLACE_SETTINGS_CACHE_KEY);
+    await this.redis.del(MARKETPLACE_SETTINGS_CACHE_KEY, CLIENT_SETTINGS_CACHE_KEY);
   }
 
-  private async read(executor: Database['primary'] | Tx): Promise<MarketplaceSettingsRow> {
+  private async read(executor: Executor): Promise<MarketplaceSettingsRow> {
     const [row] = await executor
       .select()
       .from(marketplaceSettings)

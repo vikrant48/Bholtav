@@ -2,7 +2,10 @@ import type { OrderRow, SellerPayoutAccount, SupportTicketRow } from '@bholtav/d
 import {
   allowedOrderActions,
   listingSlug,
+  NO_ORDER_REVIEW,
   type Order,
+  type OrderReviewState,
+  orderViewActions,
   type OrderRole,
   type PayoutAccount,
   type SupportTicket,
@@ -34,9 +37,12 @@ export function toOrderView(
     readonly listing: OrderListingSummary | undefined;
     readonly other: OrderMember | undefined;
     readonly ticket: SupportTicketRow | undefined;
+    /** The viewer's review state (Step 18); left out for orders that cannot be rated. */
+    readonly review?: OrderReviewState | undefined;
     readonly now: Date;
   },
 ): Order {
+  const review = context.review ?? NO_ORDER_REVIEW;
   const title = context.listing?.title ?? '';
   const otherId = role === 'buyer' ? row.sellerId : row.buyerId;
   return {
@@ -75,11 +81,12 @@ export function toOrderView(
     refundStatus: row.refundStatus,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    allowedActions: allowedOrderActions(row, role, context.now),
+    allowedActions: orderViewActions(allowedOrderActions(row, role, context.now), review.canReview),
     openTicket:
       context.ticket === undefined
         ? null
         : { id: context.ticket.id, kind: context.ticket.kind, status: context.ticket.status },
+    review,
   };
 }
 

@@ -58,6 +58,8 @@ import { createValidationException } from '../common/validation-exception.js';
 import { hashRequest, IDEMPOTENCY_KEY_REUSED } from '../idempotency/idempotency.js';
 import { IdempotencyRepository } from '../idempotency/idempotency.repository.js';
 import { ListingsCache } from '../listings/listings.cache.js';
+import { BlocksService } from '../moderation/blocks.service.js';
+import { NewAccountLimitsService } from '../moderation/new-account-limits.service.js';
 import { isPublicListing } from '../listings/saved-listing.view.js';
 import { cancelUnpaidOrder, lockOpenOrderOfReservation } from '../orders/order-records.js';
 import { RateLimiter, type RateLimitRule } from '../rate-limit/rate-limiter.service.js';
@@ -185,6 +187,8 @@ export class OffersService {
     private readonly broadcaster: ChatBroadcaster,
     private readonly listingsCache: ListingsCache,
     private readonly limiter: RateLimiter,
+    private readonly blocks: BlocksService,
+    private readonly newAccountLimits: NewAccountLimitsService,
   ) {}
 
   // ---- Reads -----------------------------------------------------------------------------------
@@ -334,6 +338,10 @@ export class OffersService {
           settings,
         });
         if (!check.ok) throw offerError(check.code);
+        // Step 19: no offers between users when either blocked the other; new accounts start a
+        // few negotiations per day.
+        await this.blocks.assertCanContact(tx, userId, listing.sellerId);
+        await this.newAccountLimits.assert(tx, userId, 'negotiation');
         const asking = listing.pricePaise;
         if (asking === null) throw offerError(OfferErrorCode.ListingUnavailable);
         const rangeError = checkBuyerRange({
@@ -432,6 +440,7 @@ export class OffersService {
         if (role === 'seller' && pricePaise === undefined) throw invalidField('pricePaise');
         if (role === 'buyer' && pricePaise !== undefined) throw invalidField('pricePaise');
         const transition = this.transition(locked, 'accept');
+        await this.blocks.assertCanContact(tx, negotiation.buyerId, negotiation.sellerId);
         // The state machine refuses a reserved listing; an active reservation on an "active" listing
         // cannot exist (same transaction), but never reserve twice.
         if (reservation !== undefined) throw offerError(OfferErrorCode.ListingReserved);
@@ -512,6 +521,7 @@ export class OffersService {
         if (role === 'buyer' && !('minPaise' in input)) throw invalidField('minPaise');
         // State, turn, deadline and proposals left first: their errors come before the amounts'.
         const stateCheck = this.transition(locked, 'counter');
+        await this.blocks.assertCanContact(tx, negotiation.buyerId, negotiation.sellerId);
         const asking = listing.pricePaise;
         if (asking === null) throw offerError(OfferErrorCode.ListingUnavailable);
         const current = await this.pendingOffer(tx, negotiation);

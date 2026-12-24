@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Query, SerializeOptions } from '@nestjs/common';
+import { Controller, Get, Header, Query, Res, SerializeOptions } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiOkResponse,
@@ -16,9 +16,10 @@ import {
   listingSearchQuerySchema,
   listingSearchResultSchema,
 } from '@bholtav/validation';
+import type { FastifyReply } from 'fastify';
 import type { z } from 'zod';
 import type { AuthContext } from '../auth/auth.types.js';
-import { OptionalAuth, OptionalCurrentAuth, Public } from '../auth/decorators.js';
+import { OptionalAuth, OptionalCurrentAuth } from '../auth/decorators.js';
 import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { ListingSearchService } from './listing-search.service.js';
 import { SEARCH_LIMITS } from './search.constants.js';
@@ -35,7 +36,8 @@ export class SearchController {
   constructor(private readonly search: ListingSearchService) {}
 
   @Get('listings')
-  @Public()
+  // Public; a signed-in caller's results leave out the users they blocked or were blocked by.
+  @OptionalAuth()
   @RateLimit({ name: 'search.listings', ...SEARCH_LIMITS.searchPerIp })
   // The same for every caller (no personal data): browsers and the CDN may keep it briefly.
   @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
@@ -51,7 +53,7 @@ export class SearchController {
       '(default without), nearest (needs `lat`+`lng`), price_asc, price_desc. Facets are on the ' +
       'first page only; pass `nextCursor` as `cursor` with the same filters and sort for the ' +
       'next page. Positions are rounded to ~1 km for the search; `distanceKm` uses the exact ' +
-      'one given.',
+      'one given. Signed in, the listings of users you blocked (or who blocked you) are left out.',
   })
   @ApiOkResponse({ description: 'One page of results.', standardSchema: listingSearchResultSchema })
   @ApiBadRequestResponse({
@@ -62,8 +64,12 @@ export class SearchController {
   @ApiServiceUnavailableResponse(unavailableDoc)
   listings(
     @Query({ schema: listingSearchQuerySchema }) query: z.output<typeof listingSearchQuerySchema>,
+    @OptionalCurrentAuth() auth: AuthContext | undefined,
+    @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<ListingSearchResult> {
-    return this.search.search(query);
+    // A signed-in caller's results are personal (blocked users left out): never in a shared cache.
+    if (auth !== undefined) reply.header('Cache-Control', 'private, max-age=30');
+    return this.search.search(query, { userId: auth?.userId });
   }
 }
 

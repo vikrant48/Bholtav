@@ -6,6 +6,7 @@ import {
   type RazorpayRouteProduct,
 } from '@bholtav/payments';
 import {
+  canResubmitPayoutAccount,
   type CreatePayoutAccountRequest,
   lastFour,
   OrderErrorCode,
@@ -54,8 +55,11 @@ export class PayoutAccountsService {
     await this.limiter.consume('user:payout-write', userId, PAYOUT_WRITE_LIMIT);
     const primary = this.orders.primary;
     let row = await this.orders.findPayoutAccount(primary, userId);
-    if (row !== undefined && row.razorpayProductId !== null)
+    if (row !== undefined && row.razorpayProductId !== null) {
+      // Step 20: Razorpay asked for details to be clarified: the form may be sent again.
+      if (canResubmitPayoutAccount(row.status)) return this.resubmit(row, input);
       throw orderError(OrderErrorCode.PayoutAlreadyExists);
+    }
 
     const masked = {
       legalName: input.legalName,
@@ -139,6 +143,51 @@ export class PayoutAccountsService {
       throw orderErrorFromDatabase(error) ?? error;
     }
     return toPayoutAccountView(row);
+  }
+
+  /**
+   * The KYC form sent again while the account `needs_clarification` (Step 20): the masked details
+   * are updated and the settlement bank account is sent to the Route product again, which asks
+   * Razorpay to review the account again; the status comes back from Razorpay (and webhooks).
+   * TODO(Step 21): also update the linked account and stakeholder (name, PAN, address) once the
+   * payment gateway has those Razorpay update calls; today only the bank details are re-sent.
+   */
+  private async resubmit(
+    current: SellerPayoutAccount,
+    input: CreatePayoutAccountRequest,
+  ): Promise<PayoutAccount> {
+    const gateway = this.payments.requireGateway();
+    const accountId = current.razorpayAccountId;
+    const productId = current.razorpayProductId;
+    if (accountId === null || productId === null) {
+      throw orderError(OrderErrorCode.PayoutProviderError);
+    }
+    try {
+      const row = await this.orders.updatePayoutAccount(this.orders.primary, current.userId, {
+        legalName: input.legalName,
+        email: input.email,
+        panLast4: lastFour(input.pan),
+        bankAccountLast4: lastFour(input.bankAccountNumber),
+        ifsc: input.ifsc,
+      });
+      const product = await this.kyc(() =>
+        gateway.updateRouteProductSettlement(accountId, productId, {
+          accountNumber: input.bankAccountNumber,
+          ifscCode: input.ifsc,
+          beneficiaryName: input.beneficiaryName,
+        }),
+      );
+      await this.lifecycle.logPayment(this.orders.primary, {
+        userId: current.userId,
+        kind: 'account_status_changed',
+        status: current.status,
+        details: { resubmitted: true },
+      });
+      return toPayoutAccountView(await this.applyProduct(row, product));
+    } catch (error) {
+      // Never log the request: it holds the PAN and the bank account number.
+      throw orderErrorFromDatabase(error) ?? error;
+    }
   }
 
   /** The seller's Secure Pay switch: on only while the account is activated. */

@@ -9,6 +9,12 @@ export interface AuthContext {
   readonly deviceId: string;
   /** When the user last proved who they are (OTP, password, Google, Apple), in Unix seconds. */
   readonly authTime: number;
+  /**
+   * `admin`: an admin panel session (Step 20), signed in with a password AND an authenticator
+   * code on a device of platform `admin`. Only these sessions may use `/v1/admin/*`, and they may
+   * use nothing else (AdminSessionGuard).
+   */
+  readonly scope?: 'admin';
 }
 
 /** Where a request came from, for audit logs and rate limits. */

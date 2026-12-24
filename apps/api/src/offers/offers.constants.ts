@@ -29,8 +29,12 @@ export const OFFER_KEY_TTL_SECONDS = 24 * 3600;
 
 /** Redis key of the cached marketplace settings (bump the version when the shape changes). */
 export const MARKETPLACE_SETTINGS_CACHE_KEY = 'marketplace-settings:v1';
+/** Redis key of the cached `GET /v1/settings/client` answer (Step 20). */
+export const CLIENT_SETTINGS_CACHE_KEY = 'client-settings:v1';
 /** Services see a settings change (admin panel, Step 20) within this time. */
 export const MARKETPLACE_SETTINGS_CACHE_TTL_SECONDS = 60;
+/** `GET /v1/settings/client`: browsers and CDNs may keep it this long. */
+export const CLIENT_SETTINGS_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
 /** `GET /v1/settings/marketplace`: browsers and CDNs may keep it this long. */
 export const MARKETPLACE_SETTINGS_CACHE_CONTROL = 'public, max-age=300, stale-while-revalidate=600';
 

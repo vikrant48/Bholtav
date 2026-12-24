@@ -7,6 +7,7 @@ import { CategoriesService } from './categories.service.js';
 @Module({
   controllers: [CategoriesController],
   providers: [CategoriesRepository, CategoriesCache, CategoriesService],
-  exports: [CategoriesService],
+  // CategoriesCache: the admin category editor clears it (Step 20).
+  exports: [CategoriesService, CategoriesCache],
 })
 export class CategoriesModule {}

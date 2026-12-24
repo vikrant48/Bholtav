@@ -27,7 +27,6 @@ describe('loadEnv', () => {
       SMS_PROVIDER: 'console',
       GOOGLE_CLIENT_IDS: [],
       APPLE_CLIENT_IDS: [],
-      LISTING_ACTIVE_DAYS: 30,
       S3_BUCKET: 'bholtav-media',
       MEDIA_PUBLIC_BASE_URL: 'https://media.example.com',
       OPENSEARCH_URL: 'http://localhost:9200',
@@ -111,8 +110,20 @@ describe('loadEnv', () => {
       SMS_PROVIDER: 'msg91',
       MSG91_AUTH_KEY: 'key',
       MSG91_OTP_TEMPLATE_ID: 'template',
+      ADMIN_MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
     };
     expect(loadEnv(production).NODE_ENV).toBe('production');
+    const { ADMIN_MFA_ENCRYPTION_KEY: _key, ...withoutMfaKey } = production;
+    expect(() => loadEnv(withoutMfaKey)).toThrow(/ADMIN_MFA_ENCRYPTION_KEY/);
+    expect(() =>
+      loadEnv({
+        ...production,
+        ADMIN_MFA_ENCRYPTION_KEY: 'bG9jYWxfb25seV9hZG1pbl9tZmFfa2V5XzAwMDAwMDA=',
+      }),
+    ).toThrow(/ADMIN_MFA_ENCRYPTION_KEY/);
+    expect(() => loadEnv({ ...required, ADMIN_MFA_ENCRYPTION_KEY: 'too-short' })).toThrow(
+      /ADMIN_MFA_ENCRYPTION_KEY/,
+    );
     expect(() => loadEnv({ ...production, SMS_PROVIDER: 'console' })).toThrow(/SMS_PROVIDER/);
     expect(() =>
       loadEnv({

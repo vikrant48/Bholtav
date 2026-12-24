@@ -36,7 +36,9 @@ import { type TimeKeyset, timeKeysetCursor } from '../common/keyset.js';
 import { createValidationException } from '../common/validation-exception.js';
 import { ENV, type Env } from '../config/env.js';
 import { isPublicListing } from '../listings/saved-listing.view.js';
+import { BlocksService } from '../moderation/blocks.service.js';
 import { MarketplaceSettingsService } from '../offers/marketplace-settings.service.js';
+import { ReviewsService } from '../reviews/reviews.service.js';
 import { CheckoutTokens } from './checkout-tokens.js';
 import { type LockedOrder, type OrderEffects, OrderLifecycle } from './order-lifecycle.service.js';
 import { OrderPaymentsService } from './order-payments.service.js';
@@ -116,7 +118,9 @@ export class OrdersService {
     private readonly payments: OrderPaymentsService,
     private readonly settings: MarketplaceSettingsService,
     private readonly tokens: CheckoutTokens,
+    private readonly reviews: ReviewsService,
     @Inject(ENV) private readonly env: Env,
+    private readonly blocks: BlocksService,
   ) {}
 
   private get orders() {
@@ -204,13 +208,14 @@ export class OrdersService {
 
   private async views(userId: string, rows: readonly OrderRow[]): Promise<Order[]> {
     if (rows.length === 0) return [];
-    const [listings, members, tickets] = await Promise.all([
+    const [listings, members, tickets, reviews] = await Promise.all([
       this.orders.listingSummaries(
         rows.map((row) => row.listingId),
         this.env.MEDIA_PUBLIC_BASE_URL,
       ),
       this.orders.members(rows.map((row) => (row.buyerId === userId ? row.sellerId : row.buyerId))),
       this.orders.latestTickets(rows.map((row) => row.id)),
+      this.reviews.orderReviewStates(userId, rows),
     ]);
     const now = new Date();
     return rows.flatMap((row) => {
@@ -221,6 +226,7 @@ export class OrdersService {
           listing: listings.get(row.listingId),
           other: members.get(role === 'buyer' ? row.sellerId : row.buyerId),
           ticket: tickets.get(row.id),
+          review: reviews.get(row.id),
           now,
         }),
       ];
@@ -276,6 +282,8 @@ export class OrdersService {
       throw new NotFoundException(ListingErrorCode.NotFound);
     }
     if (listing.sellerId === userId) throw orderError(OrderErrorCode.OwnListing);
+    // Step 19: no orders between users when either blocked the other.
+    await this.blocks.assertCanContact(tx, userId, listing.sellerId);
     let payout: SellerPayoutAccount | undefined;
     if (input.method === 'secure_pay') {
       this.payments.requireGateway();

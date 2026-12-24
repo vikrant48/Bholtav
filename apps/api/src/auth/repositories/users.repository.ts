@@ -1,5 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type Database, type Db, eq, profiles, sql, type Tx, type User, users } from '@bholtav/db';
+import {
+  type Database,
+  type Db,
+  eq,
+  profiles,
+  sql,
+  type Tx,
+  type User,
+  users,
+  userTrust,
+} from '@bholtav/db';
 import { DATABASE } from '../../database/database.module.js';
 
 type Executor = Db | Tx;
@@ -77,9 +87,12 @@ export class UsersRepository {
   /**
    * Account deletion (DPDP): removes the profile and every personal identifier; the row stays,
    * with status `deleted`, so references (orders, reviews, audit logs) remain consistent.
+   * Step 18: reviews the user wrote stay (shown from a deleted user); their Trust Score row is
+   * removed (it would only cascade if the users row were deleted, and it never is).
    */
   async anonymise(tx: Tx, id: string): Promise<void> {
     await tx.delete(profiles).where(eq(profiles.userId, id));
+    await tx.delete(userTrust).where(eq(userTrust.userId, id));
     await tx
       .update(users)
       .set({

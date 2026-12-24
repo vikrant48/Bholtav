@@ -7,12 +7,14 @@ import {
   type StoredImageVariant,
 } from '@bholtav/db';
 import {
+  listingModerationView,
   type MyListing,
   type MyListingSummary,
   PUBLIC_LISTING_STATUSES,
   type PublicListing,
 } from '@bholtav/validation';
 import { toMedia } from '../media/media.view.js';
+import { trustSummaryOf } from '../users/trust.view.js';
 import type { ListingSummaryRecord, PublicListingRecord } from './listings.repository.js';
 
 const iso = (value: Date | null): string | null => (value === null ? null : value.toISOString());
@@ -51,6 +53,7 @@ export function toMyListing(
     video: video === null ? null : toMedia(video, publicBaseUrl),
     viewCount: listing.viewCount,
     rejectionReason: listing.rejectionReason,
+    moderation: listingModerationView(listing.status, listing.rejectionReason),
     submittedAt: iso(listing.submittedAt),
     publishedAt: iso(listing.publishedAt),
     expiresAt: iso(listing.expiresAt),
@@ -75,6 +78,7 @@ export function toMyListingSummary(
         : null,
     viewCount: listing.viewCount,
     rejectionReason: listing.rejectionReason,
+    moderation: listingModerationView(listing.status, listing.rejectionReason),
     publishedAt: iso(listing.publishedAt),
     expiresAt: iso(listing.expiresAt),
     createdAt: listing.createdAt.toISOString(),
@@ -166,6 +170,10 @@ export function toPublicListing(
           : null,
       memberSince: record.sellerSince.toISOString(),
       verified: record.sellerVerified,
+      trust: trustSummaryOf(record.sellerTrust, {
+        phoneVerified: record.sellerVerified,
+        idVerified: record.sellerIdVerified,
+      }),
     },
     publishedAt: listing.publishedAt.toISOString(),
   };

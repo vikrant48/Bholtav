@@ -16,9 +16,12 @@ import {
   type OrderRow,
   orders,
   profiles,
+  sellerPayoutAccounts,
   sql,
   type Tx,
   users,
+  userTrust,
+  type UserTrustRow,
 } from '@bholtav/db';
 import type { AccountStatus } from '@bholtav/shared-types';
 import { DATABASE } from '../database/database.module.js';
@@ -72,6 +75,10 @@ export interface PublicListingRecord {
   readonly sellerVerified: boolean;
   readonly sellerName: string | null;
   readonly sellerAvatar: MediaRow | null;
+  /** The seller's Trust Score (Step 18; null until the worker has scored them). */
+  readonly sellerTrust: UserTrustRow | null;
+  /** Secure Pay KYC done (payout account `activated`): the `id_verified` badge. */
+  readonly sellerIdVerified: boolean;
   readonly media: readonly MediaRow[];
 }
 
@@ -251,11 +258,15 @@ export class ListingsRepository {
         sellerVerified: sql<boolean>`${users.phoneVerifiedAt} IS NOT NULL`,
         sellerName: profiles.displayName,
         sellerAvatar: media,
+        sellerTrust: userTrust,
+        sellerIdVerified: sql<boolean>`COALESCE(${sellerPayoutAccounts.status} = 'activated', false)`,
       })
       .from(listings)
       .innerJoin(users, eq(users.id, listings.sellerId))
       .leftJoin(profiles, eq(profiles.userId, listings.sellerId))
       .leftJoin(media, eq(media.id, profiles.avatarMediaId))
+      .leftJoin(userTrust, eq(userTrust.userId, listings.sellerId))
+      .leftJoin(sellerPayoutAccounts, eq(sellerPayoutAccounts.userId, listings.sellerId))
       .where(eq(listings.id, id));
     if (row === undefined) return undefined;
     return { ...row, media: await this.mediaOf(id, reader) };

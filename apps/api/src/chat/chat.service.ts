@@ -33,6 +33,8 @@ import { hashRequest, IDEMPOTENCY_KEY_REUSED } from '../idempotency/idempotency.
 import { IdempotencyRepository } from '../idempotency/idempotency.repository.js';
 import { coverPhotosOf, isPublicListing } from '../listings/saved-listing.view.js';
 import { StorageService } from '../media/storage.service.js';
+import { BlocksService } from '../moderation/blocks.service.js';
+import { NewAccountLimitsService } from '../moderation/new-account-limits.service.js';
 import { OfferViewsService } from '../offers/offer-views.service.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.service.js';
 import { ChatBroadcaster } from './chat-broadcaster.js';
@@ -110,6 +112,8 @@ export class ChatService {
     private readonly limiter: RateLimiter,
     @Inject(ENV) private readonly env: Env,
     private readonly offerViews: OfferViewsService,
+    private readonly blocks: BlocksService,
+    private readonly newAccountLimits: NewAccountLimitsService,
   ) {}
 
   // ---- Conversations ---------------------------------------------------------------------------
@@ -141,6 +145,10 @@ export class ChatService {
       if (!(CHAT_STARTABLE_STATUSES as readonly string[]).includes(listing.status)) {
         throw new ConflictException(ChatErrorCode.ListingUnavailable);
       }
+      // Step 19: no new chat between users when either blocked the other, and new accounts start
+      // a few chats per day.
+      await this.blocks.assertCanContact(tx, userId, listing.sellerId);
+      await this.newAccountLimits.assert(tx, userId, 'conversation');
       const inserted = await this.repository.insertConversation(tx, {
         listingId,
         buyerId: userId,
@@ -268,6 +276,8 @@ export class ChatService {
         return { message: saved, members: null };
       }
 
+      // Step 19: a block in either direction ends the conversation for both members.
+      await this.blocks.assertCanContact(tx, conversation.buyerId, conversation.sellerId);
       const content = await this.content(tx, userId, conversation.dealAcceptedAt, input);
       const recipientId = otherMemberOf(conversation, userId);
       const message = await this.repository.insertMessage(tx, {
@@ -371,7 +381,7 @@ export class ChatService {
     records: readonly ConversationRecord[],
   ): Promise<Conversation[]> {
     if (records.length === 0) return [];
-    const [members, covers] = await Promise.all([
+    const [members, covers, blocked] = await Promise.all([
       this.repository.members(records.map((record) => otherMemberOf(record.row, userId))),
       coverPhotosOf(
         this.repository.replica,
@@ -381,16 +391,19 @@ export class ChatService {
           )
           .map((record) => record.row.listingId),
       ),
+      this.blocks.blockSet(userId),
     ]);
-    return records.map((record) =>
-      toConversation(
+    return records.map((record) => {
+      const otherId = otherMemberOf(record.row, userId);
+      return toConversation(
         record,
         userId,
-        members.get(otherMemberOf(record.row, userId)),
+        members.get(otherId),
         covers.get(record.row.listingId),
         this.env.MEDIA_PUBLIC_BASE_URL,
-      ),
-    );
+        blocked.has(otherId),
+      );
+    });
   }
 
   /**

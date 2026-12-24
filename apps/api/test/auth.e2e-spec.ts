@@ -589,9 +589,10 @@ describe('roles', () => {
       .set({ status: 'suspended' })
       .where(eq(users.id, session.user.id));
 
-    expect((await post('/auth/refresh', { refreshToken: session.refreshToken })).statusCode).toBe(
-      401,
-    );
+    // Step 20: refresh names the reason (the session family is ended all the same).
+    const refused = await post('/auth/refresh', { refreshToken: session.refreshToken });
+    expect(refused.statusCode).toBe(403);
+    expect(errorOf(refused)).toBe('auth.account_suspended');
     await clearOtpCooldown(phone);
     await post('/auth/otp/request', { phone });
     const blocked = await post('/auth/otp/verify', {

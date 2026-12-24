@@ -35,6 +35,7 @@ import { CategoriesService } from '../categories/categories.service.js';
 import { createValidationException } from '../common/validation-exception.js';
 import { ENV, type Env } from '../config/env.js';
 import { distanceKm } from '../listings/listings.view.js';
+import { BlocksService } from '../moderation/blocks.service.js';
 import { SEARCH_CLIENT } from './search-client.provider.js';
 import { SearchCache } from './search.cache.js';
 import { SearchRepository } from './search.repository.js';
@@ -225,13 +226,15 @@ export class ListingSearchService {
     private readonly categories: CategoriesService,
     private readonly cache: SearchCache,
     private readonly repository: SearchRepository,
+    private readonly blocks: BlocksService,
   ) {}
 
   private get index(): string {
     return listingsAlias(this.env.OPENSEARCH_INDEX_PREFIX);
   }
 
-  async search(query: ListingSearchQuery): Promise<ListingSearchResult> {
+  async search(query: ListingSearchQuery, caller: SearchCaller = {}): Promise<ListingSearchResult> {
+    const blocked = await this.blockedSellers(caller);
     const scope = await this.categories.searchScope(query.category);
     const fields = scope.category?.fields ?? [];
     const attributes = resolveAttributeFilters(query.attributes, fields);
@@ -267,12 +270,15 @@ export class ListingSearchService {
       searchAfter,
       facets: facetAttributes === undefined ? undefined : { attributes: facetAttributes },
       now: currentMinute(),
+      excludeSellerIds: blocked.length > 0 ? blocked : undefined,
     };
 
-    // Later pages are not cached: the cursor makes almost every request unique.
-    const cacheKey = firstPage
-      ? this.cache.key('search', { ...params, now: undefined, size: query.limit })
-      : undefined;
+    // Later pages are not cached: the cursor makes almost every request unique. Nor are results
+    // without the caller's blocked users (personal).
+    const cacheKey =
+      firstPage && blocked.length === 0
+        ? this.cache.key('search', { ...params, now: undefined, size: query.limit })
+        : undefined;
     const cached =
       cacheKey === undefined
         ? undefined
@@ -359,12 +365,13 @@ export class ListingSearchService {
       await this.cache.set(cacheKey, feed, { onlyIfPopular: false });
     }
 
+    const blocked = new Set(await this.blockedSellers(caller));
     return {
       location,
       sections: feed.sections.map((section) => ({
         id: section.id,
         items: section.items
-          .filter((item) => item.sellerId !== caller.userId)
+          .filter((item) => item.sellerId !== caller.userId && !blocked.has(item.sellerId))
           .slice(0, query.limit)
           .map(({ sellerId: _sellerId, ...item }) => ({
             ...item,
@@ -372,6 +379,12 @@ export class ListingSearchService {
           })),
       })),
     };
+  }
+
+  /** Sellers left out for the caller (Step 19): users they blocked or who blocked them. */
+  private async blockedSellers(caller: SearchCaller): Promise<string[]> {
+    if (caller.userId === undefined) return [];
+    return [...(await this.blocks.blockSet(caller.userId))].sort();
   }
 
   private async runFeed(

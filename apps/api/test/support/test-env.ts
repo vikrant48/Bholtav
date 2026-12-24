@@ -19,6 +19,7 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     REDIS_KEY_PREFIX: `test-${randomBytes(6).toString('hex')}:`,
     JWT_ACCESS_SECRET: 'test-only-jwt-access-secret-0123456789abcdef',
     OTP_PEPPER: 'test-only-otp-pepper-0123456789abcdef0123',
+    ADMIN_MFA_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     SMS_PROVIDER: 'console',
     GOOGLE_CLIENT_IDS: TEST_GOOGLE_CLIENT_ID,
     APPLE_CLIENT_IDS: TEST_APPLE_CLIENT_ID,

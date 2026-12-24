@@ -76,7 +76,7 @@ export interface LockedOrder {
 
 /** How the reservation of an order that did not go ahead ends. */
 export type ReservationRelease =
-  | { readonly status: 'cancelled'; readonly cancelledBy: 'buyer' | 'seller' }
+  | { readonly status: 'cancelled'; readonly cancelledBy: 'buyer' | 'seller' | 'moderation' }
   | { readonly status: 'expired' };
 
 export interface OrderChangeInput<T> {
@@ -236,7 +236,10 @@ export class OrderLifecycle {
           locked,
           by === 'buyer' || by === 'seller'
             ? { status: 'cancelled', cancelledBy: by }
-            : { status: 'expired' },
+            : // Support cancelled the order (Step 20, meetup problem): like a moderator's action.
+              by === 'admin'
+              ? { status: 'cancelled', cancelledBy: 'moderation' }
+              : { status: 'expired' },
         );
       }
     }
@@ -316,7 +319,10 @@ export class OrderLifecycle {
           buyerId: negotiation.buyerId,
           sellerId: negotiation.sellerId,
           status: negotiation.status,
-          by: end.status === 'cancelled' ? end.cancelledBy : 'system',
+          by:
+            end.status === 'cancelled' && end.cancelledBy !== 'moderation'
+              ? end.cancelledBy
+              : 'system',
           reservationId: ended.id,
           reservationStatus: ended.status,
         });

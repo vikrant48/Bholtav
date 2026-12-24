@@ -1,10 +1,26 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
-import { categories, createDatabase, type Database, eq, type Listing, listings } from '@bholtav/db';
+import {
+  categories,
+  createDatabase,
+  type Database,
+  eq,
+  type Listing,
+  listings,
+  profiles,
+  users,
+} from '@bholtav/db';
 import { createTestDatabase, type TestDatabase } from '@bholtav/db/testing';
-import type { AuthSession } from '@bholtav/validation';
+import type {
+  AdminLoginResult,
+  AdminMfaSetupResult,
+  AuthSession,
+  StaffRole,
+} from '@bholtav/validation';
+import { base32Decode, totpCode } from '../../src/admin/auth/totp.js';
 import { configureApp, createFastifyAdapter } from '../../src/app.factory.js';
 import { AppModule } from '../../src/app.module.js';
+import { PasswordService } from '../../src/auth/password.service.js';
 import { SMS_PROVIDER } from '../../src/auth/sms/sms-provider.js';
 import type { Env } from '../../src/config/env.js';
 import { RecordingSmsProvider } from './recording-sms-provider.js';
@@ -89,6 +105,52 @@ export class MeHarness {
     return response.json<AuthSession>();
   }
 
+  /**
+   * A staff member signed in to the admin panel (email + password, 2FA set up with a code computed
+   * from the returned secret): the session every `/v1/admin/*` route needs.
+   */
+  async staffSession(role: StaffRole): Promise<StaffSession> {
+    this.counter += 1;
+    const email = `${this.name}-${role}-${String(this.counter)}@staff.test`;
+    const password = 'correct horse battery staple';
+    const passwordHash = await new PasswordService().hash(password);
+    const [user] = await this.db.primary
+      .insert(users)
+      .values({ email, emailVerifiedAt: new Date(), passwordHash, role })
+      .returning({ id: users.id });
+    if (user === undefined) throw new Error('no staff user');
+    await this.db.primary
+      .insert(profiles)
+      .values({ userId: user.id, displayName: `Staff ${role}` });
+
+    const login = await this.app.inject({
+      method: 'POST',
+      url: '/v1/admin/auth/login',
+      payload: { email, password },
+    });
+    const challenge = login.json<AdminLoginResult>();
+    if (challenge.step !== 'mfa_setup') throw new Error(`unexpected login step ${login.body}`);
+    const secret = base32Decode(challenge.secret);
+    const setup = await this.app.inject({
+      method: 'POST',
+      url: '/v1/admin/auth/mfa/setup',
+      payload: {
+        challengeToken: challenge.challengeToken,
+        code: totpCode(secret, Math.floor(Date.now() / 1000)),
+      },
+    });
+    if (setup.statusCode !== 200) throw new Error(`2FA setup failed: ${setup.body}`);
+    const result = setup.json<AdminMfaSetupResult>();
+    return {
+      userId: user.id,
+      email,
+      password,
+      secret,
+      accessToken: result.session.accessToken,
+      recoveryCodes: result.recoveryCodes,
+    };
+  }
+
   /** A complete listing of the seller, moved to `status` the way moderation does. */
   async listing(
     sellerId: string,
@@ -147,6 +209,15 @@ export class MeHarness {
   }
 }
 
-export const authHeader = (session: AuthSession) => ({
+export interface StaffSession {
+  readonly userId: string;
+  readonly email: string;
+  readonly password: string;
+  readonly secret: Buffer;
+  readonly accessToken: string;
+  readonly recoveryCodes: readonly string[];
+}
+
+export const authHeader = (session: AuthSession | StaffSession) => ({
   authorization: `Bearer ${session.accessToken}`,
 });

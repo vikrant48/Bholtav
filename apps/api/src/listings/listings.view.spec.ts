@@ -61,6 +61,15 @@ function mediaRow(values: Partial<Media>): Media {
     uploadExpiresAt: now,
     processedAt: now,
     deletedAt: null,
+    phash: null,
+    phashPart0: null,
+    phashPart1: null,
+    phashPart2: null,
+    phashPart3: null,
+    moderationStatus: null,
+    nsfwConfidence: null,
+    moderationLabels: null,
+    moderationCheckedAt: null,
     createdAt: now,
     updatedAt: now,
     ...values,
@@ -74,6 +83,8 @@ function record(values: Partial<PublicListingRecord> = {}): PublicListingRecord 
     sellerSince: now,
     sellerVerified: true,
     sellerName: 'Priya',
+    sellerTrust: null,
+    sellerIdVerified: false,
     sellerAvatar: null,
     media: [
       mediaRow({}),
@@ -114,6 +125,49 @@ describe('toPublicListing', () => {
     expect(view?.photos.map((photo) => photo.id)).toEqual(['01900000-0000-7000-8000-0000000000f1']);
     expect(view?.photos[0]?.variants.thumb.url).toBe(`${BASE}/images/x/thumb.webp`);
     expect(view?.video).toMatchObject({ playbackId: 'playback-1', durationSeconds: 7.5 });
+  });
+
+  it('shows the seller as new until scored, then the Trust Score and badges (Step 18)', () => {
+    expect(toPublicListing(record({ sellerIdVerified: true }), BASE)?.seller.trust).toEqual({
+      score: null,
+      isNew: true,
+      badges: ['new', 'phone_verified', 'id_verified'],
+      ratingAvg: null,
+      ratingCount: 0,
+      completedSales: 0,
+      responseTime: null,
+    });
+    const scored = toPublicListing(
+      record({
+        sellerTrust: {
+          userId: listing.sellerId,
+          score: 82,
+          isNew: false,
+          badges: ['phone_verified', 'top_rated', 'quick_responder'],
+          ratingAvg: 4.8,
+          ratingCount: 6,
+          completedSales: 7,
+          completedPurchases: 1,
+          medianResponseSeconds: 900,
+          respondedConversations: 9,
+          upheldReports: 0,
+          components: {},
+          computedAt: now,
+          formulaVersion: 1,
+        },
+      }),
+      BASE,
+    );
+    expect(scored?.seller.trust).toEqual({
+      score: 82,
+      isNew: false,
+      badges: ['phone_verified', 'top_rated', 'quick_responder'],
+      ratingAvg: 4.8,
+      ratingCount: 6,
+      completedSales: 7,
+      responseTime: 'within_hour',
+    });
+    expect(publicListingSchema.parse(scored)).toEqual(scored);
   });
 
   it('hides listings that are not public, and listings of sellers who are not active', () => {

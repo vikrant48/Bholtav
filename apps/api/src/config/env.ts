@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import { databaseEnvShape, storageEnvShape } from '@bholtav/db';
 import { assertTestModeKey, razorpayEnvShape, refineRazorpayEnv } from '@bholtav/payments';
 import { searchEnvShape } from '@bholtav/search';
-import { DEFAULT_LISTING_ACTIVE_DAYS } from '@bholtav/validation';
 import { z } from 'zod';
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -20,6 +19,11 @@ const commaList = z
 
 /** Values that appear in `.env.example`: fine locally, never acceptable in production. */
 const LOCAL_ONLY_MARKER = 'local_only';
+
+/** A base64 (or base64url) string of exactly 32 bytes. */
+function isAesKey(value: string): boolean {
+  return /^[A-Za-z0-9+/_-]{43}=?$/.test(value) && Buffer.from(value, 'base64').length === 32;
+}
 
 export const envSchema = z
   .object({
@@ -75,16 +79,16 @@ export const envSchema = z
     MUX_CORS_ORIGIN: z.string().min(1).default('http://localhost:3000'),
 
     /**
-     * Days a listing stays active before it expires (renewing starts a new period). The worker
-     * reads the same variable when it activates a listing: keep both equal.
-     * TODO(Step 20): move to the admin-editable settings.
+     * AES-256-GCM key of the admin panel's authenticator secrets (Step 20): 32 random bytes,
+     * base64. Required in production; without it (locally) admin sign-in answers 503.
+     * Generate one with: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
      */
-    LISTING_ACTIVE_DAYS: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(365)
-      .default(DEFAULT_LISTING_ACTIVE_DAYS),
+    ADMIN_MFA_ENCRYPTION_KEY: z
+      .string()
+      .refine((value) => isAesKey(value), {
+        error: 'ADMIN_MFA_ENCRYPTION_KEY must be 32 bytes, base64-encoded',
+      })
+      .optional(),
 
     /**
      * Razorpay (Secure Pay, Step 17): key ID + key secret (both or neither), the webhook secret of
@@ -146,6 +150,23 @@ export const envSchema = z
       });
     }
     if (env.NODE_ENV !== 'production') return;
+    if (env.ADMIN_MFA_ENCRYPTION_KEY === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ADMIN_MFA_ENCRYPTION_KEY'],
+        message: 'ADMIN_MFA_ENCRYPTION_KEY is required in production',
+      });
+    } else if (
+      Buffer.from(env.ADMIN_MFA_ENCRYPTION_KEY, 'base64')
+        .toString('latin1')
+        .includes(LOCAL_ONLY_MARKER)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ADMIN_MFA_ENCRYPTION_KEY'],
+        message: 'ADMIN_MFA_ENCRYPTION_KEY is the local development value; set a real key',
+      });
+    }
     if (env.SMS_PROVIDER === 'console') {
       ctx.addIssue({
         code: 'custom',
