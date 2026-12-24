@@ -63,29 +63,30 @@ Stop the apps with `Ctrl+C`. Stop the services with `docker compose down`
 
 ## Everyday commands
 
-| Command                                 | What it does                                                                                |
-| --------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `pnpm dev`                              | Run every app in watch mode                                                                 |
-| `pnpm dev --filter "@bholtav/api..."`   | Run one app plus watchers for the packages it uses (without `...`: packages are built once) |
-| `pnpm lint`                             | ESLint everywhere                                                                           |
-| `pnpm typecheck`                        | TypeScript (strict) everywhere                                                              |
-| `pnpm test`                             | Unit + integration tests (integration tests need Docker running)                            |
-| `pnpm build`                            | Production build of every app and package                                                   |
-| `pnpm format` / `pnpm format:check`     | Prettier write / check                                                                      |
-| `pnpm check`                            | Format check, lint, typecheck, test (CI also runs `build` and `check:generated`)            |
-| `pnpm api:generate`                     | Regenerate the OpenAPI document and the typed API client                                    |
-| `pnpm check:generated`                  | Fail if the OpenAPI document, API client or database migrations are out of date             |
-| `pnpm db:migrate`                       | Apply pending database migrations                                                           |
-| `pnpm db:rollback [--steps N \| --all]` | Undo the last migration (or N, or all of them)                                              |
-| `pnpm db:status`                        | List applied and pending migrations                                                         |
-| `pnpm db:seed`                          | Insert the categories and the development accounts (refuses to run in production)           |
-| `pnpm db:seed-categories`               | Insert or update the category tree only (reference data; runs in every environment)         |
-| `pnpm db:generate`                      | Generate a migration from Drizzle schema changes (then write its `.down.sql`)               |
-| `pnpm search:reindex`                   | Rebuild the listings search index from PostgreSQL (no downtime)                             |
-| `docker compose up -d --wait`           | Start local services in the background                                                      |
-| `docker compose ps`                     | Show service status                                                                         |
-| `docker compose logs -f <service>`      | Follow a service's logs                                                                     |
-| `docker compose down`                   | Stop local services (data is kept)                                                          |
+| Command                                 | What it does                                                                                                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                              | Run every app in watch mode                                                                                                                    |
+| `pnpm dev --filter "@bholtav/api..."`   | Run one app plus watchers for the packages it uses (without `...`: packages are built once)                                                    |
+| `pnpm lint`                             | ESLint everywhere                                                                                                                              |
+| `pnpm typecheck`                        | TypeScript (strict) everywhere                                                                                                                 |
+| `pnpm test`                             | Unit + integration tests (integration tests need Docker running)                                                                               |
+| `pnpm build`                            | Production build of every app and package                                                                                                      |
+| `pnpm format` / `pnpm format:check`     | Prettier write / check                                                                                                                         |
+| `pnpm check`                            | Format check, lint, typecheck, test (CI also runs `build` and `check:generated`)                                                               |
+| `pnpm api:generate`                     | Regenerate the OpenAPI document and the typed API client                                                                                       |
+| `pnpm check:generated`                  | Fail if the OpenAPI document, API client or database migrations are out of date                                                                |
+| `pnpm db:migrate`                       | Apply pending database migrations                                                                                                              |
+| `pnpm db:rollback [--steps N \| --all]` | Undo the last migration (or N, or all of them)                                                                                                 |
+| `pnpm db:status`                        | List applied and pending migrations                                                                                                            |
+| `pnpm db:seed`                          | Insert the categories and the development accounts (refuses to run in production)                                                              |
+| `pnpm db:seed-categories`               | Insert missing categories, fields and options only (never overwrites admin edits; every env)                                                   |
+| `pnpm admin:create`                     | Create an admin account (email + password) or promote an existing one; prompts, or reads `ADMIN_EMAIL`, `ADMIN_DISPLAY_NAME`, `ADMIN_PASSWORD` |
+| `pnpm db:generate`                      | Generate a migration from Drizzle schema changes (then write its `.down.sql`)                                                                  |
+| `pnpm search:reindex`                   | Rebuild the listings search index from PostgreSQL (no downtime)                                                                                |
+| `docker compose up -d --wait`           | Start local services in the background                                                                                                         |
+| `docker compose ps`                     | Show service status                                                                                                                            |
+| `docker compose logs -f <service>`      | Follow a service's logs                                                                                                                        |
+| `docker compose down`                   | Stop local services (data is kept)                                                                                                             |
 
 ## Shared packages
 
@@ -135,7 +136,11 @@ phone OTP (`otp/request`, `otp/verify`), `email/register`, `email/login`, `googl
   session out. Web clients (`device.platform = "web"`) get the refresh token as an httpOnly cookie.
 - Google/Apple sign-in need `GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS` in `apps/api/.env`
   (empty = that sign-in answers 503).
-- Routes for staff use `@Roles('moderator', 'admin')`.
+- Routes for staff use `@Roles('moderator', 'admin')`. Every `/v1/admin/*` route (except
+  `/v1/admin/auth/*`) also needs an admin panel session (password + 2FA): an app session of a staff
+  member answers 403 `admin.session_required`, and an admin panel token is refused on app routes.
+- Suspended or banned accounts: sign-in and refresh answer 403 `auth.account_suspended` (with
+  `until` when the suspension has an end date) or `auth.account_banned`.
 - Categories (public): `GET /v1/categories` (the tree) and `GET /v1/categories/{idOrSlug}` (one
   category with its listing fields), cached in Redis.
 - Profile: `GET`/`PUT /v1/me/profile` (name, photo, default location, language). A new user's
@@ -199,9 +204,9 @@ The sell flow saves a draft at every step; publishing sends it to automatic revi
 
 - **Lifecycle**: `draft → pending_review → active → reserved → sold`, plus `rejected`, `expired`,
   `archived` and `removed`. The database enforces the allowed transitions.
-- **Review** (worker, queue `listing-moderation`): basic checks only for now — seller active,
-  category still open, details valid, 3–10 photos and the video ready. Approved listings stay
-  active for `LISTING_ACTIVE_DAYS` (default 30, in both `apps/api/.env` and `apps/worker/.env`);
+- **Review** (worker, queue `listing-moderation`): seller active, category still open, details
+  valid, 3–10 photos and the video ready, plus the moderation checks (see "Moderation"). Approved listings stay
+  active for `listingActiveDays` days (default 30; `marketplace_settings`, edited in the admin panel);
   the worker expires them every 10 minutes, and reviews any listing still waiting after 15 minutes
   (its job was lost). Rejected listings carry a `listing.rejected.*` reason;
   the seller fixes them and publishes again.
@@ -335,15 +340,83 @@ details → photos → video → price → location → preview → publish**, w
   both mark completed) or Secure Pay (escrow through Razorpay Route; the buyer pays the price +
   the buyer protection fee). My orders: `/orders` on the web, "My orders" in the app.
 - Payment happens on the website page `/pay/<orderId>`; the app opens it in an in-app browser.
-  The money is held until the buyer confirms receipt, or 48 h after the seller marks it handed
-  over; disputes open a support ticket.
+  The money is held until the buyer confirms receipt, or `escrow_auto_release_hours` (default 48)
+  after the seller marks it handed over; disputes open a support ticket. Both apps read such
+  admin-editable values from `GET /v1/settings/client`.
 - Sellers turn on Secure Pay at `/settings/secure-pay` (web) or "Secure Pay setup" (app) after
-  KYC (PAN + bank account, sent to Razorpay; only the last 4 digits are stored).
+  KYC (PAN + bank account, sent to Razorpay; only the last 4 digits are stored). When Razorpay
+  asks for clarification the seller gets an alert (and push) and can send the form again there.
 - Razorpay test mode: put test keys (`rzp_test_…`) in `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`
   in `apps/api/.env` and `apps/worker/.env`, and the webhook secret in `RAZORPAY_WEBHOOK_SECRET`.
   For webhooks locally, expose `POST /v1/webhooks/razorpay` through a tunnel (e.g. cloudflared)
   and add that URL in the Razorpay dashboard (test mode). Without keys only meet in person works.
 - After pulling Step 17: `pnpm install` and `pnpm db:migrate` (migration 0016).
+
+## Reviews and Trust Score
+
+- After a completed order, buyer and seller rate each other once (1–5 stars + optional comment)
+  on the order screen within 14 days. Reviews are hidden until both have rated or the 14 days end.
+- The worker computes each user's Trust Score (0–100) from verifications, ratings, completed
+  deals, chat response time, account age and (from Step 19) upheld reports, and keeps badges
+  (phone/ID verified, top rated, quick responder, experienced seller, new). Users without a
+  completed deal show "New".
+- Score and badges appear on the product page's seller card and on public profiles (web
+  `/u/<id>`, app user screen); the search index uses the score for "Recommended".
+- After pulling Step 18: `pnpm db:migrate` (migration 0017).
+
+## Moderation and anti-fraud
+
+- **Automatic checks** on every published or edited listing (worker queue `listing-moderation`):
+  banned words, NSFW photos, duplicate photos across accounts, price far below market, and bursts
+  from new accounts. Clear violations are rejected; doubtful ones wait in `pending_review` for a
+  moderator.
+- **Setup**: `pnpm db:migrate` (0017, 0018) and `pnpm db:seed-moderation` (banned words +
+  settings row; `pnpm db:seed` also runs it).
+- **NSFW photos**: `IMAGE_MODERATION_PROVIDER=rekognition` with `AWS_REKOGNITION_REGION`
+  (default `ap-south-1`) and AWS credentials in `apps/worker/.env`; locally `none` skips the check.
+- **New accounts** (first 7 days): limits on listings, chats and offers; values in the
+  `moderation_settings` table.
+- **Reports and blocks**: `POST /v1/reports`; `POST`/`DELETE`/`GET /v1/blocks`. Three reports from
+  different accounts hide an active listing until a moderator decides.
+- **Moderators**: `/v1/admin/moderation/*` (queue, approve, reject, remove, reports, suspend users,
+  hide reviews).
+- **Worker (Step 20)**: suspensions with an end date are lifted automatically every 5 minutes
+  (audit entry with actor `system`, `user.unsuspended`); after a ban (`user.banned`) the worker
+  removes any of the user's listings still live (pending review, active, reserved; not those with
+  an open order), which closes their negotiations and cancels reservations by `moderation`.
+  Banned-term edits reach the worker within 60 seconds. Sellers get an in-app + push notice when
+  their payout account is activated or needs clarification.
+
+## Admin panel (apps/admin)
+
+- `pnpm --filter @bholtav/admin dev` → http://localhost:3001. English only (internal tool). Set
+  `API_URL` in `apps/admin/.env`: `/v1/*` is proxied to the API so the admin refresh cookie
+  (`bholtav_admin_refresh`, Path `/v1/admin/auth`) is first-party.
+- Sign-in: email + password, then an authenticator app code (2FA is set up on the first sign-in
+  with a QR code drawn in the browser; the 10 recovery codes are shown once). The access token
+  stays in memory; the panel signs out after 30 minutes without activity (the API enforces 30 min
+  idle / 8 h absolute too).
+- Moderators see Dashboard, Moderation queue, Reports, Users (suspend, hide reviews) and Disputes;
+  admins see everything (bans, payouts, categories, settings, banned terms, staff, audit log). The
+  sidebar shows live open counts (cases, reports, disputes), refreshed every minute.
+- **API** (`/v1/admin/*`, Swagger tag per area; every staff action writes one `audit_logs` row in
+  the same transaction): `auth` (login → `mfa/setup` or `mfa/verify` → session; `refresh`,
+  `logout`, `me`), `stats`, `users` (search, detail, suspend/unsuspend, ban/unban), `staff`,
+  `moderation`, `reports`, `reviews`, `support-tickets`, `payouts` (read-only), `categories`,
+  `settings`, `banned-terms`, `audit-logs`. Public `GET /v1/settings/client` gives the apps the
+  admin-editable values.
+- After pulling Step 20: `pnpm install`, `pnpm db:migrate` (migration 0019), set
+  `ADMIN_MFA_ENCRYPTION_KEY` in `apps/api/.env` and `API_URL` in `apps/admin/.env`, then
+  `pnpm admin:create`.
+- **First admin**: `pnpm admin:create` (see Everyday commands). Admins then promote or demote staff
+  and reset 2FA in the panel; the last admin cannot be demoted.
+- **2FA secrets** are encrypted with `ADMIN_MFA_ENCRYPTION_KEY` (32 random bytes, base64:
+  `openssl rand -base64 32`; required in production). Changing the key makes every staff member
+  set up 2FA again (an admin resets it). Without the key the admin sign-in answers 503.
+- `LISTING_ACTIVE_DAYS` is gone from `apps/api/.env`: listing timings are in `marketplace_settings`
+  (edited in the panel).
+- Security headers: a per-request nonce Content-Security-Policy (`src/proxy.ts`), no framing,
+  `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`.
 
 ## Search indexing
 
@@ -464,6 +537,8 @@ OTP is printed in the API log (see above).
 - **Language**: English / हिन्दी switch on the Profile tab. Texts are in `@bholtav/i18n`.
 - **Profile photo**: uploaded as soon as it is picked (see Media uploads) and saved with the
   profile. The worker must be running for it to become ready.
+- **Suspended or banned accounts**: sign-in and session refresh are refused; both apps sign the
+  user out and the sign-in screen says why (with the end date of a suspension).
 
 ## Environment variables
 

@@ -281,8 +281,10 @@ the decision applies.
 - Each category has an attribute schema (the category-specific listing fields: type, options,
   required, min/max, filterable), validated with Zod in packages/validation. A sub-category
   inherits its parent's fields and can replace them by key.
-- The tree lives in code (`packages/db/src/category-data.ts`) and is upserted by slug with
-  `pnpm db:seed-categories` in every environment. Shipped slugs and option values never change.
+- The starting tree lives in code (`packages/db/src/category-data.ts`). Since Step 20 the database
+  is the source of truth: `pnpm db:seed-categories` only inserts missing categories, fields and
+  options, and admins edit the tree in the admin panel (8.25). Shipped slugs, field keys, field
+  types and option values never change (options can only be deprecated).
 - Public API: `GET /v1/categories` and `GET /v1/categories/{idOrSlug}`, cached in Redis for 10 min.
 
 ### 8.12 Media uploads (Step 7, 2026-12-20)
@@ -304,8 +306,9 @@ the decision applies.
 - Every change saves a draft; publish → automatic review in the worker. For now the review does
   basic checks only (seller active, category open, details valid, 3–10 photos and video ready)
   (user decision). Full moderation and anti-fraud come in Step 19.
-- Active listings expire after 30 days (`LISTING_ACTIVE_DAYS`, user decision); renew when expired
-  or with ≤ 3 days left.
+- Active listings expire after 30 days (user decision; `listing_active_days` in
+  `marketplace_settings` since Step 20); renew when expired or with ≤ 3 days left
+  (`listing_renew_window_days`).
 - Delete: a draft is erased with its media; a published listing is archived (user decision).
 - Buyers get `PublicListing` only: approximate location (0.01° grid, ~1 km, a generated column),
   never the exact point, the hidden minimum price or a phone number. Non-public listings answer 404.
@@ -343,8 +346,7 @@ the decision applies.
   `updated_at`), so a late job never overwrites newer data.
 - `pnpm search:reindex` rebuilds the whole index without downtime: new index → alias switch →
   replay changes made meanwhile → delete the old index. One run at a time.
-- Open items: Trust Score in the index (Step 18); re-sync a seller's listings when their account is
-  suspended (Step 19); AWS request signing and at least 1 replica in production (Step 21).
+- Open items: AWS request signing and at least 1 replica in production (Step 21).
 
 ### 8.16 Search API (Step 11, 2026-12-21)
 
@@ -387,13 +389,12 @@ the decision applies.
   same rows (user decision).
 - Saved searches (max 20 per user) are matched against new listings as soon as they are published
   (OpenSearch percolator). At most one alert per saved search per hour, batched (user decision;
-  `SAVED_SEARCH_ALERT_WINDOW_MINUTES`).
+  `saved_search_alert_window_minutes` in `marketplace_settings` since Step 20).
 - Price-drop alerts on saved items (max 500 favourites per user): at most one per item per 24 h
-  (`PRICE_DROP_ALERT_MIN_INTERVAL_HOURS`).
+  (`price_drop_alert_min_interval_hours` in `marketplace_settings` since Step 20).
 - Recently viewed is stored on the account: the last 50 listings, kept 90 days, can be cleared,
   deleted with the account (user decision).
-- Open items: alert timings editable in the admin panel (Step 20); include the new data in the
-  DPDP data export when it is built.
+- Open items: include the new data in the DPDP data export when it is built.
 
 ### 8.19 Chat (Step 14, 2026-12-23)
 
@@ -422,7 +423,7 @@ the decision applies.
 
 - The bargaining values from 8.4 (and the escrow auto-release time and buyer protection fee from
   8.3) live in a one-row `marketplace_settings` table; the API and worker read it (cached ≤ 60 s).
-  Admin editing comes with Step 20.
+  Admins edit it in the admin panel (Step 20).
 - Tables: `negotiations` (one open per buyer + listing, a partial unique index), `offers` (each
   buyer range or seller counter) and `reservations` (one active per listing). Database triggers
   allow only the valid state changes. The rules are pure functions in packages/validation
@@ -445,8 +446,7 @@ the decision applies.
 - The worker expires offers and reservations every minute.
 - Offer cards in chat are built per viewer with their allowed actions and update live through the
   realtime `offer:updated` event.
-- Open items: admin editing of the settings (Step 20); a listing removed by
-  moderation records its reservation as "cancelled by seller" (Step 19); the generated api-client
+- Open items: the generated api-client
   types drop `null` from nullable enums (`Negotiation.closedReason`, `ListingOfferState.reason`),
   so apps use the shared Zod types for these; the chat's reservation banner appears only when the
   deal's offer card is among the loaded messages.
@@ -524,10 +524,119 @@ the decision applies.
 - The worker runs the order timers every minute (unpaid orders, meetup auto-complete and timeout,
   escrow release, hand-over refund) and sends `order.updated` notifications.
 - Account deletion is refused while the user has an open order.
-- Open items: admin resolution for meetup problems, admin UI for tickets and settings, seller
-  notice when the payout account is activated or needs clarification, resubmitting fields Razorpay
-  asks to clarify (Step 20); alerts on repeated failed releases/refunds (Step 22); Razorpay calls
+- Open items: alerts on repeated failed releases/refunds (Step 22); Razorpay calls
   run while the order rows are locked, and a Razorpay success followed by a failed database commit
   relies on webhooks and the worker to reconcile (review at the test checkpoint); not yet tried
   against real Razorpay test-mode traffic; the Android return link may open a second order screen
   (Step 24); include orders and payout accounts in the DPDP data export.
+
+### 8.23 Reviews + Trust Score (Step 18, 2026-12-24)
+
+- After a **completed** order, the buyer and the seller can each rate the other once (1–5 stars +
+  an optional comment, at most 1000 characters) within `review_window_days` (14, in
+  `marketplace_settings`): `POST /v1/orders/{id}/review` (`Idempotency-Key`). Reviews are
+  double-blind: hidden until both have rated or the window ends, then both become visible (user
+  decision). Reviews cannot be edited; comments are public, so contact details are refused.
+- Trust Score 0–100, computed by the worker (`trust-score` queue, shortly after a review, a
+  completed order or a payout-account change, and nightly for recently active users) with a pure
+  formula in packages/validation (`trust-score.ts`, `TRUST_FORMULA_VERSION` 1): verifications up to
+  20 (phone 10, email 4, ID = Secure Pay KYC 6), ratings up to 35 (average pulled towards 3.5 until
+  there are enough reviews), completed deals up to 15, chat response time up to 10 (median first
+  reply, last 90 days), account age up to 10 (full after a year), minus 10 per upheld report in
+  180 days (at most −30; reports arrive in Step 19, until then 0) (user decision). Stored in
+  `user_trust`.
+- Users with no completed deal show "New" instead of the number; the score is still used for
+  ranking (user decision).
+- Badges: phone verified, ID verified, top rated (4.5+ from 5+ reviews), quick responder (median
+  first reply ≤ 1 h, 5+ chats), experienced seller (10+ completed sales), new (user decision).
+- Shown on the product page's seller card and on the public profile (`GET /v1/users/{id}/profile`
+  and `/reviews`, web `/u/<id>` noindex, mobile `user/<id>`); `GET /v1/me/trust` gives the owner
+  the score parts and tips. The search index carries `sellerTrustScore` (updated when a score
+  changes) and "Recommended" uses it.
+- Notifications: "rate your deal" when an order completes, and "you got a review" when it becomes
+  visible.
+- Open items: profiles are
+  cached (Redis 5 min, HTTP 60 s), so score changes show up to ~5 min late; no "see this seller's
+  items" link yet (search has no seller filter); "verified seller" in search is still phone
+  verified (8.16); include reviews and trust data in the DPDP data export.
+
+### 8.24 Moderation + anti-fraud (Step 19, 2026-12-24)
+
+- Every published or edited listing is checked by the worker (`listing-moderation` queue): banned
+  words (English, Hindi, Hinglish; normalised so spacing and stretched letters do not hide a word;
+  list in `banned_terms`, seeded with `pnpm db:seed-moderation`), NSFW photos (AWS Rekognition),
+  duplicate photos across accounts (perceptual hash, distance ≤ 4), price far below market (under
+  35% of the median of at least 10 similar active listings) and listing bursts from new accounts.
+  Editing an active listing's text or photos checks it again; findings a moderator already approved
+  are not raised again.
+- Clear violations (a "reject" banned word, nudity with high confidence) are rejected
+  automatically; uncertain ones (a "review" word, lower-confidence nudity, duplicate photos, very
+  low price, new-account burst) go to `pending_review` with a moderator case (user decision). The
+  seller sees only a category-level reason (`moderation.*`), never the matched word, and can edit
+  and publish again.
+- NSFW: `IMAGE_MODERATION_PROVIDER` = `rekognition` (required in production) or `none` (local,
+  skipped and logged); region `AWS_REKOGNITION_REGION` (ap-south-1) (user decision).
+- New accounts (first 7 days, user decision): at most 5 new listings per day and 10 active, review
+  from the 3rd listing in 24 h, at most 10 new chats and 10 new offers per day (rolling 24 h,
+  409 with `retryAt`). All thresholds live in the one-row `moderation_settings` table.
+- Reports (`POST /v1/reports`, listing or user, a reason + optional text, one open report per
+  reporter and target): when 3 different accounts report an active listing it goes back to
+  `pending_review` until a moderator decides; reserved listings or listings with an open order are
+  only queued (user decision). Upheld reports lower the Trust Score (8.23).
+- Blocks (`POST`/`DELETE`/`GET /v1/blocks`, `GET /v1/blocks/{userId}`): no chats, messages or
+  offers in either direction, and the blocker no longer sees the blocked user's listings in search
+  and feeds. The blocked user only sees `user.blocked`, never who blocked whom.
+- Moderator API (`/v1/admin/moderation/*`, roles moderator/admin): case queue, approve, reject,
+  remove, dismiss/uphold reports, suspend/unsuspend users (their listings leave search), hide
+  abusive reviews. A removed listing ends its reservation as `moderation` and sends
+  `listing.removed`; sellers get `listing.rejected` / `listing.removed` alerts. The UI comes in
+  Step 20.
+- Open items: Rekognition not yet tried against real AWS; include reports and blocks in the DPDP
+  data export.
+
+### 8.25 Admin panel (Step 20, 2026-12-24)
+
+- **apps/admin** (Next.js, separate deploy, English only, noindex, strict CSP with a per-request
+  nonce, no framing). `/v1/*` is proxied to the API so its refresh cookie is first-party.
+- Sign-in: email + password, then 2FA with an authenticator app (TOTP, 30 s, 6 digits, ±1 step, a
+  used step is refused), set up on the first sign-in with a QR code plus 10 one-time recovery
+  codes (stored hashed, shown once). Required for every moderator and admin. The TOTP secret is
+  encrypted (AES-256-GCM, `ADMIN_MFA_ENCRYPTION_KEY`, required in production) (user decision).
+- Admin sessions are separate: device platform `admin`, refresh cookie `bholtav_admin_refresh`
+  (path `/v1/admin/auth`), at most 8 h and signed out after 30 min idle, one panel session per
+  staff member. Every `/v1/admin/*` route needs such a session plus the role; an app session of an
+  admin gets 403 `admin.session_required`, and a panel token is refused on app routes.
+- Staff (user decision): the first admin is created with `pnpm admin:create`; admins promote or
+  demote users and reset 2FA (not themselves, never the last admin). Moderators: dashboard,
+  moderation queue, reports, users (suspend/unsuspend, hide reviews), disputes. Admins: all of
+  that plus ban/unban, payouts (read-only), category + field editor, settings, banned terms, staff
+  and the audit log.
+- Suspend = temporary, until a date (max 365 days) or until lifted; the worker lifts it when the
+  date passes. Ban = permanent, admin only: sessions revoked, live listings removed, refused while
+  the user has an open order. Sign-in and refresh answer `auth.account_suspended` (with `until`)
+  or `auth.account_banned`. Staff must be demoted before a sanction (user decision). Nobody can
+  chat, offer or order with a suspended, banned or deleted account (generic `user.blocked`), so a
+  seller cannot reserve an item for one; that buyer's open offers simply expire.
+- Category + field editor (user decision): add categories, sub-categories and fields, edit
+  labels, order, required/min/max/filterable, add or deprecate options, close/reopen; locked
+  parts are refused (`admin.category_locked_change`); the category cache is cleared on save.
+- Settings: every `marketplace_settings` value (fees, bargaining, order and review timings, and
+  the listing and alert timings that were env values) and every `moderation_settings` threshold,
+  with ranges; caches refresh within 60 s. Public `GET /v1/settings/client` gives the apps the
+  values they show (e.g. escrow hours, renew window). Banned terms are edited in the panel and the
+  seed is insert-only.
+- Disputes: support tickets resolve with refund / release (Secure Pay disputes) or complete /
+  cancel (meetup problems). Sellers get an alert + push when their payout account is activated or
+  needs clarification, and can resubmit the KYC form then.
+- Dashboard: users, listings, orders (GMV, Secure Pay share), negotiations and moderation backlog
+  for 7/30/90 days (cached 5 min); the sidebar shows live open counts (cases, reports, disputes,
+  refreshed every minute) instead of moderator push alerts (my decision).
+- Audit: every staff action (sign-in success and failure, 2FA setup, recovery-code use, staff
+  changes, settings with before/after values, category and banned-term edits, sanctions, case and
+  ticket resolutions, review hides) writes one `audit_logs` row, in the same transaction as the
+  change; automatic suspension lifts are logged as `system`.
+- Open items: a KYC resubmit only re-sends the bank settlement, not the linked account or
+  stakeholder details (Step 21); a ban removes listings with the reason `moderation.other`;
+  payout notice pushes count towards the hourly push limit; there is no admin list of hidden or
+  not-yet-visible reviews; promoting a new staff member needs their user ID; include staff data
+  in the DPDP data export.
