@@ -321,14 +321,12 @@ describe('messages', () => {
     ).toBe(FOREIGN_KEY_VIOLATION);
     expect(
       await sqlState(
-        db.primary
-          .insert(messages)
-          .values({
-            conversationId: row.id,
-            senderId: buyerId,
-            type: 'image',
-            mediaId: randomUUID(),
-          }),
+        db.primary.insert(messages).values({
+          conversationId: row.id,
+          senderId: buyerId,
+          type: 'image',
+          mediaId: randomUUID(),
+        }),
       ),
     ).toBe(FOREIGN_KEY_VIOLATION);
   });

@@ -16,34 +16,7 @@ jobs:
   check:
     name: Lint, typecheck, test, build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-
-    # Integration tests need PostgreSQL + PostGIS (db, api, worker) and Redis (realtime, worker).
-    # Same images (pinned by digest) and credentials as docker-compose.yml, so the tests' defaults
-    # work unchanged. Each test file creates and drops its own database on this server.
-    services:
-      postgres:
-        image: postgis/postgis:16-3.7@sha256:47f2377625000f2f57b7bd270edba0c0fbb5ddd3b32dc61f7f181f1d90eda6e4
-        env:
-          POSTGRES_USER: bholtav
-          POSTGRES_PASSWORD: bholtav_local_only
-          POSTGRES_DB: bholtav
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U bholtav -d bholtav"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-      redis:
-        image: redis:8.8.6-alpine@sha256:4b830f6ad71812b89ad3b7763b41db50258020b466deed3be33cfd60b40a0180
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 20
+    timeout-minutes: 45
 
     env:
       TURBO_TELEMETRY_DISABLED: 1
@@ -54,6 +27,15 @@ jobs:
       # Third-party actions are pinned to full commit SHAs (supply-chain safety).
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Integration tests need PostgreSQL + PostGIS, Redis, OpenSearch (with the ICU plugin, built
+      # from infra/docker/opensearch) and MinIO: the same services, images and credentials as on a
+      # PC (docker-compose.yml), so the tests' defaults work unchanged. Each test file creates and
+      # drops its own database and index prefix. Started now, waited for before the tests.
+      - name: Start PostgreSQL, Redis, OpenSearch and MinIO
+        run: |
+          sudo sysctl -w vm.max_map_count=262144
+          docker compose up -d postgres redis opensearch minio
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -70,8 +52,15 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
+      # `--wait` counts a finished one-off job as a failure, so it waits only for the long-running
+      # services; `run` then creates the media bucket and its read policy and fails if either fails.
+      - name: Wait for the services
+        run: |
+          docker compose up -d --wait --wait-timeout 300 postgres redis opensearch minio
+          docker compose run --rm minio-policy
+
       - name: Lint, typecheck, test, build
-        run: pnpm turbo run lint lint:root typecheck test build
+        run: pnpm turbo run lint lint:root typecheck test build --concurrency=4
 
       # The OpenAPI document, the generated API client and the database migrations are committed;
       # fail if they do not match the code (see scripts/check-generated.mjs for the fixes).

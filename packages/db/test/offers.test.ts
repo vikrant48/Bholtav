@@ -251,15 +251,13 @@ describe('negotiations', () => {
     const expiresAt = new Date(Date.now() + HOUR);
     expect(
       await failure(
-        db.primary
-          .insert(negotiations)
-          .values({
-            listingId: listing.id,
-            buyerId,
-            sellerId: otherBuyerId,
-            conversationId,
-            expiresAt,
-          }),
+        db.primary.insert(negotiations).values({
+          listingId: listing.id,
+          buyerId,
+          sellerId: otherBuyerId,
+          conversationId,
+          expiresAt,
+        }),
       ),
     ).toMatchObject({ code: CHECK_VIOLATION });
     expect(

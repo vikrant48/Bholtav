@@ -1,7 +1,8 @@
-# Local development services for Bholtav.
-# Usage: `docker compose up -d --wait` (or `pnpm services:up`).
+# Local development services for Bhavbol.
+# Usage: `pnpm services:up` (starts the services, waits until they are healthy, then runs the
+# one-off MinIO jobs; a plain `docker compose up -d --wait` reports those finished jobs as failures).
 # Every value has a safe local default; override them in a root `.env` file (see `.env.example`).
-# These credentials are for LOCAL DEVELOPMENT ONLY. Production uses AWS-managed services + Secrets Manager.
+# These credentials are for LOCAL DEVELOPMENT ONLY. Production uses infra/prod/docker-compose.yml.
 
 name: bholtav
 
@@ -18,7 +19,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -46,7 +47,8 @@ services:
       discovery.type: single-node
       bootstrap.memory_lock: 'true'
       OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
-      # Security plugin is disabled for local development only. Production uses AWS OpenSearch Service.
+      # Security plugin disabled: only reachable from this PC. Production also keeps OpenSearch on a
+      # private network (infra/prod, brief 8.27).
       DISABLE_SECURITY_PLUGIN: 'true'
       DISABLE_INSTALL_DEMO_CONFIG: 'true'
     ulimits:
