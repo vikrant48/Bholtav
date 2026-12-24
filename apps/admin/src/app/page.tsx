@@ -1,10 +1,6 @@
-import styles from './page.module.css';
+import { redirect } from 'next/navigation';
 
-export default function AdminHomePage() {
-  return (
-    <main className={styles.main}>
-      <h1 className={styles.title}>Bholtav Admin</h1>
-      <p className={styles.subtitle}>Moderation, users, listings and settings will live here.</p>
-    </main>
-  );
+/** The panel starts at the dashboard; the panel layout sends signed-out visitors to /login. */
+export default function AdminHomePage(): never {
+  redirect('/dashboard');
 }

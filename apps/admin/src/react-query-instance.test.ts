@@ -1,16 +1,23 @@
 // @bholtav/api-client/react-query is resolved from packages/api-client, whose @tanstack/react-query
-// is bound to apps/mobile's React version (see packages/api-client/README.md). If this app used it
-// with a different React, the bundle would hold two React Query copies with separate contexts
-// ("No QueryClient set"). This test fails as soon as that combination appears.
-import { readFileSync } from 'node:fs';
+// is bound to apps/mobile's React version (see packages/api-client/README.md). This app has its own
+// @tanstack/react-query (bound to its own React) and calls the plain SDK functions with it, so it
+// must never import '@bholtav/api-client/react-query' while the React versions differ: the bundle
+// would hold two React Query copies with separate contexts ("No QueryClient set").
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
+const SRC = fileURLToPath(new URL('.', import.meta.url));
 
-interface PackageJson {
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return /\.(ts|tsx)$/.test(name) && !name.endsWith('.test.ts') ? [path] : [];
+  });
 }
 
 describe('TanStack Query from @bholtav/api-client', () => {
@@ -20,19 +27,13 @@ describe('TanStack Query from @bholtav/api-client', () => {
       paths: [require.resolve('@bholtav/api-client')],
     });
     const apiClientReact = require.resolve('react', { paths: [apiClientQuery] });
+    const importers = sourceFiles(SRC).filter((file) =>
+      readFileSync(file, 'utf8').includes("'@bholtav/api-client/react-query'"),
+    );
 
-    const pkg = JSON.parse(
-      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-    ) as PackageJson;
-    const usesReactQuery =
-      pkg.dependencies?.['@tanstack/react-query'] !== undefined ||
-      pkg.devDependencies?.['@tanstack/react-query'] !== undefined;
-
-    if (usesReactQuery) {
-      // Align this app's React with apps/mobile (or change how api-client resolves react-query).
-      expect(apiClientReact).toBe(appReact);
-    } else {
-      expect(usesReactQuery).toBe(false);
+    if (apiClientReact !== appReact) {
+      // Use '@tanstack/react-query' directly with the SDK functions instead.
+      expect(importers).toEqual([]);
     }
   });
 });
