@@ -14,11 +14,15 @@ import { ProgressBar, UploadStatusText } from './upload-status';
 
 function SmallButton({
   label,
+  text = label,
   onPress,
   disabled = false,
   tone = 'default',
 }: {
+  /** What screen readers say. */
   label: string;
+  /** What the button shows (shorter than `label`, e.g. an arrow). */
+  text?: string;
   onPress: () => void;
   disabled?: boolean;
   tone?: 'default' | 'danger';
@@ -30,7 +34,7 @@ function SmallButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-11 justify-center rounded-md border px-3 ${
+      className={`min-h-11 min-w-11 items-center justify-center rounded-md border px-3 ${
         tone === 'danger'
           ? 'border-danger dark:border-danger-dark'
           : 'border-border-strong dark:border-border-strong-dark'
@@ -41,7 +45,7 @@ function SmallButton({
           tone === 'danger' ? 'text-danger dark:text-danger-dark' : 'text-text dark:text-text-dark'
         }`}
       >
-        {label}
+        {text}
       </Text>
     </Pressable>
   );
@@ -126,6 +130,7 @@ function PhotoCard({
           ) : null}
           <SmallButton
             label={t('sell.photos.move_left')}
+            text="←"
             disabled={index === 0}
             onPress={() => {
               uploads.move(item.key, -1);
@@ -133,6 +138,7 @@ function PhotoCard({
           />
           <SmallButton
             label={t('sell.photos.move_right')}
+            text="→"
             disabled={index === count - 1}
             onPress={() => {
               uploads.move(item.key, 1);
@@ -151,6 +157,11 @@ function PhotoCard({
               item.state === 'uploading' || item.state === 'waiting'
                 ? t('sell.upload.cancel')
                 : t('sell.photos.remove')
+            }
+            text={
+              item.state === 'uploading' || item.state === 'waiting'
+                ? t('sell.upload.cancel')
+                : t('common.remove')
             }
             tone="danger"
             onPress={() => {
@@ -206,10 +217,11 @@ export function PhotosStep({
 
   return (
     <View className="gap-4">
-      <Heading title={t('sell.photos.title')} subtitle={t('sell.photos.subtitle')} />
-      <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-        {t('sell.photos.tips')}
-      </Text>
+      <Heading
+        title={t('sell.photos.title')}
+        subtitle={t('sell.photos.subtitle')}
+        info={t('sell.photos.tips')}
+      />
       <Text
         accessibilityLiveRegion="polite"
         className="text-base font-medium text-text dark:text-text-dark"

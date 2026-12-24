@@ -1,5 +1,6 @@
 import { useEventListener } from 'expo';
 import { useVideoPlayer } from 'expo-video';
+import { MAX_VIDEO_BYTES } from '@bholtav/validation';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Text, View } from 'react-native';
 import { Button } from '@/components/button';
@@ -30,11 +31,12 @@ function DurationProbe({
   return null;
 }
 
-type Problem = 'too_short' | 'too_long' | 'unreadable' | 'permission_denied' | null;
+type Problem = 'too_short' | 'too_long' | 'too_large' | 'unreadable' | 'permission_denied' | null;
 
 const PROBLEM_KEY = {
   too_short: 'sell.video.too_short',
   too_long: 'sell.video.too_long',
+  too_large: 'validation.media.video_too_large',
   unreadable: 'sell.video.unreadable',
   permission_denied: 'sell.video.permission_denied',
 } as const;
@@ -61,6 +63,10 @@ export function VideoStep({
   const { state } = video;
 
   const acceptSource = (source: LocalVideo, durationSeconds: number | null) => {
+    if (source.byteSize !== null && source.byteSize > MAX_VIDEO_BYTES) {
+      setProblem('too_large');
+      return;
+    }
     if (durationSeconds === null) {
       setProblem('unreadable');
       return;
@@ -111,7 +117,7 @@ export function VideoStep({
 
   return (
     <View className="gap-4">
-      <Heading title={t('sell.video.title')} subtitle={t('sell.video.subtitle')} />
+      <Heading title={t('sell.video.title')} info={t('sell.video.subtitle')} />
       <Text className="text-sm text-text-muted dark:text-text-muted-dark">
         {t('sell.video.requirement')}
       </Text>

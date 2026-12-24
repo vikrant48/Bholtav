@@ -15,6 +15,7 @@ import { useSaveProfile } from '@/lib/profile';
 import { buildProfileRequest, type ProfileFormValues } from '@/lib/profile-form';
 import { useServices } from '@/lib/services';
 import { issueKeysByField } from '@/lib/zod-issues';
+import { LabelWithInfo } from '@/components/info-tip';
 
 export interface ProfileFormProps {
   initialValues: ProfileFormValues;
@@ -214,12 +215,7 @@ export function ProfileForm({
       </View>
 
       <View className="gap-2">
-        <Text className="text-sm font-medium text-text dark:text-text-dark">
-          {t('profile.location_label')}
-        </Text>
-        <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-          {t('profile.location_hint')}
-        </Text>
+        <LabelWithInfo label={t('profile.location_label')} info={t('profile.location_hint')} />
         {values.location === null ? (
           <Button
             label={

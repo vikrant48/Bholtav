@@ -213,16 +213,46 @@ describe('SellWizardScreen', () => {
       uploadPhoto: jest.fn<SellDevice['uploadPhoto']>(() => {
         attempts += 1;
         return attempts === 1
-          ? Promise.reject(new MediaUploadError('validation.media.too_large'))
+          ? Promise.reject(new MediaUploadError('validation.media.photo_too_large'))
           : Promise.resolve<Media>(photoMedia(1));
       }),
     });
     await renderWizard({ listing: draftListing(), step: 'photos', device });
     await fireEvent.press(await screen.findByRole('button', { name: 'Gallery' }));
-    expect(await screen.findByText(/Upload failed: This file is too large\./)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        /Upload failed: This photo is too big\. Choose a photo under 15 MB\./,
+      ),
+    ).toBeTruthy();
     // Not retriable (the file itself is refused): no Retry, only Remove.
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Remove photo' })).toBeTruthy();
+  });
+
+  it('refuses a video over the size limit before uploading it', async () => {
+    const uploadVideo = jest.fn<SellDevice['uploadVideo']>();
+    const device = fakeSellDevice({
+      uploadVideo,
+      pickVideo: jest.fn<SellDevice['pickVideo']>(() =>
+        Promise.resolve({
+          status: 'ok',
+          value: {
+            uri: 'file:///big.mp4',
+            contentType: 'video/mp4',
+            byteSize: 151 * 1024 * 1024,
+            durationSeconds: 8,
+          },
+        }),
+      ),
+    });
+    await renderWizard({ listing: draftListing(), step: 'video', device });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Gallery' }));
+
+    expect(
+      await screen.findByText('This video is too big. Choose a video under 150 MB.'),
+    ).toBeTruthy();
+    expect(uploadVideo).not.toHaveBeenCalled();
   });
 
   it('fills the area from the current location and never shows the coordinates', async () => {
@@ -240,7 +270,7 @@ describe('SellWizardScreen', () => {
         'Buyers see only the approximate area (about 1 km), never the exact spot.',
       ),
     ).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Use my current location' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Use current location' }));
 
     expect(await screen.findByDisplayValue('Koramangala, Bengaluru')).toBeTruthy();
     expect(screen.getByText('Location set')).toBeTruthy();
@@ -255,7 +285,7 @@ describe('SellWizardScreen', () => {
 
   it('explains when location access is denied', async () => {
     await renderWizard({ listing: draftListing(), step: 'location' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Use my current location' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Use current location' }));
     expect(
       await screen.findByText('Location access was denied. Move the map to set the location.'),
     ).toBeTruthy();

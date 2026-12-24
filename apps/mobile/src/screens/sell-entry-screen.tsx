@@ -22,7 +22,7 @@ export function SellEntryScreen({
 
   return (
     <Screen>
-      <Heading title={t('sell.entry.title')} subtitle={t('sell.entry.subtitle')} />
+      <Heading title={t('sell.entry.title')} info={t('sell.entry.subtitle')} />
       <Button label={t('sell.entry.start')} onPress={onStart} />
 
       <View className="gap-2">

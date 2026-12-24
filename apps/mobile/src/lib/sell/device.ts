@@ -11,7 +11,7 @@ import { ImageManipulator, type ImageManipulatorContext, SaveFormat } from 'expo
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { type CurrentLocationResult, getCurrentLocation } from '@/lib/location';
-import { sizeOf } from '@/lib/photo-upload';
+import { fileSizeOf, sizeOf } from '@/lib/photo-upload';
 import type { ImageCrop } from './crop-geometry';
 import { formatLocality } from './format';
 import {
@@ -104,7 +104,8 @@ function videoFrom(result: ImagePicker.ImagePickerResult): PickOutcome<LocalVide
     value: {
       uri: asset.uri,
       contentType: videoContentType(asset.uri, asset.mimeType),
-      byteSize: asset.fileSize ?? null,
+      // Known at once, so a video over the size limit is refused before trimming.
+      byteSize: asset.fileSize ?? fileSizeOf(asset.uri),
       durationSeconds: durationSecondsOf(asset.duration),
     },
   };

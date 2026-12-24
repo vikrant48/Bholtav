@@ -11,9 +11,19 @@ import type { PickedPhoto } from '@/lib/photo-picker';
  * @throws MediaUploadError when the file cannot be read.
  */
 export function sizeOf(uri: string): Promise<number> {
-  const size = new File(uri).size;
-  if (size <= 0) return Promise.reject(new MediaUploadError('media.upload_missing'));
+  const size = fileSizeOf(uri);
+  if (size === null) return Promise.reject(new MediaUploadError('media.upload_missing'));
   return Promise.resolve(size);
+}
+
+/** The size of a local file in bytes, or null when it cannot be read. */
+export function fileSizeOf(uri: string): number | null {
+  try {
+    const size = new File(uri).size;
+    return size > 0 ? size : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

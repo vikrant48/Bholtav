@@ -21,6 +21,7 @@ import {
   reviewCountText,
 } from '@/lib/trust/format';
 import { usePublicProfile, useUserReviews } from '@/lib/trust/queries';
+import { LabelWithInfo } from '@/components/info-tip';
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -178,9 +179,11 @@ export function PublicProfileScreen({ userId, onBack }: { userId: string; onBack
             <Stat label={t('profile.public.response_time')} value={responseTime} />
           )}
         </View>
-        <Text className="text-xs text-text-muted dark:text-text-muted-dark">
-          {t('trust.explanation')}
-        </Text>
+        <LabelWithInfo
+          label={t('trust.score.label')}
+          info={t('trust.explanation')}
+          className="text-xs text-text-muted dark:text-text-muted-dark"
+        />
       </View>
 
       <Text className="text-base text-text dark:text-text-dark">

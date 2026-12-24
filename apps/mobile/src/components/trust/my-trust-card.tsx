@@ -4,6 +4,7 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 import { deadlineText } from '@/lib/offers/format';
 import { badgeChips, trustComponentRows } from '@/lib/trust/format';
 import { useMyTrust } from '@/lib/trust/queries';
+import { LabelWithInfo } from '@/components/info-tip';
 
 /**
  * The signed-in user's own Trust Score on the account screen: the score (also while others still
@@ -20,9 +21,12 @@ export function MyTrustCard() {
       testID="my-trust"
       className="gap-3 rounded-lg border border-border bg-surface p-3 dark:border-border-dark dark:bg-surface-dark"
     >
-      <Text accessibilityRole="header" className="text-lg font-bold text-text dark:text-text-dark">
-        {t('trust.mine.title')}
-      </Text>
+      <LabelWithInfo
+        header
+        label={t('trust.mine.title')}
+        info={t('trust.explanation')}
+        className="text-lg font-bold text-text dark:text-text-dark"
+      />
       {score !== null && !summary.isNew ? (
         <TrustScore summary={summary} />
       ) : (
@@ -57,9 +61,6 @@ export function MyTrustCard() {
           </Text>
         ))}
       </View>
-      <Text className="text-xs text-text-muted dark:text-text-muted-dark">
-        {t('trust.explanation')}
-      </Text>
       {computedAt === null ? null : (
         <Text className="text-xs text-text-muted dark:text-text-muted-dark">
           {t('trust.mine.updated', { time: deadlineText(computedAt, language) })}

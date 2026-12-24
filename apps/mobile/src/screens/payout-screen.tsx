@@ -332,7 +332,7 @@ export function PayoutScreen({ onBack }: { onBack?: () => void }) {
           <Button label={t('common.back')} variant="ghost" onPress={onBack} />
         </View>
       )}
-      <Heading title={t('payout.title')} subtitle={t('payout.intro')} />
+      <Heading title={t('payout.title')} info={t('payout.intro')} />
       {notice === null ? null : <Notice tone={notice.tone} message={notice.message} />}
       {account.data === null ? (
         <PayoutForm

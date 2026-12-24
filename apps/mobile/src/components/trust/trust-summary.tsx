@@ -3,19 +3,18 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useI18n } from '@/lib/i18n/i18n-context';
 import { badgeChips, completedSalesText, ratingText, responseTimeText } from '@/lib/trust/format';
+import { InfoTip } from '@/components/info-tip';
 
 /** The Trust Score ("82/100"), or "New" until the first completed deal. */
 export function TrustScore({ summary }: { summary: TrustSummary }) {
   const { t } = useI18n();
   if (summary.isNew || summary.score === null) {
     return (
-      <View testID="trust-new" className="gap-0.5">
-        <Text className="self-start rounded-full bg-info px-2 py-0.5 text-xs font-semibold text-on-info dark:bg-info-dark dark:text-on-info-dark">
+      <View testID="trust-new" className="flex-row items-center gap-2">
+        <Text className="rounded-full bg-info px-2 py-0.5 text-xs font-semibold text-on-info dark:bg-info-dark dark:text-on-info-dark">
           {t('trust.new')}
         </Text>
-        <Text className="text-xs text-text-muted dark:text-text-muted-dark">
-          {t('trust.new.explanation')}
-        </Text>
+        <InfoTip text={t('trust.new.explanation')} title={t('trust.new')} />
       </View>
     );
   }

@@ -13,6 +13,7 @@ import { PanResponder, Pressable, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { useI18n } from '@/lib/i18n/i18n-context';
 import type { SourceVideo } from '@/lib/sell/use-video-upload';
+import { LabelWithInfo } from '@/components/info-tip';
 
 /** `75.5` → `1:15.5`; whole seconds without the decimal. */
 export function formatClock(seconds: number): string {
@@ -195,15 +196,12 @@ export function VideoTrimmer({
 
   return (
     <View className="gap-3">
-      <Text
-        accessibilityRole="header"
+      <LabelWithInfo
+        header
+        label={t('sell.video.trim_title')}
+        info={t('sell.video.trim_hint')}
         className="text-lg font-semibold text-text dark:text-text-dark"
-      >
-        {t('sell.video.trim_title')}
-      </Text>
-      <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-        {t('sell.video.trim_hint')}
-      </Text>
+      />
       <VideoView
         player={player}
         nativeControls={false}

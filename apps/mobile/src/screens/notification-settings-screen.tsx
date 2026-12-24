@@ -23,6 +23,7 @@ import {
   useUpdateNotificationSettings,
 } from '@/lib/notifications/queries';
 import { useThemeColors } from '@/lib/theme';
+import { LabelWithInfo } from '@/components/info-tip';
 
 type PushKey = keyof NotificationSettings['push'];
 
@@ -207,10 +208,7 @@ export function NotificationSettingsScreen({ onBack }: { onBack?: () => void }) 
           <Button label={t('common.back')} variant="ghost" onPress={onBack} />
         </View>
       )}
-      <Heading
-        title={t('settings.notifications.title')}
-        subtitle={t('settings.notifications.intro')}
-      />
+      <Heading title={t('settings.notifications.title')} info={t('settings.notifications.intro')} />
       {error === null ? null : <Notice message={error} />}
       <PermissionBlock />
 
@@ -229,12 +227,12 @@ export function NotificationSettingsScreen({ onBack }: { onBack?: () => void }) 
         />
       ))}
 
-      <Text accessibilityRole="header" className="text-lg font-bold text-text dark:text-text-dark">
-        {t('settings.notifications.quiet_hours.title')}
-      </Text>
-      <Text className="text-sm text-text-muted dark:text-text-muted-dark">
-        {t('settings.notifications.quiet_hours.description')}
-      </Text>
+      <LabelWithInfo
+        header
+        label={t('settings.notifications.quiet_hours.title')}
+        info={t('settings.notifications.quiet_hours.description')}
+        className="text-lg font-bold text-text dark:text-text-dark"
+      />
       <SwitchRow
         title={t('settings.notifications.quiet_hours.enabled')}
         value={quietHours.enabled}
