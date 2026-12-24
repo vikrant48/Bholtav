@@ -27,6 +27,8 @@ export interface PreviewStepProps {
     label: string;
     busy: boolean;
     error: string | null;
+    /** When the error is a limit with a known end (new accounts, Step 19): when to try again. */
+    retryAt?: string | null;
     onPublish: () => void;
   } | null;
 }
@@ -43,7 +45,7 @@ export function PreviewStep({
   canEdit,
   publish,
 }: PreviewStepProps) {
-  const { t, translateCode, language } = useI18n();
+  const { t, translateError, language } = useI18n();
   const photos = values.photoIds.map((id) => {
     const item = media.get(mediaKey(id));
     return {
@@ -205,7 +207,9 @@ export function PreviewStep({
       {publish === null ? null : (
         <div className={styles.stack}>
           {publish.error === null ? null : (
-            <Notice tone="error">{translateCode(publish.error)}</Notice>
+            <Notice tone="error">
+              {translateError({ key: publish.error, retryAt: publish.retryAt ?? null })}
+            </Notice>
           )}
           <p className={styles.small}>{t('sell.publish.terms')}</p>
           <Button busy={publish.busy} onClick={publish.onPublish}>

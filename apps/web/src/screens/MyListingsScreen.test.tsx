@@ -247,4 +247,43 @@ describe('MyListingsScreen', () => {
       '/chats',
     );
   });
+
+  it('shows a rejected listing with its moderation reason and what to change', async () => {
+    const api = setup(() =>
+      Response.json({
+        items: [
+          makeSummary({
+            id: ACTIVE_ID,
+            status: 'rejected',
+            title: 'Wooden study table',
+            pricePaise: 450_000,
+            rejectionReason: 'moderation.inappropriate_image',
+            moderation: { state: 'rejected', reason: 'moderation.inappropriate_image' },
+          }),
+          makeSummary({
+            id: DRAFT_ID,
+            status: 'pending_review',
+            title: 'Steel almirah',
+            pricePaise: 900_000,
+            moderation: { state: 'under_review', reason: null },
+          }),
+        ],
+        nextCursor: null,
+      }),
+    );
+    renderWithProviders(<MyListingsScreen initialTab="all" now={() => NOW} />, {
+      fetch: api.fetch,
+    });
+
+    const card = (await screen.findByText('Wooden study table')).closest('li');
+    if (card === null) throw new Error('card');
+    expect(within(card).getByText('Not approved: Inappropriate photo')).toBeTruthy();
+    expect(within(card).getByText(/Replace them with clear photos of the item only/)).toBeTruthy();
+    expect(within(card).getByRole('link', { name: 'Continue' }).getAttribute('href')).toContain(
+      `/sell/${ACTIVE_ID}`,
+    );
+    const review = screen.getByText('Steel almirah').closest('li');
+    if (review === null) throw new Error('review card');
+    expect(within(review).getByText(/usually within 24 hours/)).toBeTruthy();
+  });
 });

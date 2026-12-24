@@ -1,6 +1,6 @@
 'use client';
 
-import type { PayoutAccount } from '@bholtav/validation';
+import { canResubmitPayoutAccount, type PayoutAccount } from '@bholtav/validation';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button';
 import styles from '@/components/notifications/NotificationSettings.module.css';
@@ -109,6 +109,10 @@ export function PayoutAccountScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<AppMessageKey | null>(null);
+  const resubmitting =
+    state.status === 'ready' &&
+    state.account !== null &&
+    canResubmitPayoutAccount(state.account.status);
 
   useEffect(() => {
     let active = true;
@@ -142,6 +146,7 @@ export function PayoutAccountScreen() {
     }
     setErrors({});
     setBusy(true);
+    // While Razorpay asks for clarification, the same request sends the corrected details (Step 20).
     const result = await createPayoutAccount(client, checked.body);
     setBusy(false);
     if (!result.ok) {
@@ -152,7 +157,7 @@ export function PayoutAccountScreen() {
     setValues(EMPTY_PAYOUT_FORM);
     setShowForm(false);
     setState({ status: 'ready', account: result.data });
-    setNotice('payout.created');
+    setNotice(resubmitting ? 'payout.resubmit.success' : 'payout.created');
   };
 
   const update = async (
@@ -267,6 +272,16 @@ export function PayoutAccountScreen() {
             >
               {t('payout.refresh')}
             </Button>
+            {resubmitting && !showForm ? (
+              <Button
+                inline
+                onClick={() => {
+                  setShowForm(true);
+                }}
+              >
+                {t('payout.resubmit.title')}
+              </Button>
+            ) : null}
             {account.status === 'created' && !showForm ? (
               // A setup interrupted by a Razorpay error continues when the form is sent again.
               <Button
@@ -292,6 +307,19 @@ export function PayoutAccountScreen() {
             void onSubmit(event);
           }}
         >
+          {resubmitting ? (
+            <section className={ordersStyles.section}>
+              <h2 className={ordersStyles.sectionTitle}>{t('payout.resubmit.title')}</h2>
+              <p className={ordersStyles.muted}>{t('payout.resubmit.intro')}</p>
+              {account === null || account.requirements.length === 0 ? null : (
+                <p>
+                  {t('payout.resubmit.fields', {
+                    fields: account.requirements.map((item) => item.field).join(', '),
+                  })}
+                </p>
+              )}
+            </section>
+          ) : null}
           {SECTIONS.map((section) => (
             <fieldset key={section.title} className={styles.fieldset} disabled={busy}>
               <legend className={styles.legend}>{t(section.title)}</legend>
@@ -334,7 +362,11 @@ export function PayoutAccountScreen() {
           )}
           <Notice>{t('payout.form.privacy_note')}</Notice>
           <Button type="submit" busy={busy}>
-            {busy ? t('payout.form.submitting') : t('payout.form.submit')}
+            {busy
+              ? t('payout.form.submitting')
+              : resubmitting
+                ? t('payout.resubmit.submit')
+                : t('payout.form.submit')}
           </Button>
         </form>
       ) : null}

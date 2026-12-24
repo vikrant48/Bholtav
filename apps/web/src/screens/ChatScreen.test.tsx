@@ -735,4 +735,38 @@ describe('ChatScreen offers (Step 15)', () => {
       expect(screen.queryByRole('alertdialog')).toBeNull();
     });
   });
+
+  it('disables the composer when either member blocked the other', async () => {
+    const api = chatApi({}, makeConversation({ blocked: true }));
+    const { realtime } = renderChat(api);
+    await ready(realtime);
+    expect(screen.getByText("You can't contact this user.")).toBeTruthy();
+    expect(composer().disabled).toBe(true);
+    expect(composer().placeholder).toBe("You can't send messages in this chat.");
+    expect(sendButton().disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Send a photo' }).disabled).toBe(
+      true,
+    );
+    expect(api.callsTo('POST', `${BASE}/messages`)).toHaveLength(0);
+  });
+
+  it('blocks the other member from the chat menu after a confirmation', async () => {
+    let blocked = false;
+    const api = chatApi({
+      'POST /v1/blocks': () => {
+        blocked = true;
+        return new Response(null, { status: 204 });
+      },
+      [`GET /v1/blocks/${OTHER}`]: () => Response.json({ blocked }),
+      [`GET ${BASE}`]: () => Response.json(makeConversation({ blocked })),
+    });
+    const { realtime } = renderChat(api);
+    await ready(realtime);
+    fireEvent.click(screen.getByText('Block user'));
+    const dialog = screen.getByRole('alertdialog', { name: 'Block Ravi?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Block' }));
+    expect(await screen.findByText("You can't contact this user.")).toBeTruthy();
+    expect(api.callsTo('POST', '/v1/blocks')[0]?.body).toEqual({ userId: OTHER });
+    expect(composer().disabled).toBe(true);
+  });
 });

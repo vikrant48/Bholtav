@@ -1,5 +1,6 @@
 import {
   createPayoutAccountSchema,
+  type ClientSettings,
   ORDER_ROLES,
   type OrderRole,
   type CreatePayoutAccountInput,
@@ -199,7 +200,7 @@ export const ORDER_CONFIRM: Readonly<
 > = {
   mark_handed_over: {
     title: 'order.confirm.mark_handed_over_title',
-    // TODO(Step 20): expose escrow_auto_release_hours to clients, then use the shared text (hours).
+    // Shown only until the client settings are loaded (see `orderConfirmBody`).
     body: 'order.confirm.mark_handed_over_body_short',
   },
   confirm_received: {
@@ -212,6 +213,23 @@ export const ORDER_CONFIRM: Readonly<
   },
   cancel: { title: 'order.confirm.cancel_title', body: 'order.confirm.cancel_body' },
 };
+
+/**
+ * The confirmation text of an action. "Handed over" names the escrow release time from the client
+ * settings (`escrowAutoReleaseHours`, changeable in the admin panel) once they are loaded.
+ */
+export function orderConfirmBody(
+  action: keyof typeof ORDER_CONFIRM,
+  settings: Pick<ClientSettings, 'escrowAutoReleaseHours'> | null,
+): { key: AppMessageKey; params?: { hours: number } } {
+  if (action === 'mark_handed_over' && settings !== null) {
+    return {
+      key: 'order.confirm.mark_handed_over_body',
+      params: { hours: settings.escrowAutoReleaseHours },
+    };
+  }
+  return { key: ORDER_CONFIRM[action].body };
+}
 
 // ── Secure Pay setup form ────────────────────────────────────────────────────
 

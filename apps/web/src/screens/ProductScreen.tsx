@@ -14,8 +14,11 @@ import { ApproxAreaMap } from '@/components/product/ApproxAreaMap';
 import { ProductActions } from '@/components/product/ProductActions';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductVideo } from '@/components/product/ProductVideo';
+import trustStyles from '@/components/trust/Trust.module.css';
+import { TrustSummaryView } from '@/components/trust/TrustSummaryView';
 import { distanceText, localizedText, monthYear, relativeTime } from '@/lib/browse/format';
 import { formatPrice, intlLocale } from '@/lib/sell/format';
+import { publicProfilePath } from '@/lib/trust/trust';
 
 export interface ProductScreenProps {
   listing: PublicListing;
@@ -48,7 +51,8 @@ function specText(spec: ListingSpec, language: SupportedLanguage, t: Translate):
 /**
  * The product page (server component). Interactive parts are small client components: gallery,
  * video, area map and the action buttons. Only public listing data is shown: an approximate area
- * (never the exact point), no hidden minimum price and no phone number.
+ * (never the exact point), no hidden minimum price and no phone number. The seller card shows the
+ * seller's Trust Score (or "New"), badges and stats (Step 18) and links to their public profile.
  */
 export function ProductScreen({
   listing,
@@ -247,13 +251,12 @@ export function ProductScreen({
                     date: monthYear(listing.seller.memberSince, language),
                   })}
                 </p>
-                {listing.seller.verified ? (
-                  <span className={[styles.badge, styles.badgeSuccess].join(' ')}>
-                    {t('product.seller.verified')}
-                  </span>
-                ) : null}
               </div>
             </div>
+            <TrustSummaryView trust={listing.seller.trust} t={t} language={language} explain />
+            <Link href={publicProfilePath(listing.seller.id)} className={trustStyles.profileLink}>
+              {t('profile.public.view_profile')}
+            </Link>
           </section>
 
           <Notice>{t('product.safety')}</Notice>

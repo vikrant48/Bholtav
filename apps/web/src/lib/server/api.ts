@@ -5,6 +5,8 @@ import {
   homeFeedSchema,
   listingSearchResultSchema,
   publicListingSchema,
+  publicProfileSchema,
+  reviewsPageSchema,
   sitemapListingsPageSchema,
   sitemapShardsSchema,
   type CategoryDetail,
@@ -12,6 +14,8 @@ import {
   type HomeFeed,
   type ListingSearchResult,
   type PublicListing,
+  type PublicProfile,
+  type ReviewsPage,
   type SitemapListingsPage,
   type SitemapShards,
 } from '@bholtav/validation';
@@ -122,6 +126,24 @@ export const getPublicListing = cache(
       caching: PER_VISITOR,
     }),
 );
+
+/**
+ * GET /v1/users/{id}/profile: a user's public profile with Trust Score and badges (null for an
+ * unknown, deleted or suspended user). Deduplicated per request (metadata and page share one call).
+ */
+export const getPublicProfile = cache((userId: string): Promise<PublicProfile | null> =>
+  apiGet(`/v1/users/${encodeURIComponent(userId)}/profile`, publicProfileSchema, {
+    caching: PER_VISITOR,
+  }),
+);
+
+/** GET /v1/users/{id}/reviews: the first page of the visible reviews a user received. */
+export function getUserReviews(userId: string, limit = 20): Promise<ReviewsPage | null> {
+  return apiGet(`/v1/users/${encodeURIComponent(userId)}/reviews`, reviewsPageSchema, {
+    query: { limit: String(limit) },
+    caching: PER_VISITOR,
+  });
+}
 
 /** GET /v1/search/listings with query parameters built by toListingSearchParams. */
 export function searchListingsOnServer(

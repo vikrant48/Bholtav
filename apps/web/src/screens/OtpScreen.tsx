@@ -53,7 +53,7 @@ interface OtpFormProps {
 }
 
 function OtpForm({ flow, next, now, onFlowChange }: OtpFormProps) {
-  const { t, translateCode } = useI18n();
+  const { t, translateCode, translateError } = useI18n();
   const { client } = useAuth();
   const router = useRouter();
   const { run, busy, error, setError } = useSignInRequest();
@@ -122,7 +122,7 @@ function OtpForm({ flow, next, now, onFlowChange }: OtpFormProps) {
       title={t('auth.otp.title')}
       subtitle={t('auth.otp.subtitle', { phone: formatIndianMobile(flow.phone) })}
     >
-      {shownError === null ? null : <Notice tone="error">{translateCode(shownError.key)}</Notice>}
+      {shownError === null ? null : <Notice tone="error">{translateError(shownError)}</Notice>}
       {resent ? <Notice tone="success">{t('auth.otp.resent')}</Notice> : null}
       <form
         className={screenStyles.stack}

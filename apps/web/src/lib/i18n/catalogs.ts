@@ -19,3 +19,8 @@ export type AppMessageKey = MessageKey | WebMessageKey;
 export function isKnownMessage(key: string): boolean {
   return hasMessage(webCatalogs, key);
 }
+
+/** True when an error code has a `.retry` text with `{{time}}` (new-account limits, Step 19). */
+export function hasRetryText(code: string): boolean {
+  return isKnownMessage(`${code}.retry`);
+}

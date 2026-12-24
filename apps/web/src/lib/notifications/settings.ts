@@ -19,6 +19,7 @@ export const PUSH_SWITCHES: readonly {
       saved_searches: 'savedSearches',
       price_drops: 'priceDrops',
       orders: 'orders',
+      listings: 'listings',
     } as const
   )[category],
 }));

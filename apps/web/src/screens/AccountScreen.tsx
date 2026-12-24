@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { LanguageSelect } from '@/components/LanguageSelect';
 import { Notice } from '@/components/Notice';
 import { Screen, screenStyles } from '@/components/Screen';
+import { MyTrustCard } from '@/components/trust/MyTrustCard';
 import { apiError } from '@/lib/api-error';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { formatIndianMobile } from '@/lib/auth/otp-flow';
@@ -22,7 +23,10 @@ type Busy = null | 'sign-out' | 'sign-out-everywhere' | 'delete' | 'language';
 
 const REAUTH_CODE = 'auth.reauthentication_required';
 
-/** Profile tab: who is signed in, edit profile, language, sign out and account deletion. */
+/**
+ * Profile tab: who is signed in, their own Trust Score with how to raise it, edit profile,
+ * language, sign out and account deletion.
+ */
 export function AccountScreen() {
   const { t, translateCode, language, setLanguage } = useI18n();
   const { session, profile, client, setProfile, signOut, endSession } = useAuth();
@@ -125,6 +129,7 @@ export function AccountScreen() {
     <Screen title={t('account.title')}>
       <p className={screenStyles.subtitle}>{t('account.signed_in_as', { identity })}</p>
       {error === null ? null : <Notice tone="error">{translateCode(error)}</Notice>}
+      {user === undefined ? null : <MyTrustCard userId={user.id} />}
       <div className={screenStyles.stack}>
         <LinkButton href="/profile/edit" variant="secondary">
           {t('account.edit_profile')}
@@ -152,6 +157,9 @@ export function AccountScreen() {
         </LinkButton>
         <LinkButton href="/settings/notifications" variant="secondary">
           {t('settings.notifications.link')}
+        </LinkButton>
+        <LinkButton href="/settings/blocked" variant="secondary">
+          {t('block.list.link')}
         </LinkButton>
         <LanguageSelect
           label={t('account.language')}

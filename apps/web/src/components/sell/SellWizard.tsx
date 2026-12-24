@@ -33,6 +33,7 @@ import { PROFILE_SETUP_PATH, withNext } from '@/lib/auth/auth-state';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import type { AppMessageKey } from '@/lib/i18n/catalogs';
 import { useI18n } from '@/lib/i18n/I18nProvider';
+import { moderationReasonText } from '@/lib/moderation/listing-moderation';
 import { DraftSaver } from '@/lib/sell/draft-saver';
 import { categoryLabel, findCategory } from '@/lib/sell/format';
 import { myListingsHref } from '@/lib/sell/my-listings';
@@ -327,6 +328,7 @@ function WizardBody({
   const [notice, setNotice] = useState<PageNotice>(null);
   const [publishIssues, setPublishIssues] = useState<readonly ValidationIssue[]>([]);
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishRetryAt, setPublishRetryAt] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pendingCategory, setPendingCategory] = useState<string | null>(null);
@@ -434,6 +436,7 @@ function WizardBody({
 
   const onPublish = async () => {
     setPublishError(null);
+    setPublishRetryAt(null);
     if (uploadsBusy()) {
       setPublishError('sell.upload.busy');
       return;
@@ -462,7 +465,9 @@ function WizardBody({
         router.push(withNext(PROFILE_SETUP_PATH, `/sell/${id}/preview`));
         return;
       }
-      setPublishError(apiError(error).key);
+      const info = apiError(error);
+      setPublishError(info.key);
+      setPublishRetryAt(info.retryAt ?? null);
     } catch (thrown) {
       setPublishError(apiError(thrown).key);
     } finally {
@@ -492,6 +497,10 @@ function WizardBody({
   ].sort((a, b) => sellStepIndex(a) - sellStepIndex(b));
 
   const rejected = snapshot.saved.status === 'rejected';
+  const rejectionText =
+    snapshot.saved.rejectionReason === null
+      ? null
+      : moderationReasonText(snapshot.saved.rejectionReason, t, translateCode);
   const readOnlyKey: AppMessageKey =
     listing.status === 'reserved'
       ? 'sell.readonly.reserved'
@@ -558,9 +567,11 @@ function WizardBody({
       {rejected ? (
         <Notice tone="error">
           <strong>{t('sell.rejected.title')}</strong>{' '}
-          {snapshot.saved.rejectionReason === null
+          {rejectionText === null
             ? ''
-            : `${translateCode(snapshot.saved.rejectionReason, 'common.error.unexpected')} `}
+            : rejectionText.fix === null
+              ? `${rejectionText.reason} `
+              : `${rejectionText.reason}: ${rejectionText.fix} `}
           {t('sell.rejected.body')}
         </Notice>
       ) : null}
@@ -646,6 +657,7 @@ function WizardBody({
                     label: rejected ? t('sell.publish.again') : t('sell.publish.button'),
                     busy: publishing,
                     error: publishError,
+                    retryAt: publishRetryAt,
                     onPublish: () => {
                       void onPublish();
                     },

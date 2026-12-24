@@ -182,6 +182,10 @@ export async function fetchPayoutAccount(
 }
 
 /** Sends the KYC details (the full PAN and account number go to Razorpay, never stored). */
+/**
+ * POST /v1/me/payout-account: the KYC form. Also sends it again while Razorpay asks for details to
+ * be clarified (Step 20, `canResubmitPayoutAccount`).
+ */
 export function createPayoutAccount(
   client: Client,
   body: CreatePayoutAccountRequest,

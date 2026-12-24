@@ -62,6 +62,7 @@ export function makeOrder(overrides: Partial<Order> = {}): Order {
     updatedAt: '2099-12-24T12:00:00.000Z',
     allowedActions: ['confirm_received', 'dispute'],
     openTicket: null,
+    review: { canReview: false, deadline: null, mine: null, theirs: null, waitingForOther: false },
     ...overrides,
   };
 }

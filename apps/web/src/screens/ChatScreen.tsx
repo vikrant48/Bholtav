@@ -11,6 +11,7 @@ import {
 import {
   ChatErrorCode,
   IMAGE_CONTENT_TYPES,
+  UserBlockedCode,
   listingPath,
   MAX_CHAT_PAGE_SIZE,
   MAX_IMAGE_BYTES,
@@ -44,6 +45,7 @@ import {
   PendingItem,
   type PendingView,
 } from '@/components/chat/MessageItem';
+import { UserSafetyActions } from '@/components/moderation/UserSafetyActions';
 import { Notice } from '@/components/Notice';
 import { OfferCardContext, type OfferCardContextValue } from '@/components/offers/OfferCardContext';
 import { ReservationBanner } from '@/components/offers/ReservationBanner';
@@ -168,6 +170,8 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
 
   const conversation = state.status === 'ready' ? state.conversation : null;
   const dealAccepted = conversation?.dealAccepted ?? false;
+  /** A block in either direction (Step 19): no new messages; never says who blocked whom. */
+  const blocked = conversation?.blocked ?? false;
 
   const messagesRef = useRef<ChatMessage[]>([]);
   useEffect(() => {
@@ -500,6 +504,15 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
       });
       if (data === undefined) {
         const { key } = apiError(error);
+        if (key === UserBlockedCode) {
+          // Blocked meanwhile: drop the message (text back into the composer) and show the block.
+          removePending(item.key);
+          if (item.kind === 'text') {
+            setText((current) => (current === '' ? (item.text ?? '') : current));
+          }
+          void refreshConversation();
+          return;
+        }
         if (key === ChatErrorCode.ContactDetailsBlocked && item.kind === 'text') {
           // Refused for good: back into the composer with the explanation.
           removePending(item.key);
@@ -526,7 +539,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   const onSubmit = (event?: SubmitEvent<HTMLFormElement>) => {
     event?.preventDefault();
     const trimmed = text.trim();
-    if (trimmed === '' || conversation === null) return;
+    if (trimmed === '' || conversation === null || blocked) return;
     if (blocksContactDetails(trimmed, dealAccepted)) {
       setComposerError('chat.contact_blocked');
       return;
@@ -556,7 +569,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
 
   const fileInput = useRef<HTMLInputElement>(null);
   const onPhotoChosen = (file: File | undefined) => {
-    if (file === undefined || conversation === null) return;
+    if (file === undefined || conversation === null || blocked) return;
     if (!(IMAGE_CONTENT_TYPES as readonly string[]).includes(file.type)) {
       setComposerError('validation.media.type_not_allowed');
       return;
@@ -721,7 +734,18 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
             )}
           </span>
         </div>
+        {otherUser.displayName === null ? null : (
+          <UserSafetyActions
+            userId={otherUser.id}
+            name={otherUser.displayName}
+            variant="menu"
+            onBlockChange={() => {
+              void refreshConversation();
+            }}
+          />
+        )}
       </header>
+      {blocked ? <Notice tone="error">{t('chat.blocked')}</Notice> : null}
       {banner === null ? null : (
         <ReservationBanner
           banner={banner}
@@ -774,6 +798,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
           <Button
             inline
             variant="secondary"
+            disabled={blocked}
             onClick={() => {
               fileInput.current?.click();
             }}
@@ -789,7 +814,8 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
             rows={1}
             value={text}
             maxLength={MAX_MESSAGE_LENGTH}
-            placeholder={t('chat.composer.placeholder')}
+            disabled={blocked}
+            placeholder={blocked ? t('chat.blocked.composer') : t('chat.composer.placeholder')}
             aria-invalid={composerError === null ? undefined : true}
             aria-describedby={composerError === null ? undefined : 'chat-composer-error'}
             onChange={(event) => {
@@ -801,7 +827,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
             onKeyDown={onKeyDown}
             onBlur={stopTyping}
           />
-          <Button inline type="submit" disabled={text.trim() === ''}>
+          <Button inline type="submit" disabled={blocked || text.trim() === ''}>
             {t('chat.send')}
           </Button>
         </div>

@@ -24,14 +24,19 @@ export type MyListingAction =
 
 const DAY_MS = 24 * 3600_000;
 
-/** Expired listings, and active ones expiring within RENEW_WINDOW_DAYS, can be renewed. */
+/**
+ * Expired listings, and active ones expiring within the renew window, can be renewed. The window
+ * comes from the client settings (`listingRenewWindowDays`, Step 20); RENEW_WINDOW_DAYS is only
+ * the default while they load.
+ */
 export function canRenew(
   listing: Pick<MyListingSummary, 'status' | 'expiresAt'>,
   now: Date = new Date(),
+  renewWindowDays: number = RENEW_WINDOW_DAYS,
 ): boolean {
   if (listing.status === 'expired') return true;
   if (listing.status !== 'active' || listing.expiresAt === null) return false;
-  return new Date(listing.expiresAt).getTime() - now.getTime() <= RENEW_WINDOW_DAYS * DAY_MS;
+  return new Date(listing.expiresAt).getTime() - now.getTime() <= renewWindowDays * DAY_MS;
 }
 
 /**
@@ -42,6 +47,7 @@ export function canRenew(
 export function myListingActions(
   listing: Pick<MyListingSummary, 'status' | 'expiresAt'>,
   now: Date = new Date(),
+  renewWindowDays: number = RENEW_WINDOW_DAYS,
 ): MyListingAction[] {
   const actions: MyListingAction[] = [];
   const status: ListingStatus = listing.status;
@@ -50,7 +56,7 @@ export function myListingActions(
     actions.push('edit');
   }
   if (status === 'active') actions.push('mark_sold');
-  if (canRenew(listing, now)) actions.push('renew');
+  if (canRenew(listing, now, renewWindowDays)) actions.push('renew');
   if (status === 'draft') actions.push('delete_draft');
   else if (status !== 'reserved' && status !== 'archived') actions.push('remove');
   return actions;

@@ -65,6 +65,7 @@ export function makeConversation(overrides: Partial<Conversation> = {}): Convers
     unreadCount: 0,
     otherLastReadAt: null,
     dealAccepted: false,
+    blocked: false,
     createdAt: '2026-12-22T09:59:00.000Z',
     ...overrides,
   };

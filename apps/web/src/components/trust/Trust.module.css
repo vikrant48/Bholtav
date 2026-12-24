@@ -1,0 +1,273 @@
+/* Reviews + Trust Score (Step 18): seller card, public profile, review form, own Trust Score. */
+
+.trust {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.scoreRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scoreLabel {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.score {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  max-width: 100%;
+}
+
+.badge summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.badge summary::-webkit-details-marker {
+  display: none;
+}
+
+.chip,
+.newBadge {
+  display: inline-block;
+  border-radius: var(--radius-full);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.chip {
+  background: var(--color-success);
+  color: var(--color-on-success);
+}
+
+.newBadge {
+  background: var(--color-info);
+  color: var(--color-on-info);
+}
+
+.chip:focus-visible,
+.newBadge:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.help {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.about summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.profileLink {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ── Reviews ──────────────────────────────────────────────────────────── */
+
+.reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  padding: 0.75rem;
+}
+
+.reviewHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.reviewer {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.stars {
+  color: var(--color-warning);
+  letter-spacing: 0.0625rem;
+}
+
+.comment {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.875rem;
+}
+
+/* ── Review form ──────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.starGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.starGroup legend {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.star {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.star input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.starIcon {
+  color: var(--color-border);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.starOn {
+  color: var(--color-warning);
+}
+
+.star input:focus-visible + .starIcon {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.starChoice {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ── Public profile ───────────────────────────────────────────────────── */
+
+.profileHeader {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: center;
+  gap: 1rem;
+}
+
+.profileAvatar {
+  display: flex;
+  width: 4.5rem;
+  height: 4.5rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.profileAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profileName {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.points {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.points dt {
+  color: var(--color-text-muted);
+}
+
+.points dd {
+  margin: 0;
+  text-align: right;
+}
+
+.hints {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+}

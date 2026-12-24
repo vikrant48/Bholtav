@@ -24,8 +24,8 @@ export interface LoginOptionsScreenProps extends SignInProviders {
 
 /** Sign-in choices: phone first (most users), then Google, Apple and email. */
 export function LoginOptionsScreen({ next, googleClientId, apple }: LoginOptionsScreenProps) {
-  const { t, translateCode } = useI18n();
-  const { notice } = useAuth();
+  const { t, translateError } = useI18n();
+  const { notice, restriction } = useAuth();
   const { run, busy, error } = useSignInRequest();
   const [providerError, setProviderError] = useState<string | null>(null);
 
@@ -46,7 +46,13 @@ export function LoginOptionsScreen({ next, googleClientId, apple }: LoginOptions
   return (
     <Screen title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
       {notice === null ? null : <Notice>{t(notice)}</Notice>}
-      {error === null ? null : <Notice tone="error">{translateCode(error.key)}</Notice>}
+      {restriction === null || error !== null ? null : (
+        // The session ended because the account is suspended or banned (Step 20).
+        <Notice tone="error">
+          {translateError({ key: restriction.code, until: restriction.until })}
+        </Notice>
+      )}
+      {error === null ? null : <Notice tone="error">{translateError(error)}</Notice>}
       {providerError === null ? null : (
         <Notice tone="error">{t('auth.provider_failed', { provider: providerError })}</Notice>
       )}

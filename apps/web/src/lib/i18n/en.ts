@@ -87,6 +87,17 @@ export const webEn = {
   'payout.requirement': '{{field}}: {{reason}}',
   'order.confirm.mark_handed_over_body_short':
     'Only do this after the buyer has the item. The money is released to you later unless the buyer reports a problem.',
+  // Reviews + Trust Score (Step 18)
+  'trust.badges_label': 'Badges',
+  'trust.about_title': 'What is the Trust Score?',
+  'review.form.star_choice': '{{stars}}: {{label}}',
+  'reviews.loading_more': 'Loading more reviews…',
+  'profile.public.meta_description': 'Trust Score, badges and reviews of {{name}} on Bholtav.',
+  // Moderation, reports and blocks (Step 19)
+  'moderation.retry_time': 'on {{date}} at {{time}}',
+  'block.list.loading_more': 'Loading more…',
+  'block.list.unblock_named': 'Unblock {{name}}',
+  'profile.public.safety_label': 'Report or block',
 } as const;
 
 export type WebMessageKey = keyof typeof webEn;

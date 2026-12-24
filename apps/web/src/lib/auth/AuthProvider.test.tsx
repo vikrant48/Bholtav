@@ -94,4 +94,19 @@ describe('AuthProvider', () => {
     });
     expect(auth().status).toBe('signed-out');
   });
+
+  it('remembers why the session ended when the account is suspended (Step 20)', async () => {
+    const until = '2027-01-31T00:00:00.000Z';
+    const api = fakeApi({
+      'POST /v1/auth/refresh': () => apiError(403, 'auth.account_suspended', { until }),
+    });
+    const { auth } = renderWithProviders(<p />, { fetch: api.fetch });
+    await waitFor(() => {
+      expect(auth().status).toBe('signed-out');
+    });
+    expect(auth().restriction).toEqual({ code: 'auth.account_suspended', until });
+
+    await act(() => auth().signIn(makeSession()));
+    expect(auth().restriction).toBeNull();
+  });
 });

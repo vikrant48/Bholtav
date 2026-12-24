@@ -9,6 +9,7 @@ import { Notice } from '@/components/Notice';
 import styles from '@/components/orders/Orders.module.css';
 import { TicketDialog } from '@/components/orders/TicketDialog';
 import { Screen } from '@/components/Screen';
+import { OrderReviewSection } from '@/components/trust/OrderReviewSection';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { chatPath } from '@/lib/chat/chat';
 import { useI18n } from '@/lib/i18n/I18nProvider';
@@ -25,6 +26,7 @@ import {
 import {
   longDurationText,
   ORDER_CONFIRM,
+  orderConfirmBody,
   orderCountdowns,
   orderHintKey,
   ordersHref,
@@ -32,6 +34,7 @@ import {
   visibleOrderActions,
 } from '@/lib/orders/orders';
 import { formatPrice } from '@/lib/sell/format';
+import { useClientSettings } from '@/lib/settings/client-settings';
 
 const SAFETY_TIPS = [
   'buy.safety.public_place',
@@ -51,20 +54,24 @@ export interface OrderScreenProps {
  * One order (Step 17), as its buyer or seller sees it: status and what happens next, amounts (the
  * buyer sees the fee and total, the seller the price), countdowns, timeline, meetup safety tips,
  * refund and support ticket status, and only the actions the server allows (`allowedActions`),
- * each confirmed first. The order is read again when the page becomes visible.
+ * each confirmed first. A completed order shows the review form (Step 18, double-blind). The order is read again when the page becomes visible.
  */
 export function OrderScreen({ orderId }: OrderScreenProps) {
   const { t, translateCode, language } = useI18n();
   const { client } = useAuth();
+  const settings = useClientSettings(client);
   const router = useRouter();
   const now = useNow();
   const keys = useIdempotencyKeys();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [confirming, setConfirming] = useState<SimpleOrderAction | null>(null);
+  const confirmBody = confirming === null ? null : orderConfirmBody(confirming, settings);
   const [ticket, setTicket] = useState<'dispute' | 'report_problem' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<'order.updated_toast' | 'order.ticket.created' | null>(null);
+  const [done, setDone] = useState<
+    'order.updated_toast' | 'order.ticket.created' | 'review.sent' | null
+  >(null);
 
   const load = useCallback(
     () =>
@@ -274,6 +281,16 @@ export function OrderScreen({ orderId }: OrderScreenProps) {
         </div>
       )}
 
+      <OrderReviewSection
+        order={order}
+        now={now}
+        onReviewed={() => {
+          setError(null);
+          setDone('review.sent');
+          void load();
+        }}
+      />
+
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>{t('order.amounts_title')}</h2>
         <dl className={styles.amounts}>
@@ -369,7 +386,7 @@ export function OrderScreen({ orderId }: OrderScreenProps) {
       <ConfirmDialog
         open={confirming !== null}
         title={confirming === null ? '' : t(ORDER_CONFIRM[confirming].title)}
-        body={confirming === null ? '' : t(ORDER_CONFIRM[confirming].body)}
+        body={confirmBody === null ? '' : t(confirmBody.key, confirmBody.params)}
         confirmLabel={confirming === null ? '' : t(`order.action.${confirming}`)}
         cancelLabel={t('common.cancel')}
         busy={busy}

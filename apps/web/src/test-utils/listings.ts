@@ -63,6 +63,12 @@ export function makeVideo(overrides: Partial<Media> = {}): Media {
   };
 }
 
+/**
+ * Not under moderation. The generated client type drops `null` from nullable enums (brief 8.20),
+ * so the value the API really sends needs a cast here.
+ */
+const NO_MODERATION = { state: null, reason: null } as unknown as MyListing['moderation'];
+
 export function makeListing(overrides: Partial<MyListing> = {}): MyListing {
   return {
     id: LISTING_ID,
@@ -84,6 +90,7 @@ export function makeListing(overrides: Partial<MyListing> = {}): MyListing {
     video: null,
     viewCount: 0,
     rejectionReason: null,
+    moderation: NO_MODERATION,
     submittedAt: null,
     publishedAt: null,
     expiresAt: null,
@@ -121,6 +128,7 @@ export function makeSummary(overrides: Partial<MyListingSummary> = {}): MyListin
     coverPhotoUrl: null,
     viewCount: 0,
     rejectionReason: null,
+    moderation: NO_MODERATION,
     publishedAt: null,
     expiresAt: null,
     createdAt: '2026-12-20T00:00:00.000Z',

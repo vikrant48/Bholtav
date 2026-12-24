@@ -23,7 +23,7 @@ interface FieldErrors {
 
 /** Email + password: sign in to an existing account, or create one. */
 export function EmailScreen({ next }: { next: string | null }) {
-  const { t, translateCode } = useI18n();
+  const { t, translateCode, translateError } = useI18n();
   const { client } = useAuth();
   const { run, busy, error, setError } = useSignInRequest();
   const [mode, setMode] = useState<EmailMode>('sign-in');
@@ -61,7 +61,7 @@ export function EmailScreen({ next }: { next: string | null }) {
 
   return (
     <Screen title={registering ? t('auth.email.register_title') : t('auth.email.title')}>
-      {error === null ? null : <Notice tone="error">{translateCode(error.key)}</Notice>}
+      {error === null ? null : <Notice tone="error">{translateError(error)}</Notice>}
       <form
         className={screenStyles.stack}
         noValidate

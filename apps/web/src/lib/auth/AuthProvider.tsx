@@ -3,6 +3,7 @@
 import {
   authMe,
   profileGet,
+  type AccountRestriction,
   type AuthSession,
   type AuthSessionManager,
   type Client,
@@ -39,6 +40,11 @@ export interface AuthContextValue {
   client: Client;
   /** A message for the sign-in page, e.g. after the account was deleted. */
   notice: AppMessageKey | null;
+  /**
+   * Set when the API ended the session (or refused to resume it) because the account is suspended
+   * or banned (Step 20); the sign-in page explains it. Cleared by the next sign-in.
+   */
+  restriction: AccountRestriction | null;
   /** Starts the session returned by any sign-in. */
   signIn: (session: AuthSession) => Promise<void>;
   /** Reloads the account (e.g. after profile setup marks it complete). False if it failed. */
@@ -81,6 +87,7 @@ export function AuthProvider({ manager, broadcast, children }: AuthProviderProps
   const [attempt, setAttempt] = useState(0);
   const [loadedProfile, setLoadedProfile] = useState<LoadedProfile | null>(null);
   const [notice, setNotice] = useState<AppMessageKey | null>(null);
+  const [restriction, setRestriction] = useState<AccountRestriction | null>(null);
   // Created in an effect: BroadcastChannel also exists in Node, and the server must not open one.
   const channelRef = useRef<AuthBroadcast | null>(null);
 
@@ -88,12 +95,28 @@ export function AuthProvider({ manager, broadcast, children }: AuthProviderProps
   useEffect(() => {
     let active = true;
     void manager.restore().then((result) => {
-      if (active) setRestoreState(result.status === 'offline' ? 'offline' : 'done');
+      if (!active) return;
+      setRestoreState(result.status === 'offline' ? 'offline' : 'done');
+      if (result.status === 'signed-out' && result.restriction !== undefined) {
+        setRestriction(result.restriction);
+      }
     });
     return () => {
       active = false;
     };
   }, [manager, attempt]);
+
+  // A refresh refused because the account was suspended or banned: the manager has already
+  // cleared the session; remember why and sign the other tabs out too.
+  useEffect(
+    () =>
+      manager.onAccountRestricted((next) => {
+        setRestriction(next);
+        setLoadedProfile(null);
+        channelRef.current?.post('signed-out');
+      }),
+    [manager],
+  );
 
   // Follow sign-in / sign-out in other tabs.
   useEffect(() => {
@@ -136,6 +159,7 @@ export function AuthProvider({ manager, broadcast, children }: AuthProviderProps
   const signIn = useCallback(
     async (next: AuthSession) => {
       setNotice(null);
+      setRestriction(null);
       await manager.setSession(next);
       setRestoreState('done');
       channelRef.current?.post('signed-in');
@@ -209,6 +233,7 @@ export function AuthProvider({ manager, broadcast, children }: AuthProviderProps
       profile,
       client: manager.client,
       notice,
+      restriction,
       signIn,
       refreshUser,
       setProfile,
@@ -223,6 +248,7 @@ export function AuthProvider({ manager, broadcast, children }: AuthProviderProps
       profile,
       manager,
       notice,
+      restriction,
       signIn,
       refreshUser,
       setProfile,

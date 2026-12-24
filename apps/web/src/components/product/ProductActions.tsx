@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/components/browse/Browse.module.css';
 import { Button, LinkButton } from '@/components/Button';
+import { ReportDialog } from '@/components/moderation/ReportDialog';
 import { Notice } from '@/components/Notice';
 import { OfferRangeDialog } from '@/components/offers/OfferRangeDialog';
 import { BuySheet } from '@/components/orders/BuySheet';
@@ -20,7 +21,7 @@ import {
 import { chatPath } from '@/lib/chat/chat';
 import { recordView } from '@/lib/favorites/recently-viewed';
 import { useFavorite } from '@/lib/favorites/use-saved-ids';
-import type { AppMessageKey } from '@/lib/i18n/catalogs';
+import { hasRetryText, type AppMessageKey } from '@/lib/i18n/catalogs';
 import { useI18n } from '@/lib/i18n/I18nProvider';
 import { fetchOfferState, loadMarketplaceSettings, startNegotiation } from '@/lib/offers/offer-api';
 import { momentText } from '@/lib/offers/offers';
@@ -65,8 +66,8 @@ async function shareLink(data: {
 
 /**
  * The product page buttons: Make offer, Buy now, Chat, Save, Share, Report. Make offer (Step 15),
- * Buy now (Step 17), Share, Save (favourites) and Chat work now; Report arrives with its step and
- * shows "coming soon" (signed-out users are sent to sign-in first and come back here afterwards). On the seller's
+ * Buy now (Step 17), Share, Save (favourites), Chat and Report (Step 19: reason + details) work
+ * (signed-out users are sent to sign-in first and come back here afterwards). On the seller's
  * own listing the buyer buttons are replaced by a link to "My listings". Signed-in buyers' visits
  * are recorded in "Recently viewed".
  *
@@ -79,7 +80,7 @@ async function shareLink(data: {
  * buy sheet: meet in person or Secure Pay (Step 17), or the buyer's open order.
  */
 export function ProductActions({ listing, shareUrl, shareText }: ProductActionsProps) {
-  const { t, translateCode, language } = useI18n();
+  const { t, translateCode, translateError, language } = useI18n();
   const { status, session, client } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -88,7 +89,8 @@ export function ProductActions({ listing, shareUrl, shareText }: ProductActionsP
     tone: 'info' | 'error' | 'success';
   } | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
-  const [chatError, setChatError] = useState<string | null>(null);
+  const [chatError, setChatError] = useState<{ key: string; retryAt?: string } | null>(null);
+  const [reporting, setReporting] = useState(false);
   /** The viewer's offer state, with the viewer + listing it belongs to. */
   const [offerStateFor, setOfferStateFor] = useState<{
     key: string;
@@ -154,10 +156,6 @@ export function ProductActions({ listing, shareUrl, shareText }: ProductActionsP
     };
   }, [client, listing.id, offerKey]);
 
-  const comingSoon = () => {
-    setNotice({ key: 'product.action.coming_soon', tone: 'info' });
-  };
-
   /** Opens the offer form, the open negotiation's chat, or says why no offer can be made. */
   const onMakeOffer = () => {
     if (offerBusy) return;
@@ -202,6 +200,12 @@ export function ProductActions({ listing, shareUrl, shareText }: ProductActionsP
     offerKeys.settle(result.ok ? null : result.key);
     setSendBusy(false);
     if (!result.ok) {
+      if (result.retryAt !== undefined) {
+        // A limit with a time to try again (new accounts, Step 19): close the form and say when.
+        setSheet(null);
+        setOfferRefusal({ key: result.key, retryAt: result.retryAt });
+        return;
+      }
       setSendError(result.key);
       return;
     }
@@ -218,14 +222,14 @@ export function ProductActions({ listing, shareUrl, shareText }: ProductActionsP
     void chatStart({ client, body: { listingId: listing.id } })
       .then(({ data, error }) => {
         if (data === undefined) {
-          setChatError(apiError(error).key);
+          setChatError(apiError(error));
           setChatBusy(false);
           return;
         }
         router.push(chatPath(data.id));
       })
       .catch((thrown: unknown) => {
-        setChatError(apiError(thrown).key);
+        setChatError(apiError(thrown));
         setChatBusy(false);
       });
   };
@@ -235,8 +239,9 @@ export function ProductActions({ listing, shareUrl, shareText }: ProductActionsP
       if (outcome === 'removed') setNotice({ key: 'favorites.removed_toast', tone: 'info' });
     });
   };
-  // TODO(Step 19): open the report form (reason + details) for this listing.
-  const onReport = comingSoon;
+  const onReport = () => {
+    setReporting(true);
+  };
 
   const onShare = async () => {
     const outcome = await shareLink({ title: listing.title, text: shareText, url: shareUrl });
@@ -328,15 +333,29 @@ export function ProductActions({ listing, shareUrl, shareText }: ProductActionsP
           </Button>
         ))}
       </div>
-      {chatError === null ? null : <Notice tone="error">{translateCode(chatError)}</Notice>}
+      {chatError === null ? null : <Notice tone="error">{translateError(chatError)}</Notice>}
       {offerRefusal === null ? null : (
         <Notice tone="error">
-          {translateCode(offerRefusal.key)}
-          {offerRefusal.retryAt === null
-            ? null
-            : ` ${t('offer.retry_at', { time: momentText(offerRefusal.retryAt, language) })}`}
+          {offerRefusal.retryAt !== null && hasRetryText(offerRefusal.key) ? (
+            translateError(offerRefusal)
+          ) : (
+            <>
+              {translateCode(offerRefusal.key)}
+              {offerRefusal.retryAt === null
+                ? null
+                : ` ${t('offer.retry_at', { time: momentText(offerRefusal.retryAt, language) })}`}
+            </>
+          )}
         </Notice>
       )}
+      {reporting ? (
+        <ReportDialog
+          target={{ type: 'listing', listingId: listing.id }}
+          onClose={() => {
+            setReporting(false);
+          }}
+        />
+      ) : null}
       {buy.refusal === null ? null : <Notice tone="error">{translateCode(buy.refusal)}</Notice>}
       {buy.options === null ? null : (
         <BuySheet listingId={listing.id} options={buy.options} onClose={buy.close} />

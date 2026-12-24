@@ -80,16 +80,53 @@ describe('ProductActions', () => {
     expect(router.push).toHaveBeenCalledTimes(2);
   });
 
-  it('tells signed-in buyers the feature is coming soon', async () => {
-    const { auth } = renderActions(signedIn().fetch);
+  it('reports the listing: a reason first, then it is sent and the buyer is thanked', async () => {
+    const api = signedIn({
+      'POST /v1/reports': () =>
+        Response.json({ id: '0193b3a0-7c1e-7d2a-9f00-00000000d001' }, { status: 201 }),
+    });
+    const { auth } = renderActions(api.fetch);
     await waitFor(() => {
       expect(auth().status).toBe('signed-in');
     });
     fireEvent.click(button('Report'));
+    const dialog = screen.getByRole('dialog', { name: 'Report this item' });
+    // No reason yet: refused before calling the API.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send report' }));
+    expect(within(dialog).getByRole('alert').textContent).toBe('Choose a reason.');
+    expect(api.callsTo('POST', '/v1/reports')).toHaveLength(0);
+    // User reasons are not offered for a listing.
+    expect(within(dialog).queryByRole('radio', { name: 'Fake profile' })).toBeNull();
+
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Scam or fraud' }));
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Details (optional)' }), {
+      target: { value: '  Asked me to pay in advance  ' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send report' }));
+    expect(await screen.findByRole('dialog', { name: 'Thanks for your report' })).toBeTruthy();
+    expect(api.callsTo('POST', '/v1/reports')[0]?.body).toEqual({
+      targetType: 'listing',
+      listingId: PUBLIC_LISTING_ID,
+      reason: 'scam',
+      description: 'Asked me to pay in advance',
+    });
+  });
+
+  it('shows an open report on the same listing as an info, not an error', async () => {
+    const api = signedIn({
+      'POST /v1/reports': () => apiError(409, 'report.already_reported'),
+    });
+    const { auth } = renderActions(api.fetch);
+    await waitFor(() => {
+      expect(auth().status).toBe('signed-in');
+    });
+    fireEvent.click(button('Report'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Already sold' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
     expect(
-      screen.getByText('Coming soon. This will be available in an upcoming update.'),
+      await screen.findByText('You have already reported this. Our team is looking at it.'),
     ).toBeTruthy();
-    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('opens the chat with the seller', async () => {

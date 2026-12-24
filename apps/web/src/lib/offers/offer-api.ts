@@ -27,14 +27,22 @@ import { apiError } from '@/lib/api-error';
  * `Idempotency-Key`, so retrying the same action never acts twice.
  */
 
-export type OfferResult<T> = { ok: true; data: T } | { ok: false; key: string };
+/** A failure may carry when to try again (new-account offer limit, Step 19). */
+export type OfferResult<T> = { ok: true; data: T } | { ok: false; key: string; retryAt?: string };
 
 async function call<T>(
   request: () => Promise<{ data?: T | undefined; error?: unknown; response?: Response }>,
 ): Promise<OfferResult<T>> {
   try {
     const { data, error } = await request();
-    if (data === undefined) return { ok: false, key: apiError(error).key };
+    if (data === undefined) {
+      const info = apiError(error);
+      return {
+        ok: false,
+        key: info.key,
+        ...(info.retryAt === undefined ? {} : { retryAt: info.retryAt }),
+      };
+    }
     return { ok: true, data };
   } catch (thrown) {
     return { ok: false, key: apiError(thrown).key };

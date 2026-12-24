@@ -84,4 +84,15 @@ export const webHi: Readonly<Record<WebMessageKey, string>> = {
   'payout.requirement': '{{field}}: {{reason}}',
   'order.confirm.mark_handed_over_body_short':
     'यह तभी करें जब खरीदार को सामान मिल गया हो। अगर खरीदार कोई समस्या नहीं बताता, तो पैसा बाद में आपको भेज दिया जाता है।',
+  // Reviews + Trust Score (Step 18)
+  'trust.badges_label': 'बैज',
+  'trust.about_title': 'ट्रस्ट स्कोर क्या है?',
+  'review.form.star_choice': '{{stars}}: {{label}}',
+  'reviews.loading_more': 'और रिव्यू लोड हो रहे हैं…',
+  'profile.public.meta_description': 'Bholtav पर {{name}} का ट्रस्ट स्कोर, बैज और रिव्यू।',
+  // Moderation, reports and blocks (Step 19)
+  'moderation.retry_time': '{{date}} को {{time}} बजे के बाद',
+  'block.list.loading_more': 'और लोड हो रहे हैं…',
+  'block.list.unblock_named': '{{name}} को अनब्लॉक करें',
+  'profile.public.safety_label': 'रिपोर्ट या ब्लॉक करें',
 };

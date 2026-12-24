@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Button, LinkButton } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ListingModerationNotice } from '@/components/moderation/ListingModerationNotice';
 import { Notice } from '@/components/Notice';
 import styles from '@/components/sell/Sell.module.css';
 import { apiError } from '@/lib/api-error';
@@ -25,6 +26,7 @@ import { fetchOpenSellerNegotiations } from '@/lib/offers/offer-api';
 import { countOpenOffersByListing } from '@/lib/offers/offers';
 import { fetchRefundedListingIds, relistListing } from '@/lib/orders/order-api';
 import { formatDate, formatPrice } from '@/lib/sell/format';
+import { useClientSettings } from '@/lib/settings/client-settings';
 import {
   MY_LISTING_TABS,
   myListingActions,
@@ -131,6 +133,7 @@ export interface MyListingsScreenProps {
 export function MyListingsScreen({ initialTab, now = () => new Date() }: MyListingsScreenProps) {
   const { t, translateCode, language } = useI18n();
   const { client } = useAuth();
+  const settings = useClientSettings(client);
   const router = useRouter();
   const id = useId();
   const [tab, setTab] = useState<MyListingTab>(initialTab);
@@ -368,7 +371,7 @@ export function MyListingsScreen({ initialTab, now = () => new Date() }: MyListi
         {list.status === 'ready' && list.items.length > 0 ? (
           <ul className={styles.cards}>
             {list.items.map((listing) => {
-              const actions = myListingActions(listing, now());
+              const actions = myListingActions(listing, now(), settings?.listingRenewWindowDays);
               const line = dateLine(listing);
               return (
                 <li key={listing.id} className={styles.card}>
@@ -415,13 +418,7 @@ export function MyListingsScreen({ initialTab, now = () => new Date() }: MyListi
                       </p>
                     ) : null}
                     {line === null || line === '' ? null : <p className={styles.small}>{line}</p>}
-                    {listing.status === 'rejected' && listing.rejectionReason !== null ? (
-                      <p className={styles.error}>
-                        {t('myListings.card.rejected_reason', {
-                          reason: translateCode(listing.rejectionReason, 'common.error.unexpected'),
-                        })}
-                      </p>
-                    ) : null}
+                    <ListingModerationNotice moderation={listing.moderation} />
                     {listing.status === 'sold' && refunded.has(listing.id) ? (
                       <p className={styles.small}>{t('listing.relist.hint')}</p>
                     ) : null}

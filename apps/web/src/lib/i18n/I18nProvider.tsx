@@ -3,6 +3,7 @@
 import { createTranslator, type MessageParams } from '@bholtav/i18n';
 import type { SupportedLanguage } from '@bholtav/validation';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { formatDate, intlLocale } from '@/lib/sell/format';
 import { isKnownMessage, webCatalogs, type AppMessageKey } from './catalogs';
 
 export interface I18nContextValue {
@@ -13,6 +14,16 @@ export interface I18nContextValue {
   t: (key: AppMessageKey, params?: MessageParams) => string;
   /** Text for a code from the API or a validation issue; unknown codes get a generic text. */
   translateCode: (code: string, fallback?: AppMessageKey) => string;
+  /**
+   * Text for an API error with an optional time to try again (new-account limits, Step 19): the
+   * code's `.retry` text with `{{time}}` when there is one and a time; for a suspension with an end
+   * (Step 20) the code's `.until` text with `{{date}}`; otherwise `translateCode`.
+   */
+  translateError: (error: {
+    key: string;
+    retryAt?: string | null;
+    until?: string | null;
+  }) => string;
   /** Switches every text at once and remembers the choice. */
   setLanguage: (language: SupportedLanguage) => void;
 }
@@ -54,6 +65,24 @@ export function I18nProvider({
       t: (key, params) => translate(key, params),
       translateCode: (code, fallback = 'validation.invalid') =>
         translate(isKnownMessage(code) ? code : fallback),
+      translateError: ({ key, retryAt, until }) => {
+        const untilKey = `${key}.until`;
+        if (until !== undefined && until !== null && isKnownMessage(untilKey)) {
+          return translate(untilKey, { date: formatDate(until, language) });
+        }
+        const retryKey = `${key}.retry`;
+        if (retryAt === undefined || retryAt === null || !isKnownMessage(retryKey)) {
+          return translate(isKnownMessage(key) ? key : 'validation.invalid');
+        }
+        const time = translate('moderation.retry_time', {
+          date: formatDate(retryAt, language),
+          time: new Intl.DateTimeFormat(intlLocale(language), {
+            hour: 'numeric',
+            minute: '2-digit',
+          }).format(new Date(retryAt)),
+        });
+        return translate(retryKey, { time });
+      },
       setLanguage,
     };
   }, [language, hasSavedChoice, setLanguage]);
