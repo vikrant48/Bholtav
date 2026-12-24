@@ -640,3 +640,24 @@ the decision applies.
   payout notice pushes count towards the hourly push limit; there is no admin list of hidden or
   not-yet-visible reviews; promoting a new staff member needs their user ID; include staff data
   in the DPDP data export.
+
+### 8.26 Settings page and local testing fixes (2026-12-24)
+
+- Settings page on mobile (`settings` screen) and web (`/settings`) (user decision): account (edit
+  profile, Secure Pay), preferences (language, theme), notifications, privacy and safety (blocked
+  users), the app version (mobile), sign-out, sign-out everywhere and account deletion. The Profile
+  tab keeps who is signed in, the Trust Score, a Settings link and the user's activity (my
+  listings, orders, favourites, saved searches, alerts, recently viewed) as compact rows.
+- Theme: device setting (default), light or dark. Mobile keeps the choice in secure storage
+  (`bholtav.theme`) and applies it with React Native `Appearance`; the web keeps it in a cookie
+  (`bholtav_theme`) that the server reads to set `<html data-theme>`, so the first paint already
+  has the right colours. A device setting only; not saved in the profile.
+- Fixes found while testing locally: mobile uploads read the real file size with
+  `expo-file-system` (`fetch(uri).blob().size` is wrong on Android, so storage refused the file);
+  remote push is skipped in Expo Go on Android (not supported there since SDK 53); the web serves
+  the MapLibre worker from `public/` (copied at dev/build start) because Turbopack breaks its
+  default worker URL; `pnpm admin:create` shows its prompts again; the sell photo and video
+  buttons are just "Gallery" / "Camera".
+- Testing on a phone over Wi-Fi: set `S3_PUBLIC_ENDPOINT` and `MEDIA_PUBLIC_BASE_URL` (API and
+  worker) and the `EXPO_PUBLIC_*` URLs to the PC's LAN address, then run `pnpm search:reindex`
+  (search documents keep full photo URLs).
