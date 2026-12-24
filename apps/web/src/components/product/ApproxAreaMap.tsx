@@ -2,6 +2,7 @@
 
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMapLibre } from '@/lib/maplibre';
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/components/browse/Browse.module.css';
 import { env } from '@/env';
@@ -32,7 +33,7 @@ export function ApproxAreaMap({ center }: { center: { lat: number; lng: number }
   useEffect(() => {
     let cancelled = false;
     let map: MapLibreMap | null = null;
-    import('maplibre-gl').then(
+    loadMapLibre().then(
       (maplibre) => {
         const container = containerRef.current;
         if (cancelled || container === null) return;

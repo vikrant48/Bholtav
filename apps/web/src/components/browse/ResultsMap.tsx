@@ -3,6 +3,7 @@
 import type { ListingCard } from '@bholtav/validation';
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent, Popup } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMapLibre } from '@/lib/maplibre';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { INDIA_VIEW } from '@/components/sell/LocationMap';
 import { env } from '@/env';
@@ -135,7 +136,7 @@ export function ResultsMap({ items }: ResultsMapProps) {
     let cancelled = false;
     let map: MapLibreMap | null = null;
     let popup: Popup | null = null;
-    import('maplibre-gl').then(
+    loadMapLibre().then(
       (maplibre) => {
         const container = containerRef.current;
         if (cancelled || container === null) return;

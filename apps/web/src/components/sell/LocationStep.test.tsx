@@ -99,7 +99,16 @@ vi.mock('maplibre-gl', () => {
   class NavigationControl {
     readonly kind = 'navigation';
   }
-  return { Map: FakeMap, Marker: FakeMarker, NavigationControl };
+  let workerUrl = '';
+  return {
+    Map: FakeMap,
+    Marker: FakeMarker,
+    NavigationControl,
+    getWorkerUrl: () => workerUrl,
+    setWorkerUrl: (url: string) => {
+      workerUrl = url;
+    },
+  };
 });
 
 function withI18n(ui: ReactElement) {

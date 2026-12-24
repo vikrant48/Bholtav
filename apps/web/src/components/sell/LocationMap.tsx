@@ -3,6 +3,7 @@
 import type { Coordinates } from '@bholtav/api-client';
 import type { LngLat, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { loadMapLibre } from '@/lib/maplibre';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { env } from '@/env';
@@ -66,7 +67,7 @@ export function LocationMap({ value, fallback, onChange, readOnly }: LocationMap
   useEffect(() => {
     let cancelled = false;
     let map: MapLibreMap | null = null;
-    import('maplibre-gl').then(
+    loadMapLibre().then(
       (maplibre) => {
         const container = containerRef.current;
         if (cancelled || container === null) return;
