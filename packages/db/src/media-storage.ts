@@ -11,8 +11,9 @@ import type { StoredImageVariants } from './schema/media.js';
  *   private/chat-images/<mediaId>/<size>.webp   processed chat photo (Step 14): private, served
  *                                               only through short-lived presigned GET URLs
  *
- * Only `images/` is ever readable without credentials (CloudFront in production, a MinIO anonymous
- * download policy locally). Never expose `private/` through the CDN or a bucket policy.
+ * Only `images/` is ever readable without credentials: by exact file name through a MinIO policy
+ * (production: infra/prod/minio/public-images.json, no listing; behind Cloudflare, brief 8.27).
+ * Never expose `private/` through the CDN or a bucket policy.
  */
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -33,10 +34,10 @@ export const storageEnvShape = {
   S3_PUBLIC_ENDPOINT: z.url().optional(),
   /** MinIO needs path-style URLs (`host/bucket/key`). */
   S3_FORCE_PATH_STYLE: booleanFromString.default(false),
-  /** Static credentials (local MinIO). Unset in production: the task's IAM role is used. */
+  /** Static credentials (MinIO). Unset only on AWS, where the task's IAM role is used. */
   S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
-  /** Base URL that serves `images/…` (CloudFront in production), without a trailing slash. */
+  /** Base URL that serves `images/…` (production: the media host), without a trailing slash. */
   MEDIA_PUBLIC_BASE_URL: z.url().transform((value) => value.replace(/\/+$/, '')),
 };
 

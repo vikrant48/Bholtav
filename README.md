@@ -1,4 +1,4 @@
-# Bholtav
+# Bhavbol
 
 India-first marketplace for buying and selling used products: Android + iOS apps, a server-rendered
 website, and an admin panel, backed by NestJS services.
@@ -23,6 +23,7 @@ The product and engineering brief is [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.
 | `packages/search`       | OpenSearch listings index: mappings, analyzers, documents      |                                       |
 | `packages/ui-tokens`    | Design tokens: colours, spacing, fonts, light/dark themes      |                                       |
 | `docker-compose.yml`    | PostgreSQL 16 + PostGIS, Redis, OpenSearch, MinIO              | see [Local services](#local-services) |
+| `infra/`                | Production: app image, server setup, deploy + backup scripts   | see [Deployment](#deployment)         |
 
 ## Prerequisites
 
@@ -42,7 +43,7 @@ Run these from the repository root (PowerShell, bash and zsh all work):
 ```sh
 pnpm install          # installs everything and sets up the Git hooks
 pnpm setup:env        # creates apps/*/.env and packages/*/.env from their .env.example (never overwrites)
-docker compose up -d --wait   # starts PostgreSQL, Redis, OpenSearch, MinIO and waits until healthy
+pnpm services:up     # starts PostgreSQL, Redis, OpenSearch, MinIO and waits until healthy
 pnpm db:migrate       # creates the database tables
 pnpm db:seed          # categories + development accounts (see packages/db/README.md)
 pnpm dev              # starts all apps in watch mode
@@ -83,7 +84,7 @@ Stop the apps with `Ctrl+C`. Stop the services with `docker compose down`
 | `pnpm admin:create`                     | Create an admin account (email + password) or promote an existing one; prompts, or reads `ADMIN_EMAIL`, `ADMIN_DISPLAY_NAME`, `ADMIN_PASSWORD` |
 | `pnpm db:generate`                      | Generate a migration from Drizzle schema changes (then write its `.down.sql`)                                                                  |
 | `pnpm search:reindex`                   | Rebuild the listings search index from PostgreSQL (no downtime)                                                                                |
-| `docker compose up -d --wait`           | Start local services in the background                                                                                                         |
+| `pnpm services:up`                      | Start local services in the background                                                                                                         |
 | `docker compose ps`                     | Show service status                                                                                                                            |
 | `docker compose logs -f <service>`      | Follow a service's logs                                                                                                                        |
 | `docker compose down`                   | Stop local services (data is kept)                                                                                                             |
@@ -495,7 +496,7 @@ Buyers browse and search listings in OpenSearch; PostgreSQL stays the source of 
 
 The `bholtav-media` bucket is created automatically by the `minio-setup` job, and `minio-policy`
 makes its `images/` folder readable without credentials (as the CDN does in production). After
-pulling Step 7, run `docker compose up -d` once more so that job runs.
+pulling Step 7, run `pnpm services:up` once more so that job runs.
 If a port is already in use on your machine, copy `.env.example` to `.env` at the repository root,
 change the port there, and update the matching URL in `apps/*/.env`.
 
@@ -529,6 +530,9 @@ OTP is printed in the API log (see above).
   `http://localhost:4000`; set at build time), so the refresh cookie is first-party. The
   cookie is `Secure`: it works on `http://localhost` in Chrome and Firefox, not in Safari
   (use https).
+- **Phone sign-in** can be switched off while no SMS provider is set up: `SMS_PROVIDER=none`
+  (API) plus `NEXT_PUBLIC_PHONE_SIGN_IN=false` (web) and `EXPO_PUBLIC_PHONE_SIGN_IN=false`
+  (mobile) hide "Continue with phone".
 - **Google / Apple buttons** are hidden until configured: `NEXT_PUBLIC_GOOGLE_CLIENT_ID`,
   `NEXT_PUBLIC_APPLE_SERVICE_ID` + `NEXT_PUBLIC_APPLE_REDIRECT_URI` (web) and
   `EXPO_PUBLIC_GOOGLE_{ANDROID,IOS,WEB}_CLIENT_ID` (mobile). The API's `GOOGLE_CLIENT_IDS` /
@@ -553,7 +557,8 @@ variables – those are bundled into the apps.
 - ESLint (type-aware) + Prettier. A Git pre-commit hook (Husky + lint-staged) formats and lints the
   files you commit.
 - CI (GitHub Actions, `.github/workflows/ci.yml`) runs format check, lint, typecheck, tests and build
-  on every push to `dev`, `staging` or `master` and every pull request.
+  on every push to `dev`, `staging` or `master` and every pull request. It starts the same local
+  services as `docker-compose.yml` (PostgreSQL, Redis, OpenSearch, MinIO) for the integration tests.
 
 ## Branches and releases
 
@@ -564,13 +569,20 @@ variables – those are bundled into the apps.
   deploy) but never reach a server: deploy images are built with `.dockerignore`, which leaves them
   out.
 
+## Deployment
+
+Production runs on one free server (Oracle Cloud) with Docker Compose, behind Cloudflare
+(`https://bhavbol.com`): a Cloudflare Tunnel brings visitors in, so the server opens no web ports,
+and nightly backups can go to Cloudflare R2. A push to `master` deploys automatically once CI
+passes. Step-by-step guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Troubleshooting
 
 - **`pnpm dev` says a port is in use** – another process is using 3000/3001/4000/4001/4002/8081.
   Stop it, or change `PORT` in that app's `.env` (and `--port` in its `package.json` for web/admin).
 - **OpenSearch keeps restarting** – increase Docker Desktop's memory limit (Settings → Resources).
 - **Tests fail with `ECONNREFUSED`** – start Docker services first:
-  `docker compose up -d --wait`. Database tests create (and drop) a temporary database per test
+  `pnpm services:up`. Database tests create (and drop) a temporary database per test
   file on that server; point `TEST_DATABASE_URL` at another server if needed.
 - **API or worker health says `database: down`** – Docker services are not running, or the
   tables were never created: run `pnpm db:migrate`.

@@ -31,6 +31,21 @@ export const envSchema = z
     HOST: z.string().min(1).default('0.0.0.0'),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     SWAGGER_ENABLED: booleanFromString.default(false),
+    /**
+     * Proxies whose X-Forwarded-For is believed (Fastify trustProxy: addresses, CIDRs or the names
+     * loopback / linklocal / uniquelocal). The default trusts private networks only: in production
+     * the API is reachable only through the reverse proxy and the website container, both on the
+     * private Docker network, and the reverse proxy replaces any X-Forwarded-For a client sends.
+     */
+    TRUSTED_PROXIES: z
+      .string()
+      .default('loopback,linklocal,uniquelocal')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0),
+      ),
     ...databaseEnvShape,
 
     /** Redis: rate limits, OTP challenges, revoked sessions, chat broadcasts (Step 14). */
@@ -55,8 +70,12 @@ export const envSchema = z
 
     /** HMAC key for OTP codes and phone numbers stored in Redis. */
     OTP_PEPPER: z.string().min(32),
-    /** `console` logs codes instead of sending SMS: local development and tests only. */
-    SMS_PROVIDER: z.enum(['msg91', 'console']).default('console'),
+    /**
+     * `console` logs codes instead of sending SMS: local development and tests only. `none`: phone
+     * sign-in is switched off (code requests answer 503 `auth.sms_unavailable`); the apps hide it
+     * with their own PHONE_SIGN_IN setting. Used until MSG91 (and DLT registration) is set up.
+     */
+    SMS_PROVIDER: z.enum(['msg91', 'console', 'none']).default('console'),
     MSG91_AUTH_KEY: z.string().min(1).optional(),
     /** MSG91 Flow template that contains the OTP variable. */
     MSG91_OTP_TEMPLATE_ID: z.string().min(1).optional(),
@@ -199,11 +218,16 @@ export const ENV = Symbol('ENV');
  * Loads `.env` (local development only – real deployments inject variables) and validates
  * the environment. Fails fast with a readable message if anything is missing or invalid.
  */
+/** `KEY=` (an empty value, as docker compose passes an unset optional setting) means "not set". */
+function withoutEmptyValues(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+}
+
 export function loadEnv(source: NodeJS.ProcessEnv = process.env, envFile = '.env'): Env {
   if (source === process.env && existsSync(envFile)) {
     process.loadEnvFile(envFile);
   }
-  const result = envSchema.safeParse(source);
+  const result = envSchema.safeParse(withoutEmptyValues(source));
   if (!result.success) {
     throw new Error(`Invalid environment configuration:\n${z.prettifyError(result.error)}`);
   }

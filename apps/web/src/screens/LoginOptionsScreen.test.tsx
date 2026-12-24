@@ -25,9 +25,12 @@ afterEach(() => {
 
 describe('LoginOptionsScreen', () => {
   it('offers phone first and email, and hides Google/Apple when they are not configured', () => {
-    renderWithProviders(<LoginOptionsScreen next="/sell" googleClientId={null} apple={null} />, {
-      fetch: api().fetch,
-    });
+    renderWithProviders(
+      <LoginOptionsScreen next="/sell" googleClientId={null} apple={null} phone />,
+      {
+        fetch: api().fetch,
+      },
+    );
     const links = screen.getAllByRole('link');
     expect(links[0]?.textContent).toBe('Continue with phone');
     expect(links[0]?.getAttribute('href')).toBe('/login/phone?next=%2Fsell');
@@ -40,12 +43,24 @@ describe('LoginOptionsScreen', () => {
     expect(document.querySelector('script[src*="appleid.cdn-apple.com"]')).toBeNull();
   });
 
+  it('hides phone sign-in when SMS is not set up, and makes email the main choice', () => {
+    renderWithProviders(
+      <LoginOptionsScreen next={null} googleClientId={null} apple={null} phone={false} />,
+      { fetch: api().fetch },
+    );
+    expect(screen.queryByRole('link', { name: 'Continue with phone' })).toBeNull();
+    expect(screen.getAllByRole('link')[0]?.textContent).toBe('Continue with email');
+    expect(screen.getByText('Use your email, or continue with another account.')).toBeTruthy();
+    expect(screen.queryByText(/mobile number/)).toBeNull();
+  });
+
   it('shows Google and Apple when configured', () => {
     renderWithProviders(
       <LoginOptionsScreen
         next={null}
         googleClientId="123.apps.googleusercontent.com"
-        apple={{ serviceId: 'in.bholtav.web', redirectUri: 'https://bholtav.in/login' }}
+        apple={{ serviceId: 'in.bholtav.web', redirectUri: 'https://bhavbol.com/login' }}
+        phone
       />,
       { fetch: api().fetch },
     );
@@ -62,7 +77,8 @@ describe('LoginOptionsScreen', () => {
       <LoginOptionsScreen
         next={null}
         googleClientId={null}
-        apple={{ serviceId: 'in.bholtav.web', redirectUri: 'https://bholtav.in/login' }}
+        apple={{ serviceId: 'in.bholtav.web', redirectUri: 'https://bhavbol.com/login' }}
+        phone
       />,
       { fetch: api().fetch },
     );

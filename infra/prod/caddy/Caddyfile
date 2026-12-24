@@ -1,0 +1,97 @@
+# Caddy: sends each request from the Cloudflare tunnel to the right app.
+#
+# Visitors never reach this server directly: Cloudflare ends HTTPS and the tunnel (cloudflared)
+# brings the request here over the private Docker network, so Caddy speaks plain HTTP and needs
+# no certificates. No port of this server is open to the internet.
+#
+# Visitor address: only the tunnel can reach Caddy, so Cloudflare's CF-Connecting-IP header is the
+# visitor's real address. Caddy passes exactly that on as X-Forwarded-For (a visitor-sent
+# X-Forwarded-For is dropped), and the apps trust X-Forwarded-For only from the private network
+# (TRUSTED_PROXIES), so per-IP rate limits cannot be bypassed.
+{
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip
+	}
+}
+
+(app_proxy) {
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Forwarded-Proto https
+}
+
+# Website + API + realtime chat on one host: the API's refresh-token cookie stays first-party.
+http://{$SITE_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+
+	# Webhooks (Mux, Razorpay) and the apps' API calls.
+	handle /v1/* {
+		reverse_proxy api:4000 {
+			import app_proxy
+		}
+	}
+	# Live chat (Socket.IO).
+	handle /socket.io/* {
+		reverse_proxy realtime:4001 {
+			import app_proxy
+		}
+	}
+	handle {
+		reverse_proxy web:3000 {
+			import app_proxy
+		}
+	}
+}
+
+http://www.{$SITE_HOST} {
+	redir https://{$SITE_HOST}{uri} permanent
+}
+
+# Admin panel. Its /v1 calls go to the same API (admin routes need an admin session + 2FA).
+http://{$ADMIN_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+
+	handle /v1/* {
+		reverse_proxy api:4000 {
+			import app_proxy
+		}
+	}
+	handle {
+		reverse_proxy admin:3001 {
+			import app_proxy
+		}
+	}
+}
+
+# Photos (public images/...) and direct uploads (presigned, checked by MinIO). The Host header is
+# passed through unchanged, so the upload and download signatures made for this host match.
+# Public photos are stored with a long-lived Cache-Control (Cloudflare caches them); private chat
+# photos are marked private, so Cloudflare never caches them.
+# Only what the apps use gets through: reading one file (GET/HEAD /bhavbol-media/<key>) and the
+# signed upload form (POST /bhavbol-media). Bucket listings and MinIO's own API answer 404.
+http://{$MEDIA_HOST} {
+	@file {
+		method GET HEAD
+		path_regexp ^/bhavbol-media/(images|uploads|private)/[^/]
+	}
+	@upload {
+		method POST OPTIONS
+		path /bhavbol-media /bhavbol-media/
+	}
+	handle @file {
+		reverse_proxy minio:9000 {
+			import app_proxy
+		}
+	}
+	handle @upload {
+		reverse_proxy minio:9000 {
+			import app_proxy
+		}
+	}
+	handle {
+		respond 404
+	}
+}

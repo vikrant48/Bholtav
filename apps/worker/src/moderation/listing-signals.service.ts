@@ -105,8 +105,9 @@ export class ListingSignalsService {
         },
         newAccount,
         reportedAutoHide: false,
-        // Production refuses to start without a provider; a skipped check there is a gap to review.
-        providerRequired: this.env.NODE_ENV === 'production',
+        // With a provider configured, a skipped check (a photo processed while it was off) is a gap
+        // to review. With none (NSFW checks off on purpose, brief 8.27) skipped photos pass.
+        providerRequired: this.env.IMAGE_MODERATION_PROVIDER !== 'none',
       },
     };
   }

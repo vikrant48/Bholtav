@@ -73,9 +73,8 @@ describe('loadEnv', () => {
         S3_SECRET_ACCESS_KEY: 'bholtav_local_only',
       }),
     ).toThrow(/S3_SECRET_ACCESS_KEY/);
-    expect(() => loadEnv({ ...required, NODE_ENV: 'production' })).toThrow(
-      /IMAGE_MODERATION_PROVIDER/,
-    );
+    // The photo check may be off in production for now (Step 21, free single-server setup).
+    expect(loadEnv({ ...required, NODE_ENV: 'production' }).IMAGE_MODERATION_PROVIDER).toBe('none');
     expect(loadEnv(required).IMAGE_MODERATION_PROVIDER).toBe('none');
   });
 

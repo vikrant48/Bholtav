@@ -16,6 +16,8 @@ export interface SignInProviders {
   googleClientId: string | null;
   /** Sign in with Apple configuration, or null to hide the button. */
   apple: { serviceId: string; redirectUri: string } | null;
+  /** Phone OTP sign-in (false until SMS is set up on the API). */
+  phone: boolean;
 }
 
 export interface LoginOptionsScreenProps extends SignInProviders {
@@ -23,7 +25,12 @@ export interface LoginOptionsScreenProps extends SignInProviders {
 }
 
 /** Sign-in choices: phone first (most users), then Google, Apple and email. */
-export function LoginOptionsScreen({ next, googleClientId, apple }: LoginOptionsScreenProps) {
+export function LoginOptionsScreen({
+  next,
+  googleClientId,
+  apple,
+  phone,
+}: LoginOptionsScreenProps) {
   const { t, translateError } = useI18n();
   const { notice, restriction } = useAuth();
   const { run, busy, error } = useSignInRequest();
@@ -44,7 +51,10 @@ export function LoginOptionsScreen({ next, googleClientId, apple }: LoginOptions
   );
 
   return (
-    <Screen title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
+    <Screen
+      title={t('auth.login.title')}
+      subtitle={t(phone ? 'auth.login.subtitle' : 'auth.login.subtitle_email')}
+    >
       {notice === null ? null : <Notice>{t(notice)}</Notice>}
       {restriction === null || error !== null ? null : (
         // The session ended because the account is suspended or banned (Step 20).
@@ -62,8 +72,12 @@ export function LoginOptionsScreen({ next, googleClientId, apple }: LoginOptions
         </p>
       ) : null}
       <div className={screenStyles.stack}>
-        <LinkButton href={withNext('/login/phone', next)}>{t('auth.login.phone')}</LinkButton>
-        <div className={screenStyles.divider}>{t('common.or')}</div>
+        {phone ? (
+          <>
+            <LinkButton href={withNext('/login/phone', next)}>{t('auth.login.phone')}</LinkButton>
+            <div className={screenStyles.divider}>{t('common.or')}</div>
+          </>
+        ) : null}
         {googleClientId === null ? null : (
           <GoogleButton
             clientId={googleClientId}
@@ -80,7 +94,7 @@ export function LoginOptionsScreen({ next, googleClientId, apple }: LoginOptions
             onProviderError={onAppleError}
           />
         )}
-        <LinkButton href={withNext('/login/email', next)} variant="secondary">
+        <LinkButton href={withNext('/login/email', next)} variant={phone ? 'secondary' : 'primary'}>
           {t('auth.login.email')}
         </LinkButton>
       </div>

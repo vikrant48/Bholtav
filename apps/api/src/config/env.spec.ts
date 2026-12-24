@@ -17,6 +17,7 @@ describe('loadEnv', () => {
       HOST: '0.0.0.0',
       PORT: 4000,
       SWAGGER_ENABLED: false,
+      TRUSTED_PROXIES: ['loopback', 'linklocal', 'uniquelocal'],
       DATABASE_URL,
       DATABASE_POOL_MAX: 10,
       DATABASE_READ_POOL_MAX: 10,
@@ -44,6 +45,7 @@ describe('loadEnv', () => {
       SWAGGER_ENABLED: 'true',
       DATABASE_READ_URL: 'postgresql://reader:secret@replica:5432/bholtav',
       GOOGLE_CLIENT_IDS: ' web.apps.googleusercontent.com , android.apps.googleusercontent.com,',
+      TRUSTED_PROXIES: '10.0.0.0/8, 127.0.0.1',
     });
     expect(env.PORT).toBe(5000);
     expect(env.SWAGGER_ENABLED).toBe(true);
@@ -52,6 +54,19 @@ describe('loadEnv', () => {
       'web.apps.googleusercontent.com',
       'android.apps.googleusercontent.com',
     ]);
+    expect(env.TRUSTED_PROXIES).toEqual(['10.0.0.0/8', '127.0.0.1']);
+  });
+
+  it('treats empty values as not set', () => {
+    const env = loadEnv({
+      ...required,
+      MUX_TOKEN_ID: '',
+      JWT_ACCESS_SECRET_PREVIOUS: '',
+      PORT: '',
+    });
+    expect(env.MUX_TOKEN_ID).toBeUndefined();
+    expect(env.JWT_ACCESS_SECRET_PREVIOUS).toBeUndefined();
+    expect(env.PORT).toBe(4000);
   });
 
   it('rejects invalid values with a readable error', () => {
@@ -125,6 +140,8 @@ describe('loadEnv', () => {
       /ADMIN_MFA_ENCRYPTION_KEY/,
     );
     expect(() => loadEnv({ ...production, SMS_PROVIDER: 'console' })).toThrow(/SMS_PROVIDER/);
+    // Phone sign-in switched off (Step 21: no SMS provider yet) is allowed in production.
+    expect(loadEnv({ ...production, SMS_PROVIDER: 'none' }).SMS_PROVIDER).toBe('none');
     expect(() =>
       loadEnv({
         ...production,

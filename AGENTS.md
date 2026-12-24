@@ -1,4 +1,4 @@
-# PROJECT BRIEF – "Bholtav" – Second-hand Marketplace (India-first)
+# PROJECT BRIEF – "Bhavbol" – Second-hand Marketplace (India-first)
 
 ## 1. WHAT WE ARE BUILDING
 
@@ -71,7 +71,9 @@ English + Hindi support, dark mode.
 - Search: OpenSearch (geo + filters + text search)
 - Files: AWS S3 + CloudFront CDN (MinIO locally). Video: Mux
 - Payments: Razorpay. SMS OTP: MSG91 or Twilio. Push: Expo Notifications
-- Infra: AWS Mumbai (ap-south-1), Docker, ECS Fargate, Terraform, GitHub Actions, Cloudflare
+- Infra: AWS Mumbai (ap-south-1), Docker, ECS Fargate, Terraform, GitHub Actions, Cloudflare.
+  This is the target once traffic needs it; until then production runs on one free server
+  (user decision, 8.27).
 - Monitoring: Sentry, OpenTelemetry, Grafana/Datadog. Load testing: k6
 - NO Supabase, NO Firebase as backend. Frontends NEVER access the database directly – only via API.
 
@@ -143,7 +145,12 @@ the decision applies.
 
 ### 8.1 Name
 
-- App name: **Bholtav**.
+- App name: **Bhavbol** (renamed from "Bholtav" on 2026-12-24, user decision). Website domain:
+  **bhavbol.com** (registered at Hostinger, DNS on Cloudflare). The rename covers everything users
+  see (app name, texts, page titles, the mobile link scheme `bhavbol://`, the 2FA issuer). Internal
+  names keep "bholtav" so nothing breaks: the `@bholtav/*` packages, cookie and storage keys, Redis,
+  queue and index prefixes, the database name and user, the JWT audience, Docker image and project
+  names, and the GitHub repository.
 
 ### 8.2 Vendors
 
@@ -274,9 +281,10 @@ the decision applies.
 - Google/Apple buttons are hidden until their client IDs are configured. Apple sign-in on mobile is
   iOS only. The mobile app shows onboarding once; the website has none.
 - Profile photo: picker and preview only; upload comes with Step 7.
-- Open item (fix by Step 21): the API trusts `X-Forwarded-For` from any proxy, and the Next.js
-  rewrite passes it through, so per-IP rate limits can be bypassed. Trust only known proxies, or
-  route `/v1` to the API at the load balancer.
+- Fixed in Step 21 (8.27): the API and realtime service trust `X-Forwarded-For` only from
+  private-network proxies (`TRUSTED_PROXIES`), and the reverse proxy sends `/v1` straight to the
+  API and replaces any client-sent `X-Forwarded-For` with the visitor IP that Cloudflare reports
+  (`CF-Connecting-IP`).
 
 ### 8.11 Categories (Step 6, 2026-12-20)
 
@@ -503,7 +511,7 @@ the decision applies.
 - Payment: the server creates the Razorpay order with a Route transfer to the seller, held
   (`on_hold`). Both apps pay on the website page `/pay/<orderId>?token=…` (a short-lived token,
   only its hash in Redis; the mobile app opens it in an in-app browser and returns via
-  `bholtav://orders/<id>`). The checkout signature is verified on the server, and the payment is
+  `bhavbol://orders/<id>`). The checkout signature is verified on the server, and the payment is
   fetched and checked (amount, currency) before the order is marked paid. Webhooks
   (`POST /v1/webhooks/razorpay`) are signature-checked and deduplicated by event ID in
   `webhook_events`. A payment for a cancelled order, or with a wrong amount, is refunded at once.
@@ -665,3 +673,94 @@ the decision applies.
 - Testing on a phone over Wi-Fi: set `S3_PUBLIC_ENDPOINT` and `MEDIA_PUBLIC_BASE_URL` (API and
   worker) and the `EXPO_PUBLIC_*` URLs to the PC's LAN address, then run `pnpm search:reindex`
   (search documents keep full photo URLs).
+
+### 8.27 Cloud infrastructure: free single server (Step 21, 2026-12-24)
+
+- Production starts free (user decision): one **Oracle Cloud Always Free** ARM server
+  (VM.Standard.A1.Flex, 4 OCPU, 24 GB, Ubuntu) runs everything with **Docker Compose**
+  (`infra/prod/`): api, realtime, worker, web, admin, PostgreSQL 16 + PostGIS, Redis, OpenSearch,
+  MinIO, **Caddy** and **cloudflared**. Production only, no staging server for now (user
+  decision). The AWS setup in section 3 stays the target for later scale.
+- Domain and Cloudflare (user decision): `bhavbol.com` uses Cloudflare (Free plan) for DNS, HTTPS
+  and caching. A **Cloudflare Tunnel** (the `cloudflared` service, `CLOUDFLARE_TUNNEL_TOKEN`)
+  connects out from the server, so the server has no open web ports (only SSH). The tunnel's public
+  host names all point to `http://caddy:80`, and Caddy (plain HTTP, private network only) routes:
+  - `bhavbol.com`: the website, `/v1` (API, webhooks) and `/socket.io` (realtime), so cookies stay
+    first-party; `www.bhavbol.com` redirects to it;
+  - `admin.bhavbol.com`: the admin panel and its `/v1`;
+  - `media.bhavbol.com`: MinIO, but only reading one file (GET/HEAD) and the signed upload form
+    (POST); bucket listings and MinIO's own API answer 404. The Host header is kept, so presigned
+    upload and download signatures match.
+  Caddy takes the visitor IP only from Cloudflare's `CF-Connecting-IP` header, and only from
+  private-network peers; any `X-Forwarded-For` the visitor sends is replaced. The domain is one
+  setting (`DOMAIN`), so it can change without code changes.
+- Storage: MinIO on the server (bucket `bhavbol-media`) instead of S3 + CloudFront. Cloudflare R2
+  was ruled out for uploads because it has no presigned POST, which the upload size limits rely on
+  (8.12). Processed images (`images/…`) can be read by anyone who knows the exact name (a MinIO
+  policy with read only, no listing: `infra/prod/minio/public-images.json`) and are cached by
+  Cloudflare; everything else is private (the worker marks private files `Cache-Control:
+  private`).
+- The website and the admin panel run on the same server, not on Vercel (user decision).
+- One app image (`infra/docker/app.Dockerfile`, node 26 bookworm-slim) holds every server app; each
+  service runs its own command. `NEXT_PUBLIC_*` values and the website and admin URLs are build
+  arguments. PostGIS on ARM comes from our own image (`infra/docker/postgres`, postgres:16 + the
+  PGDG `postgresql-16-postgis-3` package), because the postgis/postgis image is amd64 only. Images
+  are pinned by digest.
+- Settings live only in `infra/prod/.env` on the server (`make-env.sh` asks for the domain and the
+  tunnel token and creates it with random secrets; never committed); each service gets only the
+  values it needs. An empty value means "not set" in the api, realtime and worker settings.
+- Deploys: a push to `master` runs CI; when CI passes, GitHub Actions (`deploy.yml`, environment
+  `production`) logs in over SSH with a deploy-only key and a pinned host key and runs
+  `deploy.sh <commit>` (only commits on master). It checks the Caddyfile, builds the image tagged
+  with the commit, runs migrations and the insert-only seeds, starts everything and waits until all
+  health checks pass, then reloads Caddy's config and tags the image `latest` (for manual
+  commands). If the Caddyfile check or the build fails, nothing is started and the previous commit
+  is checked out again. If the new version does not become healthy, the previous version (its
+  commit, image and compose file) is started again without the one-off jobs; `.env` is not rolled
+  back. Migrations are never rolled back, so each must work with the previous app version; the
+  same holds for a new PostgreSQL, Redis, OpenSearch or MinIO image (a rollback or a redeploy
+  leaves a running, healthy data service as it is). Commits older than the live one are refused
+  (undo a release by reverting it on master). `deploy.sh` without a commit (after editing `.env`)
+  restarts the live version without the migrate job, since after a rollback the database is ahead
+  of it and its migrator refuses that; it has nothing older to fall back to. A deploy keeps running
+  if the SSH connection drops (output also in `infra/prod/deploy.log`), and only one runs at a time.
+- CI starts the same local services as `docker-compose.yml` (PostgreSQL + PostGIS, Redis,
+  OpenSearch with the ICU plugin, MinIO) for the integration tests; until Step 21 it had only
+  PostgreSQL and Redis, and it had been failing (format check) since 2026-12-20. `pnpm services:up`
+  waits only for the long-running services and then runs the MinIO jobs, because
+  `docker compose up --wait` reports a finished one-off job as a failure.
+- Backups (user decision): `backup.sh` (daily cron) writes a `pg_dump` and keeps 7 on the server.
+  When R2 is set (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`), it also
+  copies the dump to a private **Cloudflare R2** bucket (`db/`, deleted there after 30 days) and
+  copies new photos from MinIO (`media/`, with their Cache-Control; copy only: files deleted in
+  MinIO stay in R2). rclone runs in a container (the `backup` service, profile `tools`). Listing
+  videos are stored only at Mux and are not in the backup. A copy of `infra/prod/.env` must be kept
+  off the server: a restored database needs the same secrets (the admins' 2FA key above all). A
+  restore goes into an empty database and then runs the migrate job, so a backup taken before the
+  newest migrations still works. Moving to a new server: a last backup on the old one, which is
+  then stopped completely, and the data is restored before the new one starts (`docs/DEPLOYMENT.md`).
+- `TRUSTED_PROXIES` (api, realtime; default loopback, link-local and private networks) replaces
+  trusting any proxy (fixes the 8.10 open item).
+- Phone sign-in is off until MSG91 + DLT registration (user decision): `SMS_PROVIDER=none` makes
+  the API answer 503 `auth.sms_unavailable`, and `NEXT_PUBLIC_PHONE_SIGN_IN` /
+  `EXPO_PUBLIC_PHONE_SIGN_IN=false` hide "Continue with phone" (email becomes the main choice, the
+  sign-in text no longer mentions a mobile number, and old phone sign-in links go to the sign-in
+  options).
+- The NSFW photo check is off for now (user decision): `IMAGE_MODERATION_PROVIDER=none` is allowed
+  in production and the worker logs a warning at start. Photos then pass without the check (a
+  photo is held for review only while a provider is configured and its check was skipped). The
+  other moderation checks (banned words, duplicate photos, price, new-account bursts, reports)
+  still run.
+- Open items: one server means no redundancy (an outage or a full disk stops everything); R2 needs
+  a payment method on the Cloudflare account even within the free 10 GB; the R2 media copy never
+  removes deleted files (DPDP: deleted users' photos stay there until cleaned up); listing videos
+  have no backup outside Mux; per-IP rate limits count each IPv6 address on its own, so a visitor
+  with a /64 can rotate addresses (group IPv6 by prefix, Step 23); local development MinIO still
+  allows anonymous listing of `images/` (production does not); Cloudflare's
+  free plan limits request bodies to 100 MB and its terms may require a paid service if image
+  traffic becomes very large; uploads through the tunnel are not yet tried with real 15 MB
+  photos; Rekognition on this server needs AWS keys passed to the worker (not wired); no monitoring
+  yet (Step 22); the Oracle free tier can reclaim idle free-only accounts (upgrade to Pay As You Go
+  keeps it free); the domain renews at Hostinger's regular price on 2027-12-24 (consider moving it
+  to Cloudflare Registrar before then); the AWS items in section 3 and the AWS-specific open items
+  from 8.15 (request signing, replicas) apply only when moving to AWS.

@@ -17,9 +17,13 @@ export default function LoginRoute() {
   return (
     <LoginScreen
       google={google}
-      onPhone={() => {
-        router.push('/phone');
-      }}
+      onPhone={
+        env.EXPO_PUBLIC_PHONE_SIGN_IN
+          ? () => {
+              router.push('/phone');
+            }
+          : undefined
+      }
       onEmail={() => {
         router.push('/email');
       }}

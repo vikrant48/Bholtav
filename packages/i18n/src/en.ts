@@ -31,7 +31,7 @@ import {
  */
 export const en = {
   // ── General ───────────────────────────────────────────────────────────
-  'app.name': 'Bholtav',
+  'app.name': 'Bhavbol',
   'app.tagline': 'Buy and sell used things near you. Bargain the fair way.',
   'common.continue': 'Continue',
   'common.cancel': 'Cancel',
@@ -43,7 +43,7 @@ export const en = {
   'common.or': 'or',
   'common.error.unexpected': 'Something went wrong. Please try again.',
   'common.error.network': 'No internet connection. Check your connection and try again.',
-  'common.error.offline_session': 'Could not reach Bholtav. Check your connection and try again.',
+  'common.error.offline_session': 'Could not reach Bhavbol. Check your connection and try again.',
   'language.en': 'English',
   'language.hi': 'हिन्दी',
 
@@ -60,8 +60,9 @@ export const en = {
   'onboarding.get_started': 'Get started',
 
   // ── Sign in ───────────────────────────────────────────────────────────
-  'auth.login.title': 'Sign in to Bholtav',
+  'auth.login.title': 'Sign in to Bhavbol',
   'auth.login.subtitle': 'Use your mobile number, or continue with another account.',
+  'auth.login.subtitle_email': 'Use your email, or continue with another account.',
   'auth.login.phone': 'Continue with phone',
   'auth.login.google': 'Continue with Google',
   'auth.login.apple': 'Continue with Apple',
@@ -338,7 +339,7 @@ export const en = {
   'sell.publish.again': 'Publish again',
   'sell.publish.publishing': 'Publishing…',
   'sell.publish.terms':
-    'By publishing you confirm that the item is yours to sell and follows the Bholtav rules.',
+    'By publishing you confirm that the item is yours to sell and follows the Bhavbol rules.',
   'sell.published.title': 'Sent for review',
   'sell.published.body':
     'We check every listing automatically. It usually goes live within a few minutes.',
@@ -500,7 +501,7 @@ export const en = {
     'Approximate area (about 1 km). The exact place is never shown. Agree a meeting point in chat.',
   'product.distance': '{{distance}} from you',
   'product.seller': 'Seller',
-  'product.seller.member_since': 'On Bholtav since {{date}}',
+  'product.seller.member_since': 'On Bhavbol since {{date}}',
   'product.seller.verified': 'Verified phone',
   'product.action.make_offer': 'Make an offer',
   'product.action.buy_now': 'Buy now',
@@ -511,7 +512,7 @@ export const en = {
   'product.action.coming_soon': 'Coming soon. This will be available in an upcoming update.',
   'product.action.sign_in': 'Sign in to continue.',
   'product.share.copied': 'Link copied',
-  'product.share.text': '{{title}} for {{price}} on Bholtav',
+  'product.share.text': '{{title}} for {{price}} on Bhavbol',
   'product.reserved': 'Reserved for another buyer right now. You can still make an offer.',
   'product.sold': 'This item has been sold.',
   'product.own_listing': 'This is your listing.',
@@ -691,10 +692,10 @@ export const en = {
   'settings.notifications.quiet_hours.to': 'To',
   'settings.notifications.quiet_hours.timezone': 'Time zone',
   'settings.notifications.quiet_hours.summary': '{{from}} – {{to}}',
-  'settings.notifications.web_note': 'Push notifications are sent to the Bholtav mobile app.',
+  'settings.notifications.web_note': 'Push notifications are sent to the Bhavbol mobile app.',
   'settings.notifications.permission_needed': 'Push needs notification permission',
   'settings.notifications.permission_denied':
-    'Notifications are turned off for Bholtav in your phone settings.',
+    'Notifications are turned off for Bhavbol in your phone settings.',
   'settings.notifications.open_settings': 'Open settings',
   'settings.notifications.saved': 'Notification settings saved.',
   // Permission prompt (mobile, asked once)
@@ -742,7 +743,7 @@ export const en = {
   'chat.contact_blocked':
     'For your safety, phone numbers and UPI IDs can be shared after a deal is accepted.',
   'chat.safety_tip':
-    'Stay safe: keep the chat on Bholtav, never pay in advance, and meet in a busy public place.',
+    'Stay safe: keep the chat on Bhavbol, never pay in advance, and meet in a busy public place.',
   'chat.system.listing.sold': 'This item has been sold.',
   'chat.system.listing.reserved': 'This item is now reserved for a buyer.',
   'chat.system.listing.archived': 'The seller removed this listing.',
@@ -880,7 +881,7 @@ export const en = {
   'buy.safety.title': 'Stay safe when you meet',
   'buy.safety.public_place': 'Meet in a busy public place, in daylight if you can.',
   'buy.safety.check_item': 'Check the item carefully before you pay.',
-  'buy.safety.no_advance': 'Never pay in advance outside Bholtav.',
+  'buy.safety.no_advance': 'Never pay in advance outside Bhavbol.',
   'buy.safety.bring_someone': 'Bring a friend or family member along.',
   'buy.meetup.note': 'After you meet, both of you mark the deal completed in the order screen.',
   'buy.confirm_meetup': 'Reserve and meet',
@@ -929,7 +930,7 @@ export const en = {
   'order.hint.handed_over.seller':
     'The money is released to you when the buyer confirms, or automatically.',
   'order.hint.disputed': 'Our support team is reviewing this order. The money stays on hold.',
-  'order.hint.completed': 'This deal is done. Thank you for using Bholtav.',
+  'order.hint.completed': 'This deal is done. Thank you for using Bhavbol.',
   'order.hint.refunded': 'The buyer was refunded in full.',
   'order.hint.cancelled': 'This order was cancelled.',
   'order.hint.marked_by_you': 'You marked the deal completed. Waiting for the other side.',
@@ -1018,7 +1019,7 @@ export const en = {
   'pay.opening': 'Opening the payment window…',
   'pay.verifying': 'Confirming your payment…',
   'pay.secure_note':
-    'Payments are processed by Razorpay. Bholtav never sees your card or UPI details.',
+    'Payments are processed by Razorpay. Bhavbol never sees your card or UPI details.',
   'pay.success.title': 'Payment successful',
   'pay.success.body': 'Your money is held safely until you confirm you received the item.',
   'pay.success.open_app': 'Back to the app',
@@ -1071,7 +1072,7 @@ export const en = {
   'payout.form.beneficiary_name': 'Account holder name',
   'payout.form.accept_terms': 'I agree to the Secure Pay terms and Razorpay’s terms of service.',
   'payout.form.privacy_note':
-    'Your full PAN and bank account number are sent to Razorpay for verification. Bholtav keeps only the last 4 characters.',
+    'Your full PAN and bank account number are sent to Razorpay for verification. Bhavbol keeps only the last 4 characters.',
   'payout.form.submit': 'Submit',
   'payout.form.submitting': 'Submitting…',
   'payout.created': 'Details submitted. We will let you know when Secure Pay is active.',
@@ -1138,9 +1139,9 @@ export const en = {
   'trust.score.a11y': 'Trust Score {{score}} out of 100',
   'trust.new': 'New',
   'trust.new.explanation':
-    'New on Bholtav: no completed deals yet. The Trust Score is shown after the first one.',
+    'New on Bhavbol: no completed deals yet. The Trust Score is shown after the first one.',
   'trust.explanation':
-    'The Trust Score (0–100) comes from a verified phone, email and ID, ratings from other users, completed deals, how fast they reply in chat, upheld reports and how long they have been on Bholtav.',
+    'The Trust Score (0–100) comes from a verified phone, email and ID, ratings from other users, completed deals, how fast they reply in chat, upheld reports and how long they have been on Bhavbol.',
   'trust.badge.new': 'New',
   'trust.badge.new.help': 'No completed deals yet.',
   'trust.badge.phone_verified': 'Phone verified',
@@ -1152,7 +1153,7 @@ export const en = {
   'trust.badge.quick_responder': 'Quick responder',
   'trust.badge.quick_responder.help': 'Usually replies to buyers within an hour.',
   'trust.badge.experienced_seller': 'Experienced seller',
-  'trust.badge.experienced_seller.help': 'Has completed 10 or more sales on Bholtav.',
+  'trust.badge.experienced_seller.help': 'Has completed 10 or more sales on Bhavbol.',
   'trust.response_time.within_hour': 'Usually replies within an hour',
   'trust.response_time.within_day': 'Usually replies within a day',
   'trust.response_time.slower': 'Usually replies in more than a day',
@@ -1180,7 +1181,7 @@ export const en = {
   'trust.component.ratings': 'Ratings',
   'trust.component.deals': 'Completed deals',
   'trust.component.responseTime': 'Response time',
-  'trust.component.accountAge': 'Time on Bholtav',
+  'trust.component.accountAge': 'Time on Bhavbol',
   'trust.component.reportsPenalty': 'Reports',
   'trust.component.points': '{{points}} of {{max}} points',
   // Public profile
@@ -1268,7 +1269,7 @@ export const en = {
   // Reasons the seller sees (`moderation.*` codes) and what to change
   'moderation.prohibited_item': 'Prohibited item',
   'moderation.prohibited_item.fix':
-    'This item is not allowed on Bholtav (for example drugs, weapons, wildlife products or fake documents). If it was described by mistake, change the title and description.',
+    'This item is not allowed on Bhavbol (for example drugs, weapons, wildlife products or fake documents). If it was described by mistake, change the title and description.',
   'moderation.inappropriate_image': 'Inappropriate photo',
   'moderation.inappropriate_image.fix':
     'One or more photos show nudity or other unsuitable content. Replace them with clear photos of the item only.',

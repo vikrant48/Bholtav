@@ -7,8 +7,8 @@ describe('server env', () => {
   });
 
   it('accepts an origin and strips a trailing slash', () => {
-    expect(readServerEnv({ API_URL: 'https://api.bholtav.in/' }).API_URL).toBe(
-      'https://api.bholtav.in',
+    expect(readServerEnv({ API_URL: 'https://api.bhavbol.com/' }).API_URL).toBe(
+      'https://api.bhavbol.com',
     );
   });
 

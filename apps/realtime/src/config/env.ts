@@ -10,6 +10,21 @@ export const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     HOST: z.string().min(1).default('0.0.0.0'),
     PORT: z.coerce.number().int().min(1).max(65535).default(4001),
+    /**
+     * Proxies whose X-Forwarded-For is believed (Fastify trustProxy: addresses, CIDRs or the names
+     * loopback / linklocal / uniquelocal). The default trusts private networks only: in production
+     * the API is reachable only through the reverse proxy and the website container, both on the
+     * private Docker network, and the reverse proxy replaces any X-Forwarded-For a client sends.
+     */
+    TRUSTED_PROXIES: z
+      .string()
+      .default('loopback,linklocal,uniquelocal')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0),
+      ),
     /** Redis: Socket.IO adapter, signed-out sessions (shared with the API), caches, rate limits. */
     REDIS_URL: z.url({ protocol: /^rediss?$/ }),
     /**
@@ -78,11 +93,16 @@ export const ENV = Symbol('ENV');
  * Loads `.env` (local development only – real deployments inject variables) and validates
  * the environment. Fails fast with a readable message if anything is missing or invalid.
  */
+/** `KEY=` (an empty value, as docker compose passes an unset optional setting) means "not set". */
+function withoutEmptyValues(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+}
+
 export function loadEnv(source: NodeJS.ProcessEnv = process.env, envFile = '.env'): Env {
   if (source === process.env && existsSync(envFile)) {
     process.loadEnvFile(envFile);
   }
-  const result = envSchema.safeParse(source);
+  const result = envSchema.safeParse(withoutEmptyValues(source));
   if (!result.success) {
     throw new Error(`Invalid environment configuration:\n${z.prettifyError(result.error)}`);
   }

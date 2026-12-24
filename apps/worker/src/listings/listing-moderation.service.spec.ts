@@ -84,7 +84,8 @@ function setup(
   {
     photos = PHOTO_IDS.map((id) => photo(id)),
     candidates = [],
-  }: { photos?: ReviewPhoto[]; candidates?: DuplicateCandidate[] } = {},
+    env = { NODE_ENV: 'test', IMAGE_MODERATION_PROVIDER: 'none' } as Env,
+  }: { photos?: ReviewPhoto[]; candidates?: DuplicateCandidate[]; env?: Env } = {},
 ) {
   let row: Listing = { ...listing, ...values };
   let openCase = false;
@@ -142,7 +143,6 @@ function setup(
     find: (texts: readonly string[]) =>
       Promise.resolve(texts.flatMap((text) => findBannedTerms(text, TERMS))),
   };
-  const env = { NODE_ENV: 'test' } as Env;
   const signals = new ListingSignalsService(
     cases as unknown as ModerationRepository,
     bannedTerms as unknown as BannedTermsService,
@@ -173,6 +173,26 @@ describe('ListingModerationService (Step 19 checks)', () => {
     expect(current().status).toBe('active');
     expect(events.map((event) => event.eventType)).toEqual(['listing.published']);
     expect(cases.openListingCase).not.toHaveBeenCalled();
+  });
+
+  it('approves skipped photo checks in production when NSFW checks are off (brief 8.27)', async () => {
+    const skipped = PHOTO_IDS.map((id) =>
+      photo(id, { moderationStatus: 'skipped', nsfwConfidence: null }),
+    );
+    const env = { NODE_ENV: 'production', IMAGE_MODERATION_PROVIDER: 'none' } as Env;
+    const off = setup({}, { photos: skipped, env });
+    await expect(off.service.moderate(listing.id, now)).resolves.toMatchObject({
+      outcome: 'approved',
+    });
+
+    const on = setup(
+      {},
+      { photos: skipped, env: { ...env, IMAGE_MODERATION_PROVIDER: 'rekognition' } },
+    );
+    await expect(on.service.moderate(listing.id, now)).resolves.toMatchObject({
+      outcome: 'held',
+    });
+    expect(on.current().status).toBe('pending_review');
   });
 
   it('rejects a banned term of severity block with a category-level reason only', async () => {

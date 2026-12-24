@@ -20,6 +20,12 @@ import { SMS_PROVIDER, type SmsProvider } from './sms-provider.js';
             otpVariable: env.MSG91_OTP_VARIABLE,
           });
         }
+        if (env.SMS_PROVIDER === 'none') {
+          // Never reached: OtpService refuses code requests first when SMS is switched off.
+          return {
+            sendOtp: () => Promise.reject(new Error('SMS is switched off (SMS_PROVIDER=none)')),
+          };
+        }
         return new ConsoleSmsProvider(env.NODE_ENV);
       },
     },

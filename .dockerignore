@@ -54,6 +54,10 @@ docs
 # Local development only
 docker-compose.yml
 infra/docker
+
+# Production server files: settings, database backups and restores never go into an image
+infra/prod
+**/*.dump
 scripts/setup-env.mjs
 scripts/check-generated.mjs
 apps/web/public/maplibre-gl-worker.mjs

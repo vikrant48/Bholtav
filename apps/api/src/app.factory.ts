@@ -15,10 +15,18 @@ export interface CreateAppOptions {
   preview?: boolean;
 }
 
-/** The Fastify adapter every API instance uses (also in tests built with Test.createTestingModule). */
-export function createFastifyAdapter(): FastifyAdapter {
-  // Behind the load balancer: request.ip is the client address from X-Forwarded-For.
-  return new FastifyAdapter({ trustProxy: true });
+/** Private networks: the reverse proxy and the website container (see TRUSTED_PROXIES). */
+export const DEFAULT_TRUSTED_PROXIES = ['loopback', 'linklocal', 'uniquelocal'];
+
+/**
+ * The Fastify adapter every API instance uses (also in tests built with Test.createTestingModule).
+ * request.ip is the client address from X-Forwarded-For, believed only from `trustedProxies`
+ * (brief §8.10: a client cannot pick its own address to get round per-IP rate limits).
+ */
+export function createFastifyAdapter(
+  trustedProxies: readonly string[] = DEFAULT_TRUSTED_PROXIES,
+): FastifyAdapter {
+  return new FastifyAdapter({ trustProxy: [...trustedProxies] });
 }
 
 /**
@@ -52,7 +60,7 @@ export async function createApp(
   const preview = options.preview ?? false;
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register(env),
-    createFastifyAdapter(),
+    createFastifyAdapter(env.TRUSTED_PROXIES),
     // rawBody: webhook signatures are computed over the exact bytes received.
     // Nest declares these options as a class with only optional fields and no methods, so an
     // object literal is what Nest itself expects here.

@@ -9,7 +9,8 @@ import { RedisIoAdapter } from './redis/redis-io.adapter.js';
 export async function createApp(env: Env): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register(env),
-    new FastifyAdapter({ trustProxy: true }),
+    // X-Forwarded-For is believed only from the reverse proxy (private network, TRUSTED_PROXIES).
+    new FastifyAdapter({ trustProxy: [...env.TRUSTED_PROXIES] }),
   );
 
   const ioAdapter = new RedisIoAdapter(

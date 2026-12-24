@@ -117,8 +117,9 @@ export const envSchema = z
     /**
      * Moderation (Step 19): the NSFW check of listing photos. `rekognition`: AWS Rekognition
      * DetectModerationLabels (credentials from the default AWS chain: task role in ECS, never in
-     * code). `none`: the check is skipped and logged (photos marked `skipped`), allowed only
-     * outside production.
+     * code). `none`: the check is skipped and logged (photos marked `skipped`). Allowed in
+     * production too while the free single-server setup has no AWS account (Step 21, user
+     * decision); the worker then logs a warning at start.
      */
     IMAGE_MODERATION_PROVIDER: z.enum(['rekognition', 'none']).default('none'),
     /** AWS region of Rekognition (Mumbai by default, brief §3). */
@@ -158,13 +159,6 @@ export const envSchema = z
         message: 'Set both OPENSEARCH_USERNAME and OPENSEARCH_PASSWORD, or neither',
       });
     }
-    if (env.NODE_ENV === 'production' && env.IMAGE_MODERATION_PROVIDER !== 'rekognition') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['IMAGE_MODERATION_PROVIDER'],
-        message: 'Production needs IMAGE_MODERATION_PROVIDER=rekognition',
-      });
-    }
     if (env.NODE_ENV === 'production' && env.S3_SECRET_ACCESS_KEY?.includes('local_only')) {
       ctx.addIssue({
         code: 'custom',
@@ -183,11 +177,16 @@ export const ENV = Symbol('ENV');
  * Loads `.env` (local development only – real deployments inject variables) and validates
  * the environment. Fails fast with a readable message if anything is missing or invalid.
  */
+/** `KEY=` (an empty value, as docker compose passes an unset optional setting) means "not set". */
+function withoutEmptyValues(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+}
+
 export function loadEnv(source: NodeJS.ProcessEnv = process.env, envFile = '.env'): Env {
   if (source === process.env && existsSync(envFile)) {
     process.loadEnvFile(envFile);
   }
-  const result = envSchema.safeParse(source);
+  const result = envSchema.safeParse(withoutEmptyValues(source));
   if (!result.success) {
     throw new Error(`Invalid environment configuration:\n${z.prettifyError(result.error)}`);
   }

@@ -49,3 +49,10 @@ Thumbs.db
 
 # Copied from maplibre-gl at dev/build time (apps/web/scripts/copy-maplibre-worker.mjs)
 apps/web/public/maplibre-gl-worker.mjs
+
+# Production server files (infra/prod)
+infra/prod/.deployed-tag
+infra/prod/.deploy.lock
+infra/prod/deploy.log
+infra/prod/backups/
+infra/prod/restore/

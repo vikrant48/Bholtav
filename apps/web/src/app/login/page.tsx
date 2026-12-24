@@ -20,6 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
       next={safeNextPath(next)}
       googleClientId={env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? null}
       apple={apple}
+      phone={env.NEXT_PUBLIC_PHONE_SIGN_IN}
     />
   );
 }

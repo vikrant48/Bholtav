@@ -26,6 +26,14 @@ const envSchema = z.object({
   NEXT_PUBLIC_MAP_STYLE_URL: optional(z.url()).transform((value) => value ?? DEFAULT_MAP_STYLE_URL),
   /** Realtime service (Socket.IO) for live chat. Unset: the local service, DEFAULT_REALTIME_URL. */
   NEXT_PUBLIC_REALTIME_URL: optional(z.url()).transform((value) => value ?? DEFAULT_REALTIME_URL),
+  /**
+   * Phone OTP sign-in. `false` hides "Continue with phone" until SMS is set up on the API
+   * (SMS_PROVIDER=none there). Default: shown.
+   */
+  NEXT_PUBLIC_PHONE_SIGN_IN: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
 });
 
 /**
@@ -40,4 +48,5 @@ export const env = envSchema.parse({
   NEXT_PUBLIC_APPLE_REDIRECT_URI: process.env.NEXT_PUBLIC_APPLE_REDIRECT_URI,
   NEXT_PUBLIC_MAP_STYLE_URL: process.env.NEXT_PUBLIC_MAP_STYLE_URL,
   NEXT_PUBLIC_REALTIME_URL: process.env.NEXT_PUBLIC_REALTIME_URL,
+  NEXT_PUBLIC_PHONE_SIGN_IN: process.env.NEXT_PUBLIC_PHONE_SIGN_IN,
 });

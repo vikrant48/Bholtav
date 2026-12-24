@@ -51,6 +51,17 @@ describe('LoginScreen', () => {
     expect(onPhone).toHaveBeenCalled();
   });
 
+  it('hides phone sign-in when SMS is not set up', async () => {
+    const api = fakeApi({});
+    await renderApp(<LoginScreen google={null} onPhone={undefined} onEmail={jest.fn()} />, {
+      services: createTestServices({ fetch: api.fetch }),
+    });
+    expect(screen.queryByRole('button', { name: 'Continue with phone' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continue with email' })).toBeTruthy();
+    expect(screen.getByText('Use your email, or continue with another account.')).toBeTruthy();
+    expect(screen.queryByText(/mobile number/)).toBeNull();
+  });
+
   it('hides Google and Apple when they are not configured or available', async () => {
     await renderLogin(null);
     expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();

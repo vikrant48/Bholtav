@@ -40,6 +40,9 @@ export class OtpService {
 
   /** Sends a new code. Throws 429 while the previous one is too recent or over the hourly limit. */
   async request(phone: string): Promise<OtpChallenge> {
+    if (this.env.SMS_PROVIDER === 'none') {
+      throw new ServiceUnavailableException(AuthErrorCode.SmsUnavailable);
+    }
     const id = this.hmac(`phone:${phone}`);
     const cooldownKey = `otp:cooldown:${id}`;
     let started: string | null;

@@ -27,7 +27,7 @@ export interface ImageModerationProvider {
 
 /**
  * Injection token: the configured provider, or null when image checks are off
- * (`IMAGE_MODERATION_PROVIDER=none`, refused in production).
+ * (`IMAGE_MODERATION_PROVIDER=none`, logged as a warning).
  */
 export const IMAGE_MODERATION_PROVIDER = Symbol('IMAGE_MODERATION_PROVIDER');
 
@@ -104,7 +104,7 @@ export class RekognitionImageModerationProvider implements ImageModerationProvid
   }
 }
 
-/** The provider from the environment (null: checks skipped; never in production). */
+/** The provider from the environment (null: checks skipped and a warning logged). */
 export const imageModerationProvider: Provider = {
   provide: IMAGE_MODERATION_PROVIDER,
   inject: [ENV],
@@ -112,12 +112,11 @@ export const imageModerationProvider: Provider = {
     if (env.IMAGE_MODERATION_PROVIDER === 'rekognition') {
       return new RekognitionImageModerationProvider(env.AWS_REKOGNITION_REGION);
     }
-    // The environment check refuses this already; kept so a wrong config can never slip through.
-    if (env.NODE_ENV === 'production') {
-      throw new Error('Production needs an image moderation provider (IMAGE_MODERATION_PROVIDER)');
-    }
     new Logger('ImageModeration').warn(
-      'IMAGE_MODERATION_PROVIDER=none: NSFW checks of listing photos are skipped',
+      env.NODE_ENV === 'production'
+        ? 'IMAGE_MODERATION_PROVIDER=none in production: NSFW checks of listing photos are OFF; ' +
+            'only banned words, duplicates, price and burst checks run'
+        : 'IMAGE_MODERATION_PROVIDER=none: NSFW checks of listing photos are skipped',
     );
     return null;
   },

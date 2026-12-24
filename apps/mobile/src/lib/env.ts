@@ -33,6 +33,14 @@ const envSchema = z.object({
    * `extra.eas.projectId`. Without one, push notifications are off (Step 16).
    */
   EXPO_PUBLIC_EAS_PROJECT_ID: optionalPublicId,
+  /**
+   * Phone OTP sign-in. `false` hides "Continue with phone" until SMS is set up on the API
+   * (SMS_PROVIDER=none there). Default: shown.
+   */
+  EXPO_PUBLIC_PHONE_SIGN_IN: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
 });
 
 /**
@@ -47,4 +55,5 @@ export const env = envSchema.parse({
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
   EXPO_PUBLIC_EAS_PROJECT_ID: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
+  EXPO_PUBLIC_PHONE_SIGN_IN: process.env.EXPO_PUBLIC_PHONE_SIGN_IN,
 });

@@ -205,7 +205,7 @@ export interface ListingModerationSignals {
   readonly newAccount: { readonly isNew: boolean; readonly listingsLast24h: number };
   /** The listing is hidden because several accounts reported it. */
   readonly reportedAutoHide: boolean;
-  /** Image checks are required (production): a skipped check sends the listing to review. */
+  /** Image checks are required (a provider is configured): a skipped check means review. */
   readonly providerRequired: boolean;
 }
 

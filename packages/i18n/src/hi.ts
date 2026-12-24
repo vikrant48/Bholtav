@@ -30,7 +30,7 @@ const otp = String(OTP_LENGTH);
 /** Hindi texts. The type makes a missing key a compile error. */
 export const hi: Readonly<Record<MessageKey, string>> = {
   // ── General ───────────────────────────────────────────────────────────
-  'app.name': 'Bholtav',
+  'app.name': 'Bhavbol',
   'app.tagline': 'अपने आस-पास पुराना सामान खरीदें और बेचें। सही तरीके से मोल-भाव करें।',
   'common.continue': 'आगे बढ़ें',
   'common.cancel': 'रद्द करें',
@@ -42,7 +42,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'common.or': 'या',
   'common.error.unexpected': 'कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।',
   'common.error.network': 'इंटरनेट कनेक्शन नहीं है। कनेक्शन जाँचें और फिर से कोशिश करें।',
-  'common.error.offline_session': 'Bholtav से जुड़ नहीं पाए। कनेक्शन जाँचें और फिर से कोशिश करें।',
+  'common.error.offline_session': 'Bhavbol से जुड़ नहीं पाए। कनेक्शन जाँचें और फिर से कोशिश करें।',
   'language.en': 'English',
   'language.hi': 'हिन्दी',
 
@@ -58,8 +58,9 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'onboarding.get_started': 'शुरू करें',
 
   // ── Sign in ───────────────────────────────────────────────────────────
-  'auth.login.title': 'Bholtav में साइन इन करें',
+  'auth.login.title': 'Bhavbol में साइन इन करें',
   'auth.login.subtitle': 'अपना मोबाइल नंबर इस्तेमाल करें, या किसी दूसरे खाते से आगे बढ़ें।',
+  'auth.login.subtitle_email': 'अपना ईमेल इस्तेमाल करें, या किसी दूसरे खाते से आगे बढ़ें।',
   'auth.login.phone': 'फ़ोन से आगे बढ़ें',
   'auth.login.google': 'Google से आगे बढ़ें',
   'auth.login.apple': 'Apple से आगे बढ़ें',
@@ -331,7 +332,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'sell.publish.button': 'पब्लिश करें',
   'sell.publish.again': 'फिर से पब्लिश करें',
   'sell.publish.publishing': 'पब्लिश हो रहा है…',
-  'sell.publish.terms': 'पब्लिश करके आप पुष्टि करते हैं कि यह सामान आपका है और Bholtav के नियमों के मुताबिक है।',
+  'sell.publish.terms': 'पब्लिश करके आप पुष्टि करते हैं कि यह सामान आपका है और Bhavbol के नियमों के मुताबिक है।',
   'sell.published.title': 'जाँच के लिए भेज दिया गया',
   'sell.published.body':
     'हम हर लिस्टिंग की अपने-आप जाँच करते हैं। आमतौर पर यह कुछ ही मिनटों में लाइव हो जाती है।',
@@ -493,7 +494,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
     'अनुमानित इलाका (लगभग 1 कि.मी.)। सही जगह कभी नहीं दिखाई जाती। मिलने की जगह चैट में तय करें।',
   'product.distance': 'आपसे {{distance}}',
   'product.seller': 'विक्रेता',
-  'product.seller.member_since': '{{date}} से Bholtav पर',
+  'product.seller.member_since': '{{date}} से Bhavbol पर',
   'product.seller.verified': 'फ़ोन वेरिफ़ाइड',
   'product.action.make_offer': 'ऑफ़र दें',
   'product.action.buy_now': 'अभी खरीदें',
@@ -504,7 +505,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'product.action.coming_soon': 'जल्द आ रहा है। यह अगले अपडेट में उपलब्ध होगा।',
   'product.action.sign_in': 'आगे बढ़ने के लिए साइन इन करें।',
   'product.share.copied': 'लिंक कॉपी हो गया',
-  'product.share.text': 'Bholtav पर {{title}}, {{price}} में',
+  'product.share.text': 'Bhavbol पर {{title}}, {{price}} में',
   'product.reserved': 'यह अभी किसी दूसरे खरीदार के लिए रिज़र्व है। आप फिर भी ऑफ़र दे सकते हैं।',
   'product.sold': 'यह सामान बिक चुका है।',
   'product.own_listing': 'यह आपकी लिस्टिंग है।',
@@ -672,9 +673,9 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'settings.notifications.quiet_hours.to': 'तक',
   'settings.notifications.quiet_hours.timezone': 'टाइम ज़ोन',
   'settings.notifications.quiet_hours.summary': '{{from}} – {{to}}',
-  'settings.notifications.web_note': 'पुश नोटिफ़िकेशन Bholtav मोबाइल ऐप पर भेजे जाते हैं।',
+  'settings.notifications.web_note': 'पुश नोटिफ़िकेशन Bhavbol मोबाइल ऐप पर भेजे जाते हैं।',
   'settings.notifications.permission_needed': 'पुश के लिए नोटिफ़िकेशन की अनुमति चाहिए',
-  'settings.notifications.permission_denied': 'आपके फ़ोन की सेटिंग में Bholtav के नोटिफ़िकेशन बंद हैं।',
+  'settings.notifications.permission_denied': 'आपके फ़ोन की सेटिंग में Bhavbol के नोटिफ़िकेशन बंद हैं।',
   'settings.notifications.open_settings': 'सेटिंग खोलें',
   'settings.notifications.saved': 'नोटिफ़िकेशन सेटिंग सेव हो गई।',
   'notifications.permission.title': 'तुरंत जानकारी पाएँ',
@@ -719,7 +720,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'chat.contact_blocked':
     'आपकी सुरक्षा के लिए, फ़ोन नंबर और UPI ID डील पक्की होने के बाद ही शेयर किए जा सकते हैं।',
   'chat.safety_tip':
-    'सुरक्षित रहें: बातचीत Bholtav पर ही रखें, पहले से पैसे कभी न भेजें, और भीड़ वाली सार्वजनिक जगह पर मिलें।',
+    'सुरक्षित रहें: बातचीत Bhavbol पर ही रखें, पहले से पैसे कभी न भेजें, और भीड़ वाली सार्वजनिक जगह पर मिलें।',
   'chat.system.listing.sold': 'यह सामान बिक चुका है।',
   'chat.system.listing.reserved': 'यह सामान अब एक खरीदार के लिए रिज़र्व है।',
   'chat.system.listing.archived': 'विक्रेता ने यह लिस्टिंग हटा दी है।',
@@ -849,7 +850,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'buy.safety.title': 'मिलते समय सुरक्षित रहें',
   'buy.safety.public_place': 'भीड़-भाड़ वाली सार्वजनिक जगह पर मिलें, हो सके तो दिन में।',
   'buy.safety.check_item': 'भुगतान से पहले सामान को ध्यान से जाँचें।',
-  'buy.safety.no_advance': 'Bholtav के बाहर कभी भी पहले से भुगतान न करें।',
+  'buy.safety.no_advance': 'Bhavbol के बाहर कभी भी पहले से भुगतान न करें।',
   'buy.safety.bring_someone': 'किसी दोस्त या परिवार वाले को साथ लाएँ।',
   'buy.meetup.note': 'मिलने के बाद, आप दोनों ऑर्डर स्क्रीन में सौदा पूरा होने का निशान लगाएँ।',
   'buy.confirm_meetup': 'रिज़र्व करें और मिलें',
@@ -895,7 +896,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
     'विक्रेता के अनुसार सामान सौंप दिया गया है। मिलने की पुष्टि करें, या समस्या बताएँ।',
   'order.hint.handed_over.seller': 'खरीदार की पुष्टि पर, या अपने-आप, पैसे आपको भेज दिए जाएँगे।',
   'order.hint.disputed': 'हमारी सपोर्ट टीम इस ऑर्डर की जाँच कर रही है। तब तक पैसे रुके रहेंगे।',
-  'order.hint.completed': 'यह सौदा पूरा हो गया। Bholtav इस्तेमाल करने के लिए धन्यवाद।',
+  'order.hint.completed': 'यह सौदा पूरा हो गया। Bhavbol इस्तेमाल करने के लिए धन्यवाद।',
   'order.hint.refunded': 'खरीदार को पूरा रिफ़ंड दे दिया गया।',
   'order.hint.cancelled': 'यह ऑर्डर रद्द हो गया।',
   'order.hint.marked_by_you': 'आपने सौदा पूरा होने का निशान लगाया। दूसरी ओर का इंतज़ार है।',
@@ -980,7 +981,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'pay.opening': 'भुगतान विंडो खुल रही है…',
   'pay.verifying': 'आपके भुगतान की पुष्टि हो रही है…',
   'pay.secure_note':
-    'भुगतान Razorpay के ज़रिए होता है। Bholtav आपके कार्ड या UPI की जानकारी कभी नहीं देखता।',
+    'भुगतान Razorpay के ज़रिए होता है। Bhavbol आपके कार्ड या UPI की जानकारी कभी नहीं देखता।',
   'pay.success.title': 'भुगतान सफल',
   'pay.success.body': 'सामान मिलने की पुष्टि तक आपके पैसे सुरक्षित रखे जाएँगे।',
   'pay.success.open_app': 'ऐप पर वापस जाएँ',
@@ -1030,7 +1031,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'payout.form.beneficiary_name': 'खाताधारक का नाम',
   'payout.form.accept_terms': 'मैं सिक्योर पे की शर्तों और Razorpay की सेवा शर्तों से सहमत हूँ।',
   'payout.form.privacy_note':
-    'आपका पूरा PAN और बैंक खाता नंबर जाँच के लिए Razorpay को भेजा जाता है। Bholtav सिर्फ़ आखिरी 4 अक्षर रखता है।',
+    'आपका पूरा PAN और बैंक खाता नंबर जाँच के लिए Razorpay को भेजा जाता है। Bhavbol सिर्फ़ आखिरी 4 अक्षर रखता है।',
   'payout.form.submit': 'जमा करें',
   'payout.form.submitting': 'जमा हो रहा है…',
   'payout.created': 'जानकारी जमा हो गई। सिक्योर पे सक्रिय होने पर हम आपको बताएँगे।',
@@ -1091,9 +1092,9 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'trust.score.a11y': 'ट्रस्ट स्कोर 100 में से {{score}}',
   'trust.new': 'नया',
   'trust.new.explanation':
-    'Bholtav पर नए हैं: अभी कोई सौदा पूरा नहीं हुआ। पहला सौदा पूरा होने के बाद ट्रस्ट स्कोर दिखेगा।',
+    'Bhavbol पर नए हैं: अभी कोई सौदा पूरा नहीं हुआ। पहला सौदा पूरा होने के बाद ट्रस्ट स्कोर दिखेगा।',
   'trust.explanation':
-    'ट्रस्ट स्कोर (0–100) इन बातों से बनता है: वेरिफ़ाइड फ़ोन, ईमेल और ID, दूसरे यूज़र्स की रेटिंग, पूरे हुए सौदे, चैट में जवाब देने की तेज़ी, सही पाई गई शिकायतें और Bholtav पर कितने समय से हैं।',
+    'ट्रस्ट स्कोर (0–100) इन बातों से बनता है: वेरिफ़ाइड फ़ोन, ईमेल और ID, दूसरे यूज़र्स की रेटिंग, पूरे हुए सौदे, चैट में जवाब देने की तेज़ी, सही पाई गई शिकायतें और Bhavbol पर कितने समय से हैं।',
   'trust.badge.new': 'नया',
   'trust.badge.new.help': 'अभी कोई सौदा पूरा नहीं हुआ।',
   'trust.badge.phone_verified': 'फ़ोन वेरिफ़ाइड',
@@ -1105,7 +1106,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'trust.badge.quick_responder': 'जल्दी जवाब देने वाले',
   'trust.badge.quick_responder.help': 'आम तौर पर खरीदारों को एक घंटे के अंदर जवाब देते हैं।',
   'trust.badge.experienced_seller': 'अनुभवी विक्रेता',
-  'trust.badge.experienced_seller.help': 'Bholtav पर 10 या उससे ज़्यादा बिक्री पूरी की है।',
+  'trust.badge.experienced_seller.help': 'Bhavbol पर 10 या उससे ज़्यादा बिक्री पूरी की है।',
   'trust.response_time.within_hour': 'आम तौर पर एक घंटे में जवाब देते हैं',
   'trust.response_time.within_day': 'आम तौर पर एक दिन में जवाब देते हैं',
   'trust.response_time.slower': 'आम तौर पर एक दिन से ज़्यादा में जवाब देते हैं',
@@ -1132,7 +1133,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'trust.component.ratings': 'रेटिंग',
   'trust.component.deals': 'पूरे हुए सौदे',
   'trust.component.responseTime': 'जवाब देने का समय',
-  'trust.component.accountAge': 'Bholtav पर समय',
+  'trust.component.accountAge': 'Bhavbol पर समय',
   'trust.component.reportsPenalty': 'शिकायतें',
   'trust.component.points': '{{max}} में से {{points}} अंक',
   'profile.public.title': 'प्रोफ़ाइल',
@@ -1215,7 +1216,7 @@ export const hi: Readonly<Record<MessageKey, string>> = {
   'moderation.contact_support': 'क्या यह गलती है? सपोर्ट से संपर्क करें।',
   'moderation.prohibited_item': 'प्रतिबंधित सामान',
   'moderation.prohibited_item.fix':
-    'यह सामान Bholtav पर बेचने की अनुमति नहीं है (जैसे नशीले पदार्थ, हथियार, वन्यजीव उत्पाद या नकली दस्तावेज़)। अगर गलती से ऐसा लिखा गया है, तो टाइटल और जानकारी बदलें।',
+    'यह सामान Bhavbol पर बेचने की अनुमति नहीं है (जैसे नशीले पदार्थ, हथियार, वन्यजीव उत्पाद या नकली दस्तावेज़)। अगर गलती से ऐसा लिखा गया है, तो टाइटल और जानकारी बदलें।',
   'moderation.inappropriate_image': 'अनुचित फ़ोटो',
   'moderation.inappropriate_image.fix':
     'एक या ज़्यादा फ़ोटो में नग्नता या दूसरी अनुचित चीज़ें हैं। उन्हें सिर्फ़ सामान की साफ़ फ़ोटो से बदलें।',

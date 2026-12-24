@@ -1,0 +1,393 @@
+# Bhavbol production on ONE server (Step 21, free setup): see docs/DEPLOYMENT.md.
+#
+# Run from this folder with the settings file next to it (`.env`, made by `./make-env.sh`):
+#   ./deploy.sh            build, migrate, start, check health (what it rolls back: see deploy.sh)
+#   docker compose ps      what is running
+#   docker compose logs -f api
+#
+# No port of this server is open to the internet. Visitors reach Cloudflare (HTTPS, attack
+# protection), and the Cloudflare tunnel (cloudflared, an outgoing connection) brings their
+# requests to Caddy, which sends each one to the right app. Every service listens on the private
+# Docker network only. Each app gets only the settings it needs.
+#
+# Host names come from DOMAIN in .env: the website on DOMAIN (and www), the admin panel on
+# admin.DOMAIN, photos on media.DOMAIN.
+
+name: bholtav
+
+x-app: &app
+  image: bholtav-app:${APP_TAG:-latest}
+  pull_policy: never
+  restart: unless-stopped
+  init: true
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: '5'
+
+x-database-env: &database-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://bholtav:${POSTGRES_PASSWORD:?}@postgres:5432/bholtav
+
+x-backend-env: &backend-env
+  <<: *database-env
+  REDIS_URL: redis://redis:6379
+  REDIS_KEY_PREFIX: 'bholtav:'
+  OPENSEARCH_URL: http://opensearch:9200
+  S3_BUCKET: bhavbol-media
+  S3_REGION: ap-south-1
+  S3_ENDPOINT: http://minio:9000
+  S3_PUBLIC_ENDPOINT: https://media.${DOMAIN:?}
+  S3_FORCE_PATH_STYLE: 'true'
+  S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?}
+  S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?}
+  MEDIA_PUBLIC_BASE_URL: https://media.${DOMAIN:?}/bhavbol-media
+  MUX_TOKEN_ID: ${MUX_TOKEN_ID:-}
+  MUX_TOKEN_SECRET: ${MUX_TOKEN_SECRET:-}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+
+services:
+  postgres:
+    build: ../docker/postgres
+    image: bholtav/postgres-postgis:16
+    restart: unless-stopped
+    shm_size: 256m
+    environment:
+      POSTGRES_USER: bholtav
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: bholtav
+    command:
+      - postgres
+      - -c
+      - shared_buffers=2GB
+      - -c
+      - effective_cache_size=6GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=200
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U bholtav -d bholtav']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    logging: *logging
+
+  redis:
+    image: redis:8.8.6-alpine@sha256:4b830f6ad71812b89ad3b7763b41db50258020b466deed3be33cfd60b40a0180
+    restart: unless-stopped
+    # Queues live here: never evict keys, and keep them on disk across restarts.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+  opensearch:
+    build: ../docker/opensearch
+    image: bholtav/opensearch:3.10.1
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: 'true'
+      OPENSEARCH_JAVA_OPTS: -Xms2g -Xmx2g
+      # Reachable only on the private Docker network (no published port), like the database.
+      DISABLE_SECURITY_PLUGIN: 'true'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://localhost:9200/_cluster/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    logging: *logging
+
+  # Photo and video-upload storage (S3-compatible). Cloudflare R2 cannot be used: it has no
+  # presigned POST, which the upload size limits rely on.
+  minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:e4d7e793dd1057d6b5c1157100022f00b3f78ca562aded06e88a6c32f75cb9a6
+    restart: unless-stopped
+    command: ['server', '/data']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      MINIO_BROWSER: 'off'
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  # One-shot: creates the media bucket.
+  minio-setup:
+    image: cgr.dev/chainguard/minio-client:latest@sha256:539c8423e32b186cacfb5d02730337a8ad1aa1b2af32db23bbbc5b68d4692a78
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER:?}:${MINIO_ROOT_PASSWORD:?}@minio:9000
+    command: ['mb', '--ignore-existing', 'local/bhavbol-media']
+    restart: 'no'
+
+  # One-shot: anyone may read a processed image (images/...) by its exact name; uploads and chat
+  # photos stay private. No anonymous listing: the bucket's contents (including photos of
+  # unpublished listings) cannot be enumerated (minio/public-images.json).
+  minio-policy:
+    image: cgr.dev/chainguard/minio-client:latest@sha256:539c8423e32b186cacfb5d02730337a8ad1aa1b2af32db23bbbc5b68d4692a78
+    depends_on:
+      minio-setup:
+        condition: service_completed_successfully
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER:?}:${MINIO_ROOT_PASSWORD:?}@minio:9000
+    volumes:
+      - ./minio:/policy:ro
+    command: ['anonymous', 'set-json', '/policy/public-images.json', 'local/bhavbol-media']
+    restart: 'no'
+
+  # One-shot: database migrations, then the insert-only category and banned-word seeds.
+  migrate:
+    <<: *app
+    build:
+      context: ../..
+      dockerfile: infra/docker/app.Dockerfile
+      args:
+        SITE_URL: https://${DOMAIN:?}
+        ADMIN_URL: https://admin.${DOMAIN:?}
+        NEXT_PUBLIC_REALTIME_URL: https://${DOMAIN:?}
+        NEXT_PUBLIC_PHONE_SIGN_IN: ${PHONE_SIGN_IN:-false}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:-}
+        NEXT_PUBLIC_MAP_STYLE_URL: ${MAP_STYLE_URL:-}
+    restart: 'no'
+    working_dir: /app/packages/db
+    command:
+      - sh
+      - -c
+      - node dist/cli.js migrate && node dist/cli.js seed-categories && node dist/cli.js seed-moderation
+    environment:
+      <<: *database-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    working_dir: /app/apps/api
+    command: ['node', 'dist/main.js']
+    environment:
+      <<: *backend-env
+      PORT: '4000'
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
+      JWT_ACCESS_SECRET_PREVIOUS: ${JWT_ACCESS_SECRET_PREVIOUS:-}
+      OTP_PEPPER: ${OTP_PEPPER:?}
+      ADMIN_MFA_ENCRYPTION_KEY: ${ADMIN_MFA_ENCRYPTION_KEY:?}
+      SMS_PROVIDER: ${SMS_PROVIDER:-none}
+      MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+      MSG91_OTP_TEMPLATE_ID: ${MSG91_OTP_TEMPLATE_ID:-}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
+      MUX_WEBHOOK_SECRET: ${MUX_WEBHOOK_SECRET:-}
+      MUX_CORS_ORIGIN: https://${DOMAIN:?}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+      minio-policy:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4000/v1/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  realtime:
+    <<: *app
+    working_dir: /app/apps/realtime
+    command: ['node', 'dist/main.js']
+    environment:
+      <<: *database-env
+      PORT: '4001'
+      REDIS_URL: redis://redis:6379
+      REDIS_KEY_PREFIX: 'bholtav:'
+      CORS_ORIGINS: https://${DOMAIN:?}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?}
+      JWT_ACCESS_SECRET_PREVIOUS: ${JWT_ACCESS_SECRET_PREVIOUS:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4001/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  worker:
+    <<: *app
+    working_dir: /app/apps/worker
+    command: ['node', 'dist/main.js']
+    environment:
+      <<: *backend-env
+      PORT: '4002'
+      OPENSEARCH_REPLICAS: '0'
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      # The NSFW photo check needs AWS Rekognition: off until an AWS account is set up (8.27).
+      IMAGE_MODERATION_PROVIDER: ${IMAGE_MODERATION_PROVIDER:-none}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+      minio-policy:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4002/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    <<: *app
+    working_dir: /app/apps/web
+    command: ['node_modules/.bin/next', 'start', '--port', '3000']
+    environment:
+      NODE_ENV: production
+      # Server rendering calls the API directly on the private network.
+      API_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/robots.txt').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  admin:
+    <<: *app
+    working_dir: /app/apps/admin
+    command: ['node_modules/.bin/next', 'start', '--port', '3001']
+    environment:
+      NODE_ENV: production
+      API_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3001/login').then((r) => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # Sends each request from the tunnel to the right app (plain HTTP inside Docker; Cloudflare
+  # handles HTTPS). No published ports. The folder is mounted, not the file, so a deploy that
+  # changes the Caddyfile is picked up by `caddy reload`.
+  caddy:
+    image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      SITE_HOST: ${DOMAIN:?}
+      ADMIN_HOST: admin.${DOMAIN:?}
+      MEDIA_HOST: media.${DOMAIN:?}
+    volumes:
+      - ./caddy:/etc/caddy:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      admin:
+        condition: service_healthy
+      realtime:
+        condition: service_healthy
+    logging: *logging
+
+  # The Cloudflare tunnel: an outgoing connection to Cloudflare that brings visitors' requests to
+  # Caddy. Its public host names (all pointing to http://caddy:80) are set in the Cloudflare
+  # dashboard; only the token is needed here.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    restart: unless-stopped
+    command: ['tunnel', '--no-autoupdate', 'run']
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?}
+    depends_on:
+      - caddy
+    logging: *logging
+
+  # Off-site copies (backup.sh): uploads database backups and photos to Cloudflare R2. Started
+  # only by backup.sh (`docker compose run`), never by `up`.
+  backup:
+    image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+    profiles: ['tools']
+    restart: 'no'
+    environment:
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      RCLONE_CONFIG_R2_ENDPOINT: https://${R2_ACCOUNT_ID:-not-set}.r2.cloudflarestorage.com
+      RCLONE_CONFIG_R2_ACL: private
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+      RCLONE_CONFIG_MINIO_TYPE: s3
+      RCLONE_CONFIG_MINIO_PROVIDER: Minio
+      RCLONE_CONFIG_MINIO_ENDPOINT: http://minio:9000
+      RCLONE_CONFIG_MINIO_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?}
+      RCLONE_CONFIG_MINIO_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?}
+    volumes:
+      - ./backups:/backups:ro
+
+volumes:
+  postgres-data:
+  redis-data:
+  opensearch-data:
+  minio-data:
