@@ -1,7 +1,15 @@
 import type { CategoryTreeNode, HomeFeed, ListingCard, SavedListing } from '@bholtav/api-client';
 import type { HomeFeedSectionId } from '@bholtav/validation';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { BuyListingCard, ListingCardSkeleton, SkeletonBlock } from '@/components/buy/listing-card';
@@ -20,7 +28,16 @@ import { localized } from '@/lib/sell/format';
 import { useCategoryTree } from '@/lib/sell/queries';
 import { useThemeColors } from '@/lib/theme';
 
-const CARD_WIDTH = 168;
+/** Side padding of the rows (px-4) and the gap between cards (gap-3). */
+const ROW_PADDING = 16;
+const CARD_GAP = 12;
+const MAX_CARD_WIDTH = 220;
+
+/** Two whole cards fit on a phone screen, with the row padding on both sides. */
+function useCardWidth(): number {
+  const { width } = useWindowDimensions();
+  return Math.min(MAX_CARD_WIDTH, Math.floor((width - ROW_PADDING * 2 - CARD_GAP) / 2));
+}
 
 const SECTION_TITLE = {
   near_you: 'browse.home.near_you',
@@ -97,12 +114,13 @@ function CategoryChips({
 }
 
 function SkeletonRow() {
+  const cardWidth = useCardWidth();
   return (
     <View className="gap-3">
       <SkeletonBlock className="mx-4 h-5 w-40" />
       <View className="flex-row gap-3 overflow-hidden px-4">
         {[0, 1, 2].map((n) => (
-          <ListingCardSkeleton key={n} layout="grid" width={CARD_WIDTH} />
+          <ListingCardSkeleton key={n} layout="grid" width={cardWidth} />
         ))}
       </View>
     </View>
@@ -119,6 +137,7 @@ function RecentlyViewedRow({
 }) {
   const { t } = useI18n();
   const recent = useRecentlyViewed();
+  const cardWidth = useCardWidth();
   const items = recent.data?.items ?? [];
   if (items.length === 0) return null;
   return (
@@ -131,7 +150,7 @@ function RecentlyViewedRow({
         showsHorizontalScrollIndicator={false}
         contentContainerClassName="gap-3 px-4"
         renderItem={({ item }) => (
-          <SavedListingCard listing={item.listing} width={CARD_WIDTH} onPress={onOpenListing} />
+          <SavedListingCard listing={item.listing} width={cardWidth} onPress={onOpenListing} />
         )}
       />
     </View>
@@ -148,6 +167,7 @@ function FeedSections({
   onSeeAll: (params: Record<string, string>) => void;
 }) {
   const { t } = useI18n();
+  const cardWidth = useCardWidth();
   const sections = feed.sections.filter((section) => section.items.length > 0);
   const favorites = useCardFavorites(
     sections.map((section) => section.items.map((item) => item.id)),
@@ -179,7 +199,7 @@ function FeedSections({
               <BuyListingCard
                 listing={item}
                 layout="grid"
-                width={CARD_WIDTH}
+                width={cardWidth}
                 onPress={onOpenListing}
                 saved={favorites.saved.has(item.id)}
                 onToggleSave={favorites.onToggleSave}
