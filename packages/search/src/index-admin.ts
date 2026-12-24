@@ -1,4 +1,4 @@
-import { type SearchClient, searchErrorStatus } from './client.js';
+import { type SearchClient, searchErrorStatus, searchErrorType } from './client.js';
 import {
   listingsAlias,
   listingsIndexBody,
@@ -52,6 +52,9 @@ async function aliasTargets(
   }
 }
 
+const MAX_NAME_ATTEMPTS = 5;
+const CREATE_TIMEOUT_MS = 60_000;
+
 async function createIndex(
   client: SearchClient,
   kind: AliasedIndex,
@@ -59,9 +62,26 @@ async function createIndex(
   options: ListingsIndexOptions,
   now: Date,
 ): Promise<string> {
-  const index = kind.newName(prefix, now);
-  await client.indices.create({ index, body: kind.body(options) });
-  return index;
+  // Names are unique per second, so the name can already be taken: by another creator in the same
+  // second (the start-up check creates an index and the rebuild it queues creates the next one),
+  // or by this very create when it was slow, timed out and the client retried it. Never adopt
+  // that index (it may be behind the alias already): take the next free name. An empty index left
+  // over by a retried create is deleted by the next full reindex.
+  const base = kind.newName(prefix, now);
+  for (let attempt = 1; ; attempt += 1) {
+    const index = attempt === 1 ? base : `${base}-${String(attempt)}`;
+    try {
+      // Creating an index waits for its shard; give a busy server time before the client retries.
+      await client.indices.create(
+        { index, body: kind.body(options) },
+        { requestTimeout: CREATE_TIMEOUT_MS },
+      );
+      return index;
+    } catch (error) {
+      const taken = searchErrorType(error) === 'resource_already_exists_exception';
+      if (!taken || attempt >= MAX_NAME_ATTEMPTS) throw error;
+    }
+  }
 }
 
 async function ensureAlias(

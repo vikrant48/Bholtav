@@ -292,7 +292,9 @@ describe('ListingReindexService', () => {
 
     const after = await listingsAliasTargets(client, env.OPENSEARCH_INDEX_PREFIX);
     expect(after).toEqual([result.index]);
-    expect(result.removedIndices).toEqual(before);
+    // Every index behind the alias before is removed (plus any empty leftover of a retried create).
+    expect(result.removedIndices).toEqual(expect.arrayContaining(before));
+    expect(result.removedIndices).not.toContain(result.index);
     expect(result.indexed).toBeGreaterThanOrEqual(12);
     for (const listing of listings) {
       expect(await indexed(listing.id)).toBeDefined();
