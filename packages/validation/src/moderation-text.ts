@@ -51,9 +51,9 @@ export interface BannedTermMatch {
 /** Zero-width and invisible formatting characters (removed). */
 const INVISIBLE = /[\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]/g;
 /** Accents (combining marks) of Latin and other scripts; Devanagari signs stay. */
-// The class lists combining marks on purpose: each one is removed on its own.
-// eslint-disable-next-line no-misleading-character-class
 const LATIN_COMBINING_MARKS =
+  // The class lists combining marks on purpose: each one is removed on its own.
+  // eslint-disable-next-line no-misleading-character-class
   /[\u0300-\u036F\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F]/g;
 /** Devanagari nukta (ज़ → ज) is dropped; chandrabindu (ँ) is treated as anusvara (ं). */
 const DEVANAGARI_NUKTA = /\u093C/g;
