@@ -8,6 +8,7 @@ import { ChatRealtimeProvider } from '@/lib/chat/ChatRealtimeProvider';
 import type { ChatSocketFactory } from '@/lib/chat/realtime';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { createWebSessionManager } from '@/lib/session/manager';
+import { ThemeProvider } from '@/lib/theme';
 import { silentBroadcast } from './broadcast';
 import { BASE_URL } from './fake-api';
 
@@ -40,16 +41,18 @@ export function renderWithProviders(
       initialSaved={false}
       onLanguageChange={options.onLanguageChange ?? vi.fn()}
     >
-      <AuthProvider manager={manager} broadcast={silentBroadcast}>
-        <Probe />
-        {options.realtime === undefined ? (
-          ui
-        ) : (
-          <ChatRealtimeProvider url="http://realtime.test" createSocket={options.realtime}>
-            {ui}
-          </ChatRealtimeProvider>
-        )}
-      </AuthProvider>
+      <ThemeProvider initialPreference="system">
+        <AuthProvider manager={manager} broadcast={silentBroadcast}>
+          <Probe />
+          {options.realtime === undefined ? (
+            ui
+          ) : (
+            <ChatRealtimeProvider url="http://realtime.test" createSocket={options.realtime}>
+              {ui}
+            </ChatRealtimeProvider>
+          )}
+        </AuthProvider>
+      </ThemeProvider>
     </I18nProvider>,
   );
   return {
