@@ -15,11 +15,15 @@
       "cache": false,
       "persistent": true
     },
+    "typegen": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
     "lint": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build", "typegen"]
     },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build", "typegen"]
     },
     "test": {
       "dependsOn": ["^build"],

@@ -59,8 +59,13 @@ jobs:
           docker compose up -d --wait --wait-timeout 300 postgres redis opensearch minio
           docker compose run --rm minio-policy
 
-      - name: Lint, typecheck, test, build
-        run: pnpm turbo run lint lint:root typecheck test build --concurrency=4
+      - name: Lint, typecheck, test
+        run: pnpm turbo run lint lint:root typecheck test --concurrency=4
+
+      # Not in the step above: `next build` empties .next, where lint and typecheck read the route
+      # types that `next typegen` wrote, so running them at the same time fails at random.
+      - name: Build
+        run: pnpm turbo run build --concurrency=4
 
       # The OpenAPI document, the generated API client and the database migrations are committed;
       # fail if they do not match the code (see scripts/check-generated.mjs for the fixes).
