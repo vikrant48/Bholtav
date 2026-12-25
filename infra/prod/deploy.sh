@@ -4,6 +4,10 @@
 #   ./deploy.sh            rebuild and restart the code that is checked out now (the live version;
 #                          use it after editing .env)
 #   ./deploy.sh <commit>   fetch master, switch to that commit, deploy it (used by GitHub Actions)
+#   ./deploy.sh latest     the same with the newest commit of the branch
+#
+# The branch is master, or DEPLOY_BRANCH in .env (`staging` for the staging copy on a PC, which
+# runs this script in Git Bash on Windows).
 #
 # Steps: check the Caddyfile, build the app image (tagged with the commit), run the database
 # migrations, start every service and wait until all are healthy.
@@ -17,7 +21,7 @@
 #   image that a failed version started is never downgraded (OpenSearch and Redis refuse to read
 #   data written by a newer version): like a migration, an image upgrade is one-way.
 # - Commits older than the live version are refused (an old GitHub run started again): to undo a
-#   release, revert it on master.
+#   release, revert it on the branch.
 # - Redeploying the live version (`./deploy.sh` after editing .env) skips the migrations: they ran
 #   when it was deployed, and after a rollback the database is ahead of it, which its migrator
 #   refuses. If it does not become healthy there is nothing older to go back to: fix the problem
@@ -35,11 +39,24 @@ main() {
   cd "$(dirname "$(readlink -f "$0")")"
   local repo
   repo="$(cd ../.. && pwd)"
+  # Git Bash on Windows turns /etc/... arguments into Windows paths: keep the container path.
+  export MSYS2_ARG_CONV_EXCL='/etc/caddy'
 
-  command -v flock >/dev/null || { echo "flock is missing: sudo apt-get install -y util-linux" >&2; exit 1; }
-  exec 9>>.deploy.lock
-  if ! flock -w 1800 9; then
-    echo "Another deploy has been running for 30 minutes; not starting this one." >&2
+  if command -v flock >/dev/null; then
+    exec 9>>.deploy.lock
+    if ! flock -w 1800 9; then
+      echo "Another deploy has been running for 30 minutes; not starting this one." >&2
+      exit 1
+    fi
+  elif [[ "${OSTYPE:-}" == msys* || "${OSTYPE:-}" == cygwin* ]]; then
+    # Git Bash has no flock: a lock folder instead (removed when this script ends).
+    if ! mkdir .deploy.lock.d 2>/dev/null; then
+      echo "Another deploy is running. If none is, remove $(pwd)/.deploy.lock.d and try again." >&2
+      exit 1
+    fi
+    trap 'rmdir .deploy.lock.d' EXIT
+  else
+    echo "flock is missing: sudo apt-get install -y util-linux" >&2
     exit 1
   fi
   trap '' HUP
@@ -52,26 +69,38 @@ main() {
   # backup.sh (run by this user) writes here: create it before Docker can create it as root.
   mkdir -p backups
 
+  local branch
+  branch="$(sed -n 's/^DEPLOY_BRANCH=//p' .env | tail -n 1 | tr -d '\r')"
+  branch="${branch:-master}"
+  if [[ ! "$branch" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    echo "DEPLOY_BRANCH in .env is not a branch name: $branch" >&2
+    exit 1
+  fi
+
   local start
   start="$(git -C "$repo" rev-parse HEAD)"
   if [[ $# -ge 1 ]]; then
-    if [[ ! "$1" =~ ^[0-9a-f]{7,40}$ ]]; then
-      echo "Not a commit id: $1" >&2
+    local commit="$1"
+    if [[ "$commit" != latest && ! "$commit" =~ ^[0-9a-f]{7,40}$ ]]; then
+      echo "Not a commit id: $commit" >&2
       exit 1
     fi
-    git -C "$repo" fetch --quiet origin master
-    if ! git -C "$repo" merge-base --is-ancestor "$1" origin/master; then
-      echo "Commit $1 is not on master: refusing to deploy it." >&2
+    git -C "$repo" fetch --quiet origin "$branch"
+    if [[ "$commit" == latest ]]; then
+      commit="$(git -C "$repo" rev-parse "origin/$branch")"
+    fi
+    if ! git -C "$repo" merge-base --is-ancestor "$commit" "origin/$branch"; then
+      echo "Commit $commit is not on $branch: refusing to deploy it." >&2
       exit 1
     fi
     local live
     live="$(cat .deployed-tag 2>/dev/null || true)"
-    if [[ -n "$live" ]] && git -C "$repo" merge-base --is-ancestor "$1" "$live" \
-      && [[ "$(git -C "$repo" rev-parse "$1^{commit}")" != "$(git -C "$repo" rev-parse "$live^{commit}")" ]]; then
-      echo "Commit $1 is older than the live version $live: refusing to go back." >&2
+    if [[ -n "$live" ]] && git -C "$repo" merge-base --is-ancestor "$commit" "$live" \
+      && [[ "$(git -C "$repo" rev-parse "$commit^{commit}")" != "$(git -C "$repo" rev-parse "$live^{commit}")" ]]; then
+      echo "Commit $commit is older than the live version $live: refusing to go back." >&2
       exit 1
     fi
-    git -C "$repo" checkout --quiet --detach "$1"
+    git -C "$repo" checkout --quiet --detach "$commit"
   fi
 
   local tag previous status=0

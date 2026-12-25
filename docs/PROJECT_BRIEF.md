@@ -680,8 +680,18 @@ the decision applies.
   (VM.Standard.A1.Flex, 2 OCPU, 12 GB, Ubuntu; Oracle lowered the free limit from 4 OCPU / 24 GB
   in 2026, and a bigger server is switched off when the trial ends) runs everything with
   **Docker Compose** (`infra/prod/`): api, realtime, worker, web, admin, PostgreSQL 16 + PostGIS,
-  Redis, OpenSearch, MinIO, **Caddy** and **cloudflared**. Production only, no staging server for now (user
-  decision). The AWS setup in section 3 stays the target for later scale.
+  Redis, OpenSearch, MinIO, **Caddy** and **cloudflared**. The AWS setup in section 3 stays the
+  target for later scale.
+- Staging (user decision, 2026-12-25; replaces "no staging server for now"): the `staging` branch
+  runs **on the developer's PC** (Docker Desktop) from the same compose file, in a separate clone,
+  as its own Docker project (`bholtav-staging`, made by `./make-env.sh --staging`) with its own
+  data, secrets, test keys and Cloudflare tunnel. Host names are one level below the domain
+  (`staging.bhavbol.com`, `staging-admin.bhavbol.com`, `staging-media.bhavbol.com`), because
+  Cloudflare's free certificate does not cover deeper names. Cloudflare Access lets only the owner
+  open it, except `/v1` and `/socket.io` (webhooks and the mobile app). It is deployed by hand
+  (`./deploy.sh latest`, `DEPLOY_BRANCH=staging`) and is reachable only while the PC is on. A
+  second free Oracle server is not possible (production uses the whole allowance), and sharing
+  the production server would put production at risk. `dev` runs only locally.
 - Domain and Cloudflare (user decision): `bhavbol.com` uses Cloudflare (Free plan) for DNS, HTTPS
   and caching. A **Cloudflare Tunnel** (the `cloudflared` service, `CLOUDFLARE_TUNNEL_TOKEN`)
   connects out from the server, so the server has no open web ports (only SSH). The tunnel's public

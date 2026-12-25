@@ -3,8 +3,22 @@
 # and fills every password and secret with a strong random value. Refuses to overwrite an
 # existing .env (changing the secrets later would lock everyone out and break the database
 # password).
+#
+#   ./make-env.sh             production: bhavbol.com, admin.bhavbol.com, media.bhavbol.com
+#   ./make-env.sh --staging   the staging copy on a PC (docs/DEPLOYMENT.md, "Staging on your PC"):
+#                             staging.bhavbol.com, staging-admin.bhavbol.com,
+#                             staging-media.bhavbol.com (one level below the domain, so
+#                             Cloudflare's free certificate covers them), its own Docker project,
+#                             the staging branch and smaller memory sizes
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
+
+staging=no
+case "${1:-}" in
+  '') ;;
+  --staging) staging=yes ;;
+  *) echo "Usage: ./make-env.sh [--staging]" >&2; exit 1 ;;
+esac
 
 if [[ -e .env ]]; then
   echo ".env already exists. Edit it with: nano $(pwd)/.env" >&2
@@ -37,7 +51,22 @@ set_value() {
 
 umask 077
 cp .env.example .env
-set_value DOMAIN "$domain"
+if [[ "$staging" == yes ]]; then
+  set_value DOMAIN "staging.$domain"
+  cat >> .env <<EOF
+
+# --- Staging copy on a PC (made by ./make-env.sh --staging) ---
+COMPOSE_PROJECT_NAME=bholtav-staging
+DEPLOY_BRANCH=staging
+ADMIN_HOST=staging-admin.$domain
+MEDIA_HOST=staging-media.$domain
+POSTGRES_SHARED_BUFFERS=256MB
+POSTGRES_EFFECTIVE_CACHE_SIZE=1GB
+OPENSEARCH_HEAP=512m
+EOF
+else
+  set_value DOMAIN "$domain"
+fi
 set_value CLOUDFLARE_TUNNEL_TOKEN "$token"
 set_value POSTGRES_PASSWORD "$(hex 32)"
 set_value MINIO_ROOT_PASSWORD "$(hex 32)"
@@ -49,4 +78,8 @@ echo "Created $(pwd)/.env (only you can read it)."
 if [[ -z "$token" ]]; then
   echo "Add the tunnel token later: nano .env  (line CLOUDFLARE_TUNNEL_TOKEN=)"
 fi
-echo "Next: add the Mux keys (nano .env), then run ./deploy.sh"
+if [[ "$staging" == yes ]]; then
+  echo "Next: ./deploy.sh latest  (Mux keys of a separate Mux environment can be added to .env later)"
+else
+  echo "Next: add the Mux keys (nano .env), then run ./deploy.sh"
+fi

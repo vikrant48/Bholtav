@@ -17,7 +17,7 @@ project brief, section 8.27.
 | `https://media.bhavbol.com` | Photos and uploads                                     |
 
 The files are in `infra/prod/` and `infra/docker/`. The automatic deploy is
-`.github/workflows/deploy.yml`.
+`.github/workflows/deploy.yml`. The `staging` branch runs on your own PC instead (section 13).
 
 Already done: the domain `bhavbol.com` is bought (Hostinger) and its DNS is on Cloudflare (Free
 plan).
@@ -332,3 +332,63 @@ EXPO_PUBLIC_PHONE_SIGN_IN=false
 then, consider moving it to Cloudflare Registrar (it charges the registry price). If
 `bhavbol.online` or `bhavbol.org` were registered with the bundle and you do not need them, turn
 off their auto-renew in Hostinger.
+
+## 13. Staging on your PC
+
+The `staging` branch runs on your own Windows PC with Docker Desktop, from the same compose file
+as production but as a separate Docker project (`bholtav-staging`) with its own database, photos,
+secrets and Cloudflare tunnel. It costs nothing, and it is online only while the PC is on and
+Docker Desktop runs (Docker Desktop → Settings → General → **Start Docker Desktop when you sign
+in**; the containers then start again by themselves).
+
+| Address                             | What                                                   |
+| ----------------------------------- | ------------------------------------------------------ |
+| `https://staging.bhavbol.com`       | Website, API (`/v1`), chat (`/socket.io`) and webhooks |
+| `https://staging-admin.bhavbol.com` | Admin panel                                            |
+| `https://staging-media.bhavbol.com` | Photos and uploads                                     |
+
+The names are one level below `bhavbol.com` because Cloudflare's free certificate covers only
+that level (`admin.staging.bhavbol.com` would get no HTTPS). It uses about 3 GB of Docker's
+memory; if the PC runs short, stop the dev services (`pnpm services:down`) while staging runs.
+
+Use a separate folder, never `D:\bholtav`: `deploy.sh` switches its own folder to the commit it
+deploys. All commands below are for **Git Bash**.
+
+1. **Tunnel:** Cloudflare → **Tunnels** → **Create a tunnel** → **Cloudflared** → name
+   `bhavbol-staging` → **Docker** → copy the token after `--token` (starts with `eyJ`) into a
+   private text file. Keep that page open: its **Continue** button works once step 4 has started
+   the tunnel.
+2. **Code:**
+
+   ```sh
+   git clone --branch staging https://github.com/vikrant48/Bholtav.git /d/bhavbol-staging
+   cd /d/bhavbol-staging/infra/prod
+   ```
+
+3. **Settings:** `./make-env.sh --staging` (Enter for `bhavbol.com`, then paste the staging
+   tunnel token). It writes `.env` with new random secrets, the staging host names, the project
+   name, `DEPLOY_BRANCH=staging` and smaller memory sizes.
+4. **Start:** `./deploy.sh latest` (the first build takes 15–30 minutes).
+5. **Routes:** on the tunnel page click **Continue** and add three routes, each **HTTP**
+   `caddy:80`: `staging`, `staging-admin` and `staging-media` on `bhavbol.com`.
+6. **Lock it (only you):** Cloudflare → **Zero Trust → Access → Applications → Add an
+   application → Self-hosted**:
+   - `Bhavbol staging`: hostnames `staging.bhavbol.com` and `staging-admin.bhavbol.com`; policy
+     **Allow**, include **Emails** = your email address.
+   - `Bhavbol staging API`: hostname `staging.bhavbol.com` with path `v1`, and again with path
+     `socket.io`; policy **Bypass**, include **Everyone** (webhooks and the mobile app cannot sign
+     in to Cloudflare; the API checks its own sign-in).
+
+   `staging-media.bhavbol.com` stays open: it serves only exact photo names and signed uploads.
+
+7. **First admin:** `docker compose exec api node dist/cli/create-admin.js`
+8. **Videos (optional):** in Mux create a separate environment (for example `Staging`), make an
+   access token and a webhook to `https://staging.bhavbol.com/v1/webhooks/mux` there, fill the
+   three `MUX_` lines in `.env`, then run `./deploy.sh`.
+
+**Update staging** after merging into `staging` on GitHub:
+`cd /d/bhavbol-staging/infra/prod && ./deploy.sh latest`. Stop it with `docker compose stop`,
+start it again with `docker compose start`. `docker compose down -v` removes it with all its data.
+
+The mobile app can use staging too: set the `EXPO_PUBLIC_*` addresses of section 11 to
+`https://staging.bhavbol.com` (the `/v1` and `/socket.io` paths are not locked).
