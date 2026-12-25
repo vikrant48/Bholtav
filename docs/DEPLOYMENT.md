@@ -53,14 +53,15 @@ plan).
    `--token eyJ…`. Copy only the long token after `--token` (starts with `eyJ`). Keep it secret.
    You do not run that command; the server runs cloudflared for you.
 4. Next → add the routes (called **Public hostnames** or **Published application routes**). Add
-   four, all with service type **HTTP** and URL **`caddy:80`**:
+   four, all with the service URL **`http://caddy:80`** (type the `http://` too; screens that
+   have a separate type box take type **HTTP** and URL `caddy:80`):
 
-   | Subdomain | Domain        | Service         |
-   | --------- | ------------- | --------------- |
-   | (empty)   | `bhavbol.com` | HTTP `caddy:80` |
-   | `www`     | `bhavbol.com` | HTTP `caddy:80` |
-   | `admin`   | `bhavbol.com` | HTTP `caddy:80` |
-   | `media`   | `bhavbol.com` | HTTP `caddy:80` |
+   | Subdomain | Domain        | Service URL       |
+   | --------- | ------------- | ----------------- |
+   | (empty)   | `bhavbol.com` | `http://caddy:80` |
+   | `www`     | `bhavbol.com` | `http://caddy:80` |
+   | `admin`   | `bhavbol.com` | `http://caddy:80` |
+   | `media`   | `bhavbol.com` | `http://caddy:80` |
 
    Cloudflare creates the DNS records itself. If it says a record with that name already exists,
    open `bhavbol.com` → **DNS → Records**, delete that A, AAAA or CNAME record, and add the
@@ -369,10 +370,13 @@ deploys. All commands below are for **Git Bash**.
    tunnel token). It writes `.env` with new random secrets, the staging host names, the project
    name, `DEPLOY_BRANCH=staging` and smaller memory sizes.
 4. **Start:** `./deploy.sh latest` (the first build takes 15–30 minutes).
-5. **Routes:** on the tunnel page click **Continue** and add three routes, each **HTTP**
-   `caddy:80`: `staging`, `staging-admin` and `staging-media` on `bhavbol.com`.
-6. **Lock it (only you):** Cloudflare → **Zero Trust → Access → Applications → Add an
-   application → Self-hosted**:
+5. **Routes:** on the tunnel page click **Continue** and add three routes, each with the service
+   URL `http://caddy:80`: `staging`, `staging-admin` and `staging-media` on `bhavbol.com`.
+6. **Lock it (only you):** Cloudflare → **Zero Trust** (Cloudflare One). The first time, it asks
+   you to set it up: pick a team name (any name; your login page becomes
+   `<team>.cloudflareaccess.com`) and the **Free** plan. Then **Access controls → Applications →
+   Create new application → Self-hosted and private**, and create two applications, each with a
+   new policy:
    - `Bhavbol staging`: hostnames `staging.bhavbol.com` and `staging-admin.bhavbol.com`; policy
      **Allow**, include **Emails** = your email address.
    - `Bhavbol staging API`: hostname `staging.bhavbol.com` with path `v1`, and again with path
@@ -380,11 +384,16 @@ deploys. All commands below are for **Git Bash**.
      in to Cloudflare; the API checks its own sign-in).
 
    `staging-media.bhavbol.com` stays open: it serves only exact photo names and signed uploads.
+   Opening the website or the admin panel now first asks for your email and a code Cloudflare
+   sends to it.
 
-7. **First admin:** `docker compose exec api node dist/cli/create-admin.js`
-8. **Videos (optional):** in Mux create a separate environment (for example `Staging`), make an
-   access token and a webhook to `https://staging.bhavbol.com/v1/webhooks/mux` there, fill the
-   three `MUX_` lines in `.env`, then run `./deploy.sh`.
+7. **First admin:** `docker compose exec api node dist/cli/create-admin.js`. If you already
+   signed up on the staging website with that email, it makes that account an admin and keeps
+   its password (it asks for a password only for a new account).
+8. **Videos (needed to post items, since every listing needs a video):** in Mux create a separate
+   environment (for example `Staging`), make an access token (Mux Video, read + write) and a
+   webhook to `https://staging.bhavbol.com/v1/webhooks/mux` there, fill the three `MUX_` lines in
+   `.env`, then run `./deploy.sh`.
 
 **Update staging** after merging into `staging` on GitHub:
 `cd /d/bhavbol-staging/infra/prod && ./deploy.sh latest`. Stop it with `docker compose stop`,

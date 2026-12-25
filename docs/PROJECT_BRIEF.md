@@ -285,6 +285,9 @@ the decision applies.
   private-network proxies (`TRUSTED_PROXIES`), and the reverse proxy sends `/v1` straight to the
   API and replaces any client-sent `X-Forwarded-For` with the visitor IP that Cloudflare reports
   (`CF-Connecting-IP`).
+- Open item (found on staging, 2026-12-25): there is no "Forgot password?" yet, so a user who
+  forgets an email password cannot get back in. It needs an email provider (not chosen yet);
+  until then a password can only be changed by hand on the server.
 
 ### 8.11 Categories (Step 6, 2026-12-20)
 
