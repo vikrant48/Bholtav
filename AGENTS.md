@@ -677,9 +677,10 @@ the decision applies.
 ### 8.27 Cloud infrastructure: free single server (Step 21, 2026-12-24)
 
 - Production starts free (user decision): one **Oracle Cloud Always Free** ARM server
-  (VM.Standard.A1.Flex, 4 OCPU, 24 GB, Ubuntu) runs everything with **Docker Compose**
-  (`infra/prod/`): api, realtime, worker, web, admin, PostgreSQL 16 + PostGIS, Redis, OpenSearch,
-  MinIO, **Caddy** and **cloudflared**. Production only, no staging server for now (user
+  (VM.Standard.A1.Flex, 2 OCPU, 12 GB, Ubuntu; Oracle lowered the free limit from 4 OCPU / 24 GB
+  in 2026, and a bigger server is switched off when the trial ends) runs everything with
+  **Docker Compose** (`infra/prod/`): api, realtime, worker, web, admin, PostgreSQL 16 + PostGIS,
+  Redis, OpenSearch, MinIO, **Caddy** and **cloudflared**. Production only, no staging server for now (user
   decision). The AWS setup in section 3 stays the target for later scale.
 - Domain and Cloudflare (user decision): `bhavbol.com` uses Cloudflare (Free plan) for DNS, HTTPS
   and caching. A **Cloudflare Tunnel** (the `cloudflared` service, `CLOUDFLARE_TUNNEL_TOKEN`)

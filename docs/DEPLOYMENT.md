@@ -1,6 +1,6 @@
 # Deployment: one free server + Cloudflare (Step 21)
 
-Bhavbol runs on **one Oracle Cloud "Always Free" server** (ARM, 4 CPUs, 24 GB memory). Docker
+Bhavbol runs on **one Oracle Cloud "Always Free" server** (ARM, 2 CPUs, 12 GB memory). Docker
 Compose runs everything on it: API, realtime chat, background worker, website, admin panel,
 PostgreSQL + PostGIS, Redis, OpenSearch, MinIO (photos), Caddy (routing) and cloudflared.
 
@@ -31,7 +31,9 @@ plan).
    (Mumbai)** as the home region. You cannot change it later.
 2. Menu → **Compute → Instances → Create instance**:
    - Image: **Canonical Ubuntu 24.04**
-   - Shape: **Ampere → VM.Standard.A1.Flex**, **4 OCPUs**, **24 GB** memory
+   - Shape: **Ampere → VM.Standard.A1.Flex**, **2 OCPUs**, **12 GB** memory. This is the whole
+     free allowance (Oracle lowered it from 4 OCPUs / 24 GB in 2026). Do not pick more: when the
+     30-day trial ends, Oracle switches off servers that are bigger than the free allowance.
    - Networking: create a new virtual cloud network with a **public subnet**, and turn on
      **Assign a public IPv4 address** (needed for SSH only).
    - SSH keys: **Generate a key pair for me** → **Save private key**. Keep this file safe.
@@ -84,6 +86,10 @@ curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker ubuntu
 # OpenSearch needs this
 echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-opensearch.conf
+# A 4 GB swap file: a safety margin while a deploy builds the new version next to the running one
+sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swap.conf
 sudo sysctl --system
 exit
 ```

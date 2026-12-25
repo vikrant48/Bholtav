@@ -62,9 +62,10 @@ services:
     command:
       - postgres
       - -c
-      - shared_buffers=2GB
+      # Sized for the free 12 GB server, which also runs OpenSearch, the apps and a build.
+      - shared_buffers=1GB
       - -c
-      - effective_cache_size=6GB
+      - effective_cache_size=4GB
       - -c
       - work_mem=16MB
       - -c
@@ -101,7 +102,8 @@ services:
     environment:
       discovery.type: single-node
       bootstrap.memory_lock: 'true'
-      OPENSEARCH_JAVA_OPTS: -Xms2g -Xmx2g
+      # 1 GB is enough for one index at launch; raise it on a bigger server.
+      OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
       # Reachable only on the private Docker network (no published port), like the database.
       DISABLE_SECURITY_PLUGIN: 'true'
       DISABLE_INSTALL_DEMO_CONFIG: 'true'
