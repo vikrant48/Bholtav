@@ -6,10 +6,11 @@ import { EmailScreen } from './email-screen';
 
 async function renderEmail(routes: Record<string, FakeRoute>) {
   const api = fakeApi(routes);
-  await renderApp(<EmailScreen onBack={jest.fn()} />, {
+  const onForgotPassword = jest.fn();
+  await renderApp(<EmailScreen onBack={jest.fn()} onForgotPassword={onForgotPassword} />, {
     services: createTestServices({ fetch: api.fetch }),
   });
-  return { api };
+  return { api, onForgotPassword };
 }
 
 async function fill(email: string, password: string) {
@@ -48,6 +49,16 @@ describe('EmailScreen', () => {
     await fill('asha@example.com', 'wrong password');
     await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('The email or password is wrong.')).toBeTruthy();
+  });
+
+  it('opens Forgot password with the typed email, only when signing in', async () => {
+    const { onForgotPassword } = await renderEmail({});
+    await fireEvent.changeText(screen.getByLabelText('Email'), ' asha@example.com ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(onForgotPassword).toHaveBeenCalledWith('asha@example.com');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Create an account' }));
+    expect(screen.queryByRole('button', { name: 'Forgot password?' })).toBeNull();
   });
 
   it('switches to registration, shows the password rule and checks it', async () => {

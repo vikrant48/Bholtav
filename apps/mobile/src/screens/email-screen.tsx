@@ -19,7 +19,14 @@ interface FieldErrors {
 }
 
 /** Email + password: sign in to an existing account, or create one. */
-export function EmailScreen({ onBack }: { onBack: () => void }) {
+export function EmailScreen({
+  onBack,
+  onForgotPassword,
+}: {
+  onBack: () => void;
+  /** "Forgot password?" (sign-in mode), with the email typed so far. */
+  onForgotPassword: (email: string) => void;
+}) {
   const { t, translateCode } = useI18n();
   const { manager } = useServices();
   const { pending, signIn } = useSignIn();
@@ -106,6 +113,16 @@ export function EmailScreen({ onBack }: { onBack: () => void }) {
           loading={pending}
           onPress={onSubmit}
         />
+        {registering ? null : (
+          <Button
+            label={t('auth.email.forgot')}
+            variant="ghost"
+            disabled={pending}
+            onPress={() => {
+              onForgotPassword(email.trim());
+            }}
+          />
+        )}
         <Button
           label={
             registering ? t('auth.email.switch_to_sign_in') : t('auth.email.switch_to_register')

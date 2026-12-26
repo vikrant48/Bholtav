@@ -10,6 +10,9 @@ export default function SettingsRoute() {
       onEditProfile={() => {
         router.push('/profile-edit');
       }}
+      onChangePassword={() => {
+        router.push('/change-password');
+      }}
       onPayout={() => {
         router.push('/payout');
       }}

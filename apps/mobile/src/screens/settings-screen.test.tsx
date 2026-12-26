@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import type { MyProfile } from '@bholtav/api-client';
+import type { AuthUser, MyProfile } from '@bholtav/api-client';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert, type AlertButton, Appearance } from 'react-native';
 import { myProfileQueryKey } from '@/lib/profile';
@@ -25,22 +25,22 @@ const profile: MyProfile = {
 
 const noContent: FakeRoute = () => new Response(null, { status: 204 });
 
-async function renderSignedIn(routes: Record<string, FakeRoute>) {
+async function renderSignedIn(routes: Record<string, FakeRoute>, user: Partial<AuthUser> = {}) {
   const api = fakeApi(routes);
   const { storage, values } = memoryStorage();
   const services = createTestServices({ fetch: api.fetch, storage });
-  await services.manager.setSession(testSession());
+  await services.manager.setSession(testSession(user));
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(myProfileQueryKey, profile);
   const onSaveChoice = jest.fn((_language: string) => Promise.resolve());
   const onEditProfile = jest.fn();
-  await renderApp(<SettingsScreen onEditProfile={onEditProfile} />, {
-    services,
-    queryClient,
-    onSaveChoice,
-  });
+  const onChangePassword = jest.fn();
+  await renderApp(
+    <SettingsScreen onEditProfile={onEditProfile} onChangePassword={onChangePassword} />,
+    { services, queryClient, onSaveChoice },
+  );
   expect(screen.getByTestId('auth-status')).toHaveTextContent('signed-in');
-  return { api, values, queryClient, onSaveChoice, onEditProfile };
+  return { api, values, queryClient, onSaveChoice, onEditProfile, onChangePassword };
 }
 
 /** Presses the destructive button of the confirm dialog Alert.alert showed. */
@@ -62,6 +62,19 @@ describe('SettingsScreen', () => {
     const { onEditProfile } = await renderSignedIn({});
     await fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));
     expect(onEditProfile).toHaveBeenCalled();
+  });
+
+  it('offers Change password only for accounts with a password', async () => {
+    const { onChangePassword } = await renderSignedIn(
+      {},
+      { email: 'asha@example.com', hasPassword: true },
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Change password' }));
+    expect(onChangePassword).toHaveBeenCalled();
+    await screen.unmount();
+
+    await renderSignedIn({});
+    expect(screen.queryByRole('button', { name: 'Change password' })).toBeNull();
   });
 
   it('switches the theme at once and remembers it on the device', async () => {

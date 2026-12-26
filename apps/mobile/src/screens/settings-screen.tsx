@@ -18,19 +18,22 @@ import { THEME_PREFERENCES, useThemePreference } from '@/lib/theme-preference';
 type Busy = 'sign-out' | 'sign-out-everywhere' | 'delete' | null;
 
 /**
- * Settings (`/settings`): account (profile, Secure Pay), preferences (language, theme),
+ * Settings (`/settings`): account (profile, password, Secure Pay), preferences (language, theme),
  * notifications, privacy and safety (blocked users), the app version, sign-out and account
  * deletion.
  */
 export function SettingsScreen({
   onBack,
   onEditProfile,
+  onChangePassword,
   onPayout,
   onNotificationSettings,
   onBlockedUsers,
 }: {
   onBack?: () => void;
   onEditProfile: () => void;
+  /** Shown only for accounts with a password. */
+  onChangePassword?: () => void;
   /** Secure Pay setup (seller KYC). */
   onPayout?: () => void;
   onNotificationSettings?: () => void;
@@ -38,7 +41,7 @@ export function SettingsScreen({
 }) {
   const { t, language, setLanguage } = useI18n();
   const { preference, setPreference } = useThemePreference();
-  const { signOut, signOutEverywhere, deleteAccount } = useAuth();
+  const { user, signOut, signOutEverywhere, deleteAccount } = useAuth();
   const push = usePushNotifications();
   const readError = useApiErrorReader();
   const saveLanguagePreference = useSaveLanguagePreference();
@@ -99,6 +102,9 @@ export function SettingsScreen({
 
       <SettingsSection title={t('settings.section.account')}>
         <SettingsRow label={t('account.edit_profile')} onPress={onEditProfile} />
+        {onChangePassword === undefined || user?.hasPassword !== true ? null : (
+          <SettingsRow label={t('settings.password.link')} onPress={onChangePassword} />
+        )}
         {onPayout === undefined ? null : (
           <SettingsRow label={t('payout.link')} onPress={onPayout} />
         )}

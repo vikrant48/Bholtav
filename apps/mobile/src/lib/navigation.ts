@@ -40,6 +40,17 @@ export function openPayout(): void {
   router.push('/payout');
 }
 
+/**
+ * Opens "Forgot password?" (`/forgot-password`), with the email filled in when it is known.
+ * Works signed out (email sign-in) and signed in (Change password).
+ */
+export function openForgotPassword(email?: string | null): void {
+  const known = email?.trim() ?? '';
+  router.push(
+    known === '' ? '/forgot-password' : { pathname: '/forgot-password', params: { email: known } },
+  );
+}
+
 /** Opens the Search tab with these search parameters. */
 export function openSearch(params: Record<string, string>): void {
   router.navigate({ pathname: '/search', params });

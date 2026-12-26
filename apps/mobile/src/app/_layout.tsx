@@ -74,7 +74,11 @@ function RootNavigator() {
         <Stack.Screen name="orders/[id]" />
         <Stack.Screen name="payout" />
         <Stack.Screen name="user/[id]" />
+        <Stack.Screen name="change-password" />
       </Stack.Protected>
+      {/* Signed out (email sign-in) and signed in (Change password). Last, so it never becomes the
+          first available screen when a guard changes. */}
+      <Stack.Screen name="forgot-password" />
     </Stack>
   );
 }
