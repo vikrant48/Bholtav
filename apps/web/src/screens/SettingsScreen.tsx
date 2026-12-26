@@ -25,13 +25,13 @@ type Busy = null | 'sign-out' | 'sign-out-everywhere' | 'delete' | 'language';
 const REAUTH_CODE = 'auth.reauthentication_required';
 
 /**
- * Settings (`/settings`): account (profile, Secure Pay), preferences (language, theme),
+ * Settings (`/settings`): account (profile, password, Secure Pay), preferences (language, theme),
  * notifications, privacy and safety (blocked users), sign-out and account deletion.
  */
 export function SettingsScreen() {
   const { t, translateCode, language, setLanguage } = useI18n();
   const { preference, setPreference } = useThemePreference();
-  const { profile, client, setProfile, signOut, endSession } = useAuth();
+  const { profile, session, client, setProfile, signOut, endSession } = useAuth();
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -126,6 +126,9 @@ export function SettingsScreen() {
       {error === null ? null : <Notice tone="error">{translateCode(error)}</Notice>}
       <SettingsSection title={t('settings.section.account')}>
         <SettingsLink href="/profile/edit" label={t('account.edit_profile')} />
+        {session?.user.hasPassword === true ? (
+          <SettingsLink href="/settings/password" label={t('settings.password.link')} />
+        ) : null}
         <SettingsLink href="/settings/secure-pay" label={t('payout.link')} />
       </SettingsSection>
       <SettingsSection title={t('settings.section.preferences')}>

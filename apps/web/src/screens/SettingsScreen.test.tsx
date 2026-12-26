@@ -47,6 +47,21 @@ describe('SettingsScreen', () => {
     expect(document.cookie).toContain('bholtav_theme=system');
   });
 
+  it('links to Change password only for accounts with a password', async () => {
+    await renderSettings(signedIn());
+    expect(screen.queryByRole('link', { name: 'Change password' })).toBeNull();
+    cleanup();
+
+    await renderSettings(
+      signedIn({
+        'POST /v1/auth/refresh': () => Response.json(makeSession({ hasPassword: true })),
+      }),
+    );
+    expect(screen.getByRole('link', { name: 'Change password' }).getAttribute('href')).toBe(
+      '/settings/password',
+    );
+  });
+
   it('signs out on the server and locally', async () => {
     const api = signedIn();
     const { auth } = await renderSettings(api);

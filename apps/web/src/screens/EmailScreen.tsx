@@ -7,7 +7,7 @@ import { Button, LinkButton } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import { Screen, screenStyles } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { LOGIN_PATH, withNext } from '@/lib/auth/auth-state';
+import { forgotPasswordPath, LOGIN_PATH, withNext } from '@/lib/auth/auth-state';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useSignInRequest } from '@/lib/auth/use-sign-in';
 import { useI18n } from '@/lib/i18n/I18nProvider';
@@ -103,6 +103,11 @@ export function EmailScreen({ next }: { next: string | null }) {
               ? t('auth.email.register')
               : t('auth.email.sign_in')}
         </Button>
+        {registering ? null : (
+          <LinkButton href={forgotPasswordPath(email)} variant="ghost">
+            {t('auth.email.forgot')}
+          </LinkButton>
+        )}
         <Button
           variant="ghost"
           onClick={() => {

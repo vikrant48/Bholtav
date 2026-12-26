@@ -55,9 +55,15 @@ describe('EmailScreen', () => {
     const { api, fill } = setup({
       'POST /v1/auth/email/register': () => apiError(409, 'auth.email_taken'),
     });
+    fill('asha@example.com', '');
+    // "Forgot password?" takes the typed address along (sign-in mode only).
+    expect(screen.getByRole('link', { name: 'Forgot password?' }).getAttribute('href')).toBe(
+      '/forgot-password?email=asha%40example.com',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
     expect(screen.getByRole('heading', { name: 'Create an account' })).toBeTruthy();
     expect(screen.getByText('At least 12 characters.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Forgot password?' })).toBeNull();
 
     fill('asha@example.com', 'short');
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));

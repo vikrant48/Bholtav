@@ -18,13 +18,19 @@ export function statusFromSession(session: AuthSession | null): AuthStatus {
  * - auth: sign-in pages, signed-out users only;
  * - setup: profile setup, users without a profile only;
  * - protected: signed-in users with a profile only;
- * - open: everyone, whatever their state, never redirected (the checkout page, which the mobile app
- *   opens with a checkout token and no website session).
+ * - open: everyone, whatever their state, never redirected: the checkout page (which the mobile app
+ *   opens with a checkout token and no website session) and the password pages ("Forgot password?"
+ *   is opened from sign-in and from Settings; a reset ends the session and its page must stay to
+ *   say so).
  */
 export type RouteArea = 'public' | 'auth' | 'setup' | 'protected' | 'open';
 
 export const LOGIN_PATH = '/login';
+export const EMAIL_SIGN_IN_PATH = '/login/email';
 export const PROFILE_SETUP_PATH = '/profile/setup';
+export const FORGOT_PASSWORD_PATH = '/forgot-password';
+/** The emailed link: `/reset-password#token=…` (the token is in the fragment, never sent to a server). */
+export const RESET_PASSWORD_PATH = '/reset-password';
 const PROTECTED_PREFIXES = [
   '/sell',
   '/my-listings',
@@ -37,10 +43,18 @@ const PROTECTED_PREFIXES = [
   '/settings',
   '/orders',
 ];
-const OPEN_PREFIXES = ['/pay'];
+const OPEN_PREFIXES = ['/pay', FORGOT_PASSWORD_PATH, RESET_PASSWORD_PATH];
 
 function hasPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+/** "Forgot password?", with the address the user typed (if any) filled in. */
+export function forgotPasswordPath(email: string | null): string {
+  const typed = email?.trim() ?? '';
+  return typed === ''
+    ? FORGOT_PASSWORD_PATH
+    : `${FORGOT_PASSWORD_PATH}?${new URLSearchParams({ email: typed }).toString()}`;
 }
 
 export function areaForPath(pathname: string): RouteArea {

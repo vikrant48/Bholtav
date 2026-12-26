@@ -96,6 +96,8 @@ describe('site URLs and robots', () => {
         '/my-listings',
         '/profile',
         '/login',
+        '/forgot-password',
+        '/reset-password',
         '/chats',
         '/favorites',
         '/saved-searches',

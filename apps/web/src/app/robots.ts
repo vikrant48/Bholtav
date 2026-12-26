@@ -8,6 +8,8 @@ const DISALLOWED_PATHS = [
   '/my-listings',
   '/profile',
   '/login',
+  '/forgot-password',
+  '/reset-password',
   '/chats',
   '/favorites',
   '/saved-searches',
