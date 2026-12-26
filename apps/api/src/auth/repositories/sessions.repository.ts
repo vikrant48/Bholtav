@@ -6,6 +6,7 @@ import {
   devices,
   eq,
   isNull,
+  ne,
   refreshTokens,
   sql,
   type Tx,
@@ -150,6 +151,40 @@ export class SessionsRepository {
       .where(and(condition, isNull(refreshTokens.revokedAt)))
       .returning({ familyId: refreshTokens.familyId });
     return [...new Set(rows.map((row) => row.familyId))];
+  }
+
+  /**
+   * Revokes every live refresh token of the user except those of one session (password change:
+   * the device that changed it stays signed in). Returns the revoked session families.
+   */
+  async revokeOtherTokens(
+    tx: Tx,
+    userId: string,
+    keepFamilyId: string,
+    reason: RevocationReason,
+  ): Promise<string[]> {
+    const rows = await tx
+      .update(refreshTokens)
+      .set({ revokedAt: sql`now()`, revokedReason: reason })
+      .where(
+        and(
+          eq(refreshTokens.userId, userId),
+          ne(refreshTokens.familyId, keepFamilyId),
+          isNull(refreshTokens.revokedAt),
+        ),
+      )
+      .returning({ familyId: refreshTokens.familyId });
+    return [...new Set(rows.map((row) => row.familyId))];
+  }
+
+  /** Signs out every device of the user except one (no more push notifications to them). */
+  async revokeOtherDevices(tx: Tx, userId: string, keepDeviceId: string): Promise<void> {
+    await tx
+      .update(devices)
+      .set({ revokedAt: sql`now()`, pushToken: null, pushTokenUpdatedAt: null })
+      .where(
+        and(eq(devices.userId, userId), ne(devices.id, keepDeviceId), isNull(devices.revokedAt)),
+      );
   }
 
   /** Signs devices out: no new tokens, and no more push notifications to them. */

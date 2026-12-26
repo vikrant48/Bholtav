@@ -40,6 +40,27 @@ export class UsersRepository {
     return user;
   }
 
+  /** The account using this email address, for "Forgot password?" (no lock: nothing changes). */
+  async findPasswordResetTarget(
+    email: string,
+  ): Promise<Pick<User, 'id' | 'status' | 'passwordHash'> | undefined> {
+    const [row] = await this.database.primary
+      .select({ id: users.id, status: users.status, passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.email, email));
+    return row;
+  }
+
+  /** Where and in which language to email the user (null email: the account has none). */
+  async emailContact(id: string): Promise<{ email: string | null; language: string } | undefined> {
+    const [row] = await this.database.primary
+      .select({ email: users.email, language: profiles.preferredLanguage })
+      .from(users)
+      .leftJoin(profiles, eq(profiles.userId, users.id))
+      .where(eq(users.id, id));
+    return row === undefined ? undefined : { email: row.email, language: row.language ?? 'en' };
+  }
+
   async lockById(tx: Tx, id: string): Promise<User | undefined> {
     const [user] = await tx.select().from(users).where(eq(users.id, id)).for('update');
     return user;

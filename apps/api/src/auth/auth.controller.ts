@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -41,11 +42,17 @@ import {
   otpChallengeSchema,
   otpRequestSchema,
   otpVerifySchema,
+  passwordChangeSchema,
+  passwordForgotSchema,
+  type PasswordResetRequested,
+  passwordResetRequestedSchema,
+  passwordResetSchema,
   refreshRequestSchema,
 } from '@bholtav/validation';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
+import { AccountPasswordService } from './account-password.service.js';
 import { AUTH_LIMITS, REFRESH_COOKIE } from './auth.constants.js';
 import { type IssuedSession, AuthService } from './auth.service.js';
 import type { AuthContext, RequestMeta } from './auth.types.js';
@@ -59,7 +66,10 @@ const sessionDoc = { description: 'Signed in.', standardSchema: authSessionSchem
 @Controller('auth')
 @ApiTooManyRequestsResponse({ description: 'Rate limited (`Retry-After` header).', ...errorDoc })
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly accountPasswords: AccountPasswordService,
+  ) {}
 
   @Public()
   @Post('otp/request')
@@ -126,6 +136,82 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<AuthSession> {
     return this.deliver(await this.auth.signInWithEmail(body, meta), reply);
+  }
+
+  @Public()
+  @Post('password/forgot')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RateLimit({ name: 'password.forgot', ...AUTH_LIMITS.passwordForgotPerIp })
+  @SerializeOptions({ schema: passwordResetRequestedSchema })
+  @ApiOperation({
+    summary: 'Email a link to choose a new password ("Forgot password?")',
+    description:
+      'The link opens the website page `/reset-password` and works once, for 30 minutes. A newer ' +
+      'request replaces the previous link.',
+  })
+  @ApiAcceptedResponse({
+    description: 'Link sent if an account uses the address (the same answer either way).',
+    standardSchema: passwordResetRequestedSchema,
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'Emails are switched off (`auth.email_unavailable`).',
+    ...errorDoc,
+  })
+  forgotPassword(
+    @Body({ schema: passwordForgotSchema }) body: z.output<typeof passwordForgotSchema>,
+    @RequestInfo() meta: RequestMeta,
+  ): Promise<PasswordResetRequested> {
+    return this.accountPasswords.requestReset(body.email, meta);
+  }
+
+  @Public()
+  @Post('password/reset')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RateLimit({ name: 'password.reset', ...AUTH_LIMITS.passwordResetPerIp })
+  @SerializeOptions({ schema: noContentSchema })
+  @ApiOperation({
+    summary: 'Choose a new password with the emailed link',
+    description: 'Signs the account out on every device; the user then signs in again.',
+  })
+  @ApiNoContentResponse({ description: 'Password changed.' })
+  @ApiBadRequestResponse({
+    description:
+      'The link expired, was used or was replaced (`auth.reset_link_invalid`), or the password ' +
+      'is not valid.',
+    ...errorDoc,
+  })
+  async resetPassword(
+    @Body({ schema: passwordResetSchema }) body: z.output<typeof passwordResetSchema>,
+    @RequestInfo() meta: RequestMeta,
+  ): Promise<void> {
+    await this.accountPasswords.resetPassword(body.token, body.password, meta);
+  }
+
+  @Post('password/change')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @SerializeOptions({ schema: noContentSchema })
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Change the password',
+    description: 'Signs out every other device of the account; this one stays signed in.',
+  })
+  @ApiNoContentResponse({ description: 'Password changed.' })
+  @ApiBadRequestResponse({
+    description:
+      'The current password is wrong (`auth.wrong_password`) or the new one is not valid.',
+    ...errorDoc,
+  })
+  @ApiUnauthorizedResponse({ description: 'Not signed in.', ...errorDoc })
+  @ApiConflictResponse({
+    description: 'The account has no password (`auth.password_not_set`).',
+    ...errorDoc,
+  })
+  async changePassword(
+    @CurrentAuth() auth: AuthContext,
+    @Body({ schema: passwordChangeSchema }) body: z.output<typeof passwordChangeSchema>,
+    @RequestInfo() meta: RequestMeta,
+  ): Promise<void> {
+    await this.accountPasswords.changePassword(auth, body, meta);
   }
 
   @Public()

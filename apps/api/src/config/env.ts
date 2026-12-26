@@ -82,6 +82,21 @@ export const envSchema = z
     /** Name of the OTP variable in that template (`##otp##` → `otp`). */
     MSG91_OTP_VARIABLE: z.string().min(1).default('otp'),
 
+    /**
+     * Emails (password reset, brief 8.28): `resend` sends them through Resend; `console` logs them
+     * instead (local development and tests only); `none`: no emails, so "Forgot password?" answers
+     * 503 `auth.email_unavailable`.
+     */
+    EMAIL_PROVIDER: z.enum(['resend', 'console', 'none']).default('console'),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    /** Sender address of every email; its domain must be verified at the email provider. */
+    EMAIL_FROM_ADDRESS: z.email().optional(),
+    /** The website's public address: links in emails (password reset) point to it. */
+    SITE_URL: z
+      .url({ protocol: /^https?$/ })
+      .default('http://localhost:3000')
+      .transform((value) => value.replace(/\/+$/, '')),
+
     /** OAuth client IDs (web, Android, iOS) whose Google ID tokens are accepted. */
     GOOGLE_CLIENT_IDS: commaList,
     /** Bundle ID / Services ID whose Apple identity tokens are accepted. */
@@ -134,6 +149,16 @@ export const envSchema = z
         code: 'custom',
         path: ['MSG91_AUTH_KEY'],
         message: 'MSG91_AUTH_KEY and MSG91_OTP_TEMPLATE_ID are required when SMS_PROVIDER=msg91',
+      });
+    }
+    if (
+      env.EMAIL_PROVIDER === 'resend' &&
+      (env.RESEND_API_KEY === undefined || env.EMAIL_FROM_ADDRESS === undefined)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RESEND_API_KEY'],
+        message: 'RESEND_API_KEY and EMAIL_FROM_ADDRESS are required when EMAIL_PROVIDER=resend',
       });
     }
     if ((env.S3_ACCESS_KEY_ID === undefined) !== (env.S3_SECRET_ACCESS_KEY === undefined)) {
@@ -191,6 +216,20 @@ export const envSchema = z
         code: 'custom',
         path: ['SMS_PROVIDER'],
         message: 'The console SMS provider cannot be used in production',
+      });
+    }
+    if (env.EMAIL_PROVIDER === 'console') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_PROVIDER'],
+        message: 'The console email provider cannot be used in production',
+      });
+    }
+    if (!env.SITE_URL.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SITE_URL'],
+        message: 'SITE_URL must be an https:// address in production',
       });
     }
     for (const key of [

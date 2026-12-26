@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { EmailModule } from '../email/email.module.js';
 import { FavoritesModule } from '../favorites/favorites.module.js';
 import { ListingsModule } from '../listings/listings.module.js';
 import { MediaModule } from '../media/media.module.js';
@@ -6,6 +7,7 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { RecentlyViewedModule } from '../recently-viewed/recently-viewed.module.js';
 import { SavedSearchesModule } from '../saved-searches/saved-searches.module.js';
 import { UsersModule } from '../users/users.module.js';
+import { AccountPasswordService } from './account-password.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { AdminSessionGuard } from './guards/admin-session.guard.js';
@@ -28,6 +30,8 @@ import { TokenService } from './token.service.js';
 @Module({
   imports: [
     SmsModule,
+    // Password reset links and "password changed" notices (brief 8.28).
+    EmailModule,
     MediaModule,
     ListingsModule,
     // Account deletion removes the user's Step 13 data.
@@ -41,6 +45,7 @@ import { TokenService } from './token.service.js';
   controllers: [AuthController],
   providers: [
     AuthService,
+    AccountPasswordService,
     OtpService,
     PasswordService,
     TokenService,

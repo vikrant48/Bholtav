@@ -395,6 +395,9 @@ importers:
       '@bholtav/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@bholtav/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@bholtav/payments':
         specifier: workspace:*
         version: link:../../packages/payments

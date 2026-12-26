@@ -88,6 +88,24 @@ export type EmailLoginRequest = {
     device: DeviceInfo;
 };
 
+export type PasswordForgotRequest = {
+    email: string;
+};
+
+export type PasswordResetRequested = {
+    expiresInMinutes: number;
+};
+
+export type PasswordResetRequest = {
+    token: string;
+    password: string;
+};
+
+export type PasswordChangeRequest = {
+    currentPassword: string;
+    newPassword: string;
+};
+
 export type GoogleSignInRequest = {
     idToken: string;
     device: DeviceInfo;
@@ -1986,6 +2004,101 @@ export type AuthSignInWithEmailResponses = {
 };
 
 export type AuthSignInWithEmailResponse = AuthSignInWithEmailResponses[keyof AuthSignInWithEmailResponses];
+
+export type AuthForgotPasswordData = {
+    body: PasswordForgotRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/password/forgot';
+};
+
+export type AuthForgotPasswordErrors = {
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+    /**
+     * Emails are switched off (`auth.email_unavailable`).
+     */
+    503: ApiError;
+};
+
+export type AuthForgotPasswordError = AuthForgotPasswordErrors[keyof AuthForgotPasswordErrors];
+
+export type AuthForgotPasswordResponses = {
+    /**
+     * Link sent if an account uses the address (the same answer either way).
+     */
+    202: PasswordResetRequested;
+};
+
+export type AuthForgotPasswordResponse = AuthForgotPasswordResponses[keyof AuthForgotPasswordResponses];
+
+export type AuthResetPasswordData = {
+    body: PasswordResetRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/password/reset';
+};
+
+export type AuthResetPasswordErrors = {
+    /**
+     * The link expired, was used or was replaced (`auth.reset_link_invalid`), or the password is not valid.
+     */
+    400: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthResetPasswordError = AuthResetPasswordErrors[keyof AuthResetPasswordErrors];
+
+export type AuthResetPasswordResponses = {
+    /**
+     * Password changed.
+     */
+    204: void;
+};
+
+export type AuthResetPasswordResponse = AuthResetPasswordResponses[keyof AuthResetPasswordResponses];
+
+export type AuthChangePasswordData = {
+    body: PasswordChangeRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/password/change';
+};
+
+export type AuthChangePasswordErrors = {
+    /**
+     * The current password is wrong (`auth.wrong_password`) or the new one is not valid.
+     */
+    400: ApiError;
+    /**
+     * Not signed in.
+     */
+    401: ApiError;
+    /**
+     * The account has no password (`auth.password_not_set`).
+     */
+    409: ApiError;
+    /**
+     * Rate limited (`Retry-After` header).
+     */
+    429: ApiError;
+};
+
+export type AuthChangePasswordError = AuthChangePasswordErrors[keyof AuthChangePasswordErrors];
+
+export type AuthChangePasswordResponses = {
+    /**
+     * Password changed.
+     */
+    204: void;
+};
+
+export type AuthChangePasswordResponse = AuthChangePasswordResponses[keyof AuthChangePasswordResponses];
 
 export type AuthSignInWithGoogleData = {
     body: GoogleSignInRequest;

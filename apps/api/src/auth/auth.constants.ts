@@ -23,6 +23,10 @@ export const AUTH_LIMITS = {
   registerPerIp: { limit: 20, windowSeconds: 60 * 60 },
   identityProviderPerIp: { limit: 100, windowSeconds: 15 * 60 },
   refreshPerIp: { limit: 600, windowSeconds: 15 * 60 },
+  passwordForgotPerIp: { limit: 20, windowSeconds: 60 * 60 },
+  passwordForgotPerEmail: { limit: 5, windowSeconds: 60 * 60 },
+  passwordResetPerIp: { limit: 30, windowSeconds: 15 * 60 },
+  passwordChangePerUser: { limit: 10, windowSeconds: 15 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Deleting the account needs a sign-in (OTP, password, Google, Apple) at most this long ago. */

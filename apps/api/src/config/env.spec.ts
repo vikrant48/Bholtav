@@ -126,6 +126,10 @@ describe('loadEnv', () => {
       MSG91_AUTH_KEY: 'key',
       MSG91_OTP_TEMPLATE_ID: 'template',
       ADMIN_MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+      EMAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_test_key',
+      EMAIL_FROM_ADDRESS: 'no-reply@example.com',
+      SITE_URL: 'https://example.com/',
     };
     expect(loadEnv(production).NODE_ENV).toBe('production');
     const { ADMIN_MFA_ENCRYPTION_KEY: _key, ...withoutMfaKey } = production;
@@ -148,5 +152,26 @@ describe('loadEnv', () => {
         JWT_ACCESS_SECRET: 'local_only_jwt_access_secret_do_not_use_in_production',
       }),
     ).toThrow(/JWT_ACCESS_SECRET/);
+  });
+
+  it('checks the email settings (password reset, brief 8.28)', () => {
+    expect(loadEnv(required)).toMatchObject({
+      EMAIL_PROVIDER: 'console',
+      SITE_URL: 'http://localhost:3000',
+    });
+    expect(() => loadEnv({ ...required, EMAIL_PROVIDER: 'resend' })).toThrow(/RESEND_API_KEY/);
+    const production = {
+      ...required,
+      NODE_ENV: 'production',
+      SMS_PROVIDER: 'none',
+      ADMIN_MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+      SITE_URL: 'https://example.com/',
+    };
+    // No email provider yet: "Forgot password?" answers 503, everything else works.
+    expect(loadEnv({ ...production, EMAIL_PROVIDER: 'none' }).SITE_URL).toBe('https://example.com');
+    expect(() => loadEnv({ ...production, EMAIL_PROVIDER: 'console' })).toThrow(/EMAIL_PROVIDER/);
+    expect(() =>
+      loadEnv({ ...production, EMAIL_PROVIDER: 'none', SITE_URL: 'http://example.com' }),
+    ).toThrow(/SITE_URL/);
   });
 });
