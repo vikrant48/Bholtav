@@ -8,6 +8,9 @@ import {
   MAX_PASSWORD_LENGTH,
   otpCodeSchema,
   otpVerifySchema,
+  passwordChangeSchema,
+  passwordForgotSchema,
+  passwordResetSchema,
   passwordSchema,
   refreshRequestSchema,
 } from './auth.js';
@@ -93,6 +96,39 @@ describe('sign-in requests', () => {
   it('allows an empty refresh body (web clients use the cookie)', () => {
     expect(refreshRequestSchema.parse({})).toEqual({});
     expect(refreshRequestSchema.safeParse({ refreshToken: 'short' }).success).toBe(false);
+  });
+});
+
+describe('password reset and change requests', () => {
+  const token = 'A'.repeat(42) + '_';
+
+  it('normalise the email address of "Forgot password?"', () => {
+    expect(passwordForgotSchema.parse({ email: ' Asha@Example.COM ' })).toEqual({
+      email: 'asha@example.com',
+    });
+  });
+
+  it('accept only a 43-character base64url token and apply the password policy', () => {
+    expect(passwordResetSchema.parse({ token, password: 'a long passphrase' })).toEqual({
+      token,
+      password: 'a long passphrase',
+    });
+    expect(
+      firstMessage(passwordResetSchema.safeParse({ token: `${token}=`, password: 'x'.repeat(12) })),
+    ).toBe(ValidationMessage.TokenInvalid);
+    expect(firstMessage(passwordResetSchema.safeParse({ token, password: 'short' }))).toBe(
+      ValidationMessage.PasswordTooShort,
+    );
+  });
+
+  it('check only the new password against the policy when changing it', () => {
+    expect(
+      passwordChangeSchema.safeParse({ currentPassword: 'old', newPassword: 'x'.repeat(12) })
+        .success,
+    ).toBe(true);
+    expect(
+      firstMessage(passwordChangeSchema.safeParse({ currentPassword: 'old', newPassword: 'new' })),
+    ).toBe(ValidationMessage.PasswordTooShort);
   });
 });
 

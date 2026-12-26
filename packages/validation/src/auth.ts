@@ -115,6 +115,40 @@ export const refreshRequestSchema = z
   .strictObject({ refreshToken: tokenSchema(256).optional() })
   .meta({ id: 'RefreshRequest' });
 
+/** A password reset link stops working this many minutes after it was sent. */
+export const PASSWORD_RESET_LINK_MINUTES = 30;
+
+/** The token in a password reset link: 32 random bytes, base64url (43 characters). */
+export const passwordResetTokenSchema = z
+  .string({ error: ValidationMessage.TokenInvalid })
+  .regex(/^[A-Za-z0-9_-]{43}$/, { error: ValidationMessage.TokenInvalid });
+
+/** "Forgot password?": the email address of the account. */
+export const passwordForgotSchema = z
+  .strictObject({ email: emailSchema })
+  .meta({ id: 'PasswordForgotRequest' });
+
+/** A new password chosen through the emailed reset link. */
+export const passwordResetSchema = z
+  .strictObject({ token: passwordResetTokenSchema, password: passwordSchema })
+  .meta({ id: 'PasswordResetRequest' });
+
+/** Change password while signed in. The current password is only bounded, like at sign-in. */
+export const passwordChangeSchema = z
+  .strictObject({ currentPassword: loginPasswordSchema, newPassword: passwordSchema })
+  .meta({ id: 'PasswordChangeRequest' });
+
+/**
+ * Answer to "Forgot password?". The same answer whether or not an account uses the address, so it
+ * never tells who has an account.
+ */
+export const passwordResetRequestedSchema = z
+  .object({
+    /** The emailed link stops working after this many minutes. */
+    expiresInMinutes: z.number().int().positive(),
+  })
+  .meta({ id: 'PasswordResetRequested' });
+
 /** Answer to an OTP request. The same answer whether or not an account exists for the number. */
 export const otpChallengeSchema = z
   .object({
@@ -177,6 +211,17 @@ export const AuthErrorCode = {
   AccountBanned: 'auth.account_banned',
   ReauthenticationRequired: 'auth.reauthentication_required',
   SmsUnavailable: 'auth.sms_unavailable',
+  /** Emails cannot be sent (no email provider set up, or it failed): no password reset now. */
+  EmailUnavailable: 'auth.email_unavailable',
+  /** The password reset link expired, was used, or a newer link replaced it. */
+  ResetLinkInvalid: 'auth.reset_link_invalid',
+  /**
+   * Change password: the current password typed is wrong. A 400, not a 401, so the apps do not
+   * take it for an expired session.
+   */
+  WrongPassword: 'auth.wrong_password',
+  /** Change password on an account that has no password (phone, Google or Apple sign-in only). */
+  PasswordNotSet: 'auth.password_not_set',
   RateLimited: 'rate_limit.exceeded',
 } as const;
 export type AuthErrorCode = (typeof AuthErrorCode)[keyof typeof AuthErrorCode];
@@ -199,6 +244,7 @@ export const apiErrorResponseSchema = z
 
 export type DeviceInfo = z.output<typeof deviceInfoSchema>;
 export type OtpChallenge = z.output<typeof otpChallengeSchema>;
+export type PasswordResetRequested = z.output<typeof passwordResetRequestedSchema>;
 export type AuthUser = z.output<typeof authUserSchema>;
 export type AuthSession = z.output<typeof authSessionSchema>;
 export type ApiErrorResponse = z.output<typeof apiErrorResponseSchema>;

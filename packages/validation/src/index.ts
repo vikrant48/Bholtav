@@ -65,10 +65,23 @@ export {
   otpCodeSchema,
   otpRequestSchema,
   otpVerifySchema,
+  PASSWORD_RESET_LINK_MINUTES,
+  passwordChangeSchema,
+  passwordForgotSchema,
+  passwordResetRequestedSchema,
+  passwordResetSchema,
+  passwordResetTokenSchema,
   passwordSchema,
   refreshRequestSchema,
 } from './auth.js';
-export type { ApiErrorResponse, AuthSession, AuthUser, DeviceInfo, OtpChallenge } from './auth.js';
+export type {
+  ApiErrorResponse,
+  AuthSession,
+  AuthUser,
+  DeviceInfo,
+  OtpChallenge,
+  PasswordResetRequested,
+} from './auth.js';
 export {
   DEFAULT_LANGUAGE,
   displayNameSchema,
