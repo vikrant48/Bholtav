@@ -305,6 +305,12 @@ After each change to `.env`, update your off-server copy too.
 - **Phone sign-in:** register with MSG91 and DLT. Then in `.env` set `SMS_PROVIDER=msg91`, fill
   `MSG91_AUTH_KEY` and `MSG91_OTP_TEMPLATE_ID`, set `PHONE_SIGN_IN=true`, and run
   `./deploy.sh`. Build the mobile app with `EXPO_PUBLIC_PHONE_SIGN_IN=true`.
+- **Emails ("Forgot password?"):** at resend.com, sign up (free plan: 100 emails a day) →
+  **Domains → Add domain** `bhavbol.com` (choose the automatic Cloudflare setup, or add the DNS
+  records it shows in Cloudflare → DNS) and wait until it says **Verified** → **API Keys → Create
+  API key** with **Sending access**. In `.env` set `EMAIL_PROVIDER=resend` and
+  `RESEND_API_KEY=<the key>` (`EMAIL_FROM_ADDRESS` is already `no-reply@bhavbol.com`), then run
+  `./deploy.sh`. Until then "Forgot password?" says it is not available; everything else works.
 - **Google sign-in:** fill `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_CLIENT_IDS`, then `./deploy.sh`.
 - **Secure Pay:** fill the Razorpay keys (test keys first) and set the Razorpay webhook to
   `https://bhavbol.com/v1/webhooks/razorpay`, then `./deploy.sh`.
@@ -394,6 +400,10 @@ deploys. All commands below are for **Git Bash**.
    environment (for example `Staging`), make an access token (Mux Video, read + write) and a
    webhook to `https://staging.bhavbol.com/v1/webhooks/mux` there, fill the three `MUX_` lines in
    `.env`, then run `./deploy.sh`.
+9. **Emails (optional):** as in section 10, with its own Resend API key; the `bhavbol.com` domain
+   verified once covers staging too. Add `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=…` and
+   `EMAIL_FROM_ADDRESS=no-reply@bhavbol.com` to `.env` (a `.env` made before 2026-12-26 has no
+   email lines yet), then run `./deploy.sh`.
 
 **Update staging** after merging into `staging` on GitHub:
 `cd /d/bhavbol-staging/infra/prod && ./deploy.sh latest`. Stop it with `docker compose stop`,

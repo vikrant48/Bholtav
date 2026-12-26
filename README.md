@@ -129,10 +129,14 @@ This writes `apps/api/openapi/openapi.json` from the NestJS code and regenerates
 All routes need `Authorization: Bearer <accessToken>` unless they are marked public (health,
 sign-in, refresh). Endpoints are under `/v1/auth` (see Swagger at http://localhost:4000/docs):
 phone OTP (`otp/request`, `otp/verify`), `email/register`, `email/login`, `google`, `apple`,
-`refresh`, `logout`, `logout-all`, `DELETE account`, `me`.
+`refresh`, `logout`, `logout-all`, `DELETE account`, `me`, and passwords (`password/forgot`,
+`password/reset`, `password/change`).
 
 - **Local sign-in codes are not sent by SMS**: with `SMS_PROVIDER=console` (the local default)
   the API prints `OTP for +91******0001: 123456` in its log. Production uses MSG91.
+- **Local emails are not sent**: with `EMAIL_PROVIDER=console` (the local default) the API prints
+  each email in its log, including the "Forgot password?" link
+  (`http://localhost:3000/reset-password#token=…`). Production uses Resend (brief 8.28).
 - Access tokens last 15 minutes. Refresh tokens rotate on every use; reusing an old one signs that
   session out. Web clients (`device.platform = "web"`) get the refresh token as an httpOnly cookie.
 - Google/Apple sign-in need `GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS` in `apps/api/.env`

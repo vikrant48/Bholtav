@@ -157,6 +157,9 @@ the decision applies.
 - SMS OTP: **MSG91**, behind an SMS provider interface so the provider can be switched later
   (e.g. to Twilio) without touching business logic.
 - Monitoring: **Grafana Cloud** (together with Sentry + OpenTelemetry from section 3).
+- Email: **Resend** (user decision, 2026-12-26; password reset emails, 8.28), behind an email
+  provider interface so the provider can be switched later (e.g. to Amazon SES) without touching
+  business logic.
 
 ### 8.3 Payments, seller KYC and fees
 
@@ -285,9 +288,8 @@ the decision applies.
   private-network proxies (`TRUSTED_PROXIES`), and the reverse proxy sends `/v1` straight to the
   API and replaces any client-sent `X-Forwarded-For` with the visitor IP that Cloudflare reports
   (`CF-Connecting-IP`).
-- Open item (found on staging, 2026-12-25): there is no "Forgot password?" yet, so a user who
-  forgets an email password cannot get back in. It needs an email provider (not chosen yet);
-  until then a password can only be changed by hand on the server.
+- Fixed in 8.28 (2026-12-26): "Forgot password?" (an emailed link) and "Change password" (found
+  missing while testing staging on 2026-12-25).
 
 ### 8.11 Categories (Step 6, 2026-12-20)
 
@@ -778,3 +780,39 @@ the decision applies.
   keeps it free); the domain renews at Hostinger's regular price on 2027-12-24 (consider moving it
   to Cloudflare Registrar before then); the AWS items in section 3 and the AWS-specific open items
   from 8.15 (request signing, replicas) apply only when moving to AWS.
+
+### 8.28 Password reset and change (2026-12-26)
+
+- Accounts with an email address can reset a forgotten password, and accounts with a password can
+  change it while signed in (user decision). Emails go through Resend (8.2): `EMAIL_PROVIDER` =
+  `resend` (`RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`), `console` (local only: prints them with the
+  link; refused in production) or `none` ("Forgot password?" answers 503 `auth.email_unavailable`;
+  production and staging start with `none` until Resend is set up). Links point to `SITE_URL`.
+- `POST /v1/auth/password/forgot` answers 202 the same way whether or not an account uses the
+  address, and the email is sent after the answer, so neither the answer nor its timing shows who
+  has an account. Only active accounts get a link. Limits: 20 per IP and 5 per address per hour.
+- The link is `<SITE_URL>/reset-password#token=…`: 32 random bytes in the URL fragment, which
+  browsers never send to a server (so it is not in server or Cloudflare logs, nor in Referer
+  headers). Redis keeps only its SHA-256, for 30 minutes (`PASSWORD_RESET_LINK_MINUTES`). It works
+  once, only while it is the user's newest link, and only while the password is still the one it
+  was sent for. The website page reads it, removes it from the address bar and sends no Referer.
+  The mobile app has no reset screen: the link opens the website (my decision).
+- `POST /v1/auth/password/reset` sets the new password (the sign-up policy), marks the email
+  address verified (opening the link proves the mailbox), and signs the account out on every
+  device; the user then signs in again.
+- `POST /v1/auth/password/change` (signed in) needs the current password: a wrong one answers
+  400 `auth.wrong_password`, not 401, so the apps do not take it for an expired session (10 tries
+  per 15 minutes). It signs out every other device, keeps the current one, and voids open reset
+  links. An account without a password (phone, Google or Apple only) answers 409
+  `auth.password_not_set`; the apps show "Change password" only when the account has one. Such an
+  account can still set a password with "Forgot password?" if it has an email address.
+- After a reset or a change, a "your password was changed" email goes to the account's address.
+  Emails are in the user's language (packages/i18n, English and Hindi) and never contain the
+  password. Each step writes an audit log row (`auth.password_reset_requested`,
+  `auth.password_reset`, `auth.password_changed`).
+- Staff accounts are the same accounts: the admin panel has no reset of its own (staff use the
+  website), 2FA is still asked at the next panel sign-in, and a reset or change also ends panel
+  sessions (my decision).
+- Open items: email addresses are still not verified at sign-up (a reset verifies them); Resend
+  sends from outside India (allowed by the DPDP Act; mention it in the privacy policy); the free
+  Resend plan allows 100 emails a day; the admin sign-in page has no "Forgot password?" link.
