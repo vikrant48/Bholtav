@@ -213,6 +213,11 @@ services:
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
       MUX_WEBHOOK_SECRET: ${MUX_WEBHOOK_SECRET:-}
       MUX_CORS_ORIGIN: https://${DOMAIN:?}
+      # Password reset emails link to the website.
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-none}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-}
+      SITE_URL: https://${DOMAIN:?}
     depends_on:
       migrate:
         condition: service_completed_successfully

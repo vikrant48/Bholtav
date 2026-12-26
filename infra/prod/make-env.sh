@@ -45,7 +45,7 @@ hex() { openssl rand -hex "$1"; }
 
 set_value() {
   local key="$1" value="$2"
-  # Values are hex, base64, a domain or a token: none contain the | delimiter.
+  # Values are hex, base64, a domain, an address or a token: none contain the | delimiter.
   sed -i "s|^${key}=.*|${key}=${value}|" .env
 }
 
@@ -67,6 +67,7 @@ EOF
 else
   set_value DOMAIN "$domain"
 fi
+set_value EMAIL_FROM_ADDRESS "no-reply@$domain"
 set_value CLOUDFLARE_TUNNEL_TOKEN "$token"
 set_value POSTGRES_PASSWORD "$(hex 32)"
 set_value MINIO_ROOT_PASSWORD "$(hex 32)"
